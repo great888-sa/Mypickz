@@ -14,9 +14,10 @@ function build(profile){
   let out = texts.join(''); const tail = '</html>\n'; if (!out.endsWith(tail)) throw new Error('last part must end with </html>'); out = out.slice(0, -tail.length) + stamp + tail;
   return { out, srcHash, names, output: p.output };
 }
-module.exports = { build };
+function versionJson(){ const m = /\nconst MP_BUILD = '(r[0-9]{1,4}[a-z]?)';/.exec(fs.readFileSync(path.join(SRC, '41-data.js'), 'utf8')); if (!m) throw new Error('MP_BUILD not found in 41-data.js'); return JSON.stringify({ build: m[1] }) + '\n'; }
+module.exports = { build, versionJson };
 if (require.main === module){
   const profile = process.argv[2] || 'test'; const r = build(profile); const dest = process.argv[3] ? path.resolve(process.argv[3]) : path.join(ROOT, r.output);
   if (profile === 'prod' && !process.argv[3]) { console.error('prod profile: pass an explicit output path (it is not published before stage D)'); process.exit(2); }
-  fs.writeFileSync(dest, r.out); console.log('built ' + profile + ' → ' + path.relative(ROOT, dest) + ' · parts ' + r.names.length + ' · src ' + r.srcHash + ' · ' + r.out.length + ' chars');
+  fs.writeFileSync(dest, r.out); { const v = versionJson(); fs.writeFileSync(path.join(ROOT, 'version.json'), v); } /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء المنشور في ملف صغير — Self-check يطلبه بلا تخزين مؤقت */ console.log('built ' + profile + ' → ' + path.relative(ROOT, dest) + ' · parts ' + r.names.length + ' · src ' + r.srcHash + ' · ' + r.out.length + ' chars');
 }
