@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Page not found — MyPickz</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<meta name="theme-color" content="#1c2b3a">
+<!-- r121 (ب-٨): صفحة «غير موجود» — يعرضها الناشر لكل مسار لا ملف له (not_found_handling = "404-page"). قائمة بذاتها: لا خط ولا سكربت ولا طلب من خارج الموقع؛ روابطها من جذر الموقع لأنها تُعرض عند أي مسار. لغتها اللغة المحفوظة على الجهاز (mp_help_lang) كبقية التطبيق. -->
+<style>
+  :root{ --paper:#efe7d6; --ink:#1c2b3a; --ink-soft:#4a5a68; --brass:#a5751f; --line:#c9bda1; --card:#faf6ec; }
+  *{box-sizing:border-box;}
+  body{ margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; background:var(--paper); font-family:-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color:var(--ink); }
+  .card{ width:100%; max-width:400px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:30px 26px; box-shadow:0 8px 30px rgba(28,43,58,0.12); text-align:center; }
+  .icon{ display:block; width:72px; height:72px; border-radius:16px; margin:0 auto 12px; }
+  .brand{ font-size:22px; font-weight:900; margin:0; }
+  h1{ font-size:17px; font-weight:700; margin:16px 0 6px; }
+  .sub{ color:var(--ink-soft); font-size:13.5px; line-height:1.7; margin:0 0 20px; }
+  .go{ display:block; width:100%; padding:13px 16px; border-radius:999px; background:var(--ink); color:#fff; font-size:15px; font-weight:700; text-decoration:none; }
+  .lang{ margin-top:18px; font-size:13px; color:var(--ink-soft); }
+  .lang button{ background:none; border:0; padding:6px 8px; font:inherit; font-weight:700; color:var(--ink-soft); cursor:pointer; }
+  .lang button.on{ color:var(--brass); text-decoration:underline; text-underline-offset:3px; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="icon" src="/icon-180.png" width="72" height="72" alt="">
+    <p class="brand">MyPickz</p>
+    <h1 id="t-h">This page doesn’t exist</h1>
+    <p class="sub" id="t-sub">The link may be old or mistyped. Your lists and trips are where you left them.</p>
+    <a class="go" id="t-go" href="/">Open MyPickz</a>
+    <div class="lang" role="group" aria-label="Language"><button type="button" id="lang-en" onclick="setLang('en')">EN</button> · <button type="button" id="lang-ar" onclick="setLang('ar')">عربي</button></div>
+  </main>
+<script>
+  var T = {
+    en: { title: 'Page not found — MyPickz', h: 'This page doesn’t exist', sub: 'The link may be old or mistyped. Your lists and trips are where you left them.', go: 'Open MyPickz' },
+    ar: { title: 'الصفحة غير موجودة — MyPickz', h: 'هذه الصفحة غير موجودة', sub: 'قد يكون الرابط قديمًا أو فيه خطأ في الكتابة. قوائمك ورحلاتك في مكانها كما تركتها.', go: 'افتح MyPickz' }
+  };
+  var lang = 'en';
+  try{ if (localStorage.getItem('mp_help_lang') === 'ar') lang = 'ar'; }catch(_){}
+  function applyLang(){
+    var t = T[lang] || T.en;
+    document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.title;
+    document.getElementById('t-h').textContent = t.h;
+    document.getElementById('t-sub').textContent = t.sub;
+    document.getElementById('t-go').textContent = t.go;
+    document.getElementById('lang-en').className = lang === 'en' ? 'on' : '';
+    document.getElementById('lang-ar').className = lang === 'ar' ? 'on' : '';
+  }
+  function setLang(l){ lang = l === 'ar' ? 'ar' : 'en'; try{ localStorage.setItem('mp_help_lang', lang); }catch(_){} applyLang(); }
+  applyLang();
+</script>
+</body>
+</html>
