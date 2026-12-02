@@ -26,7 +26,7 @@ const mpData = (function(){
     const b = db.batch(); b.set(col(recName).doc(uid + '__' + key), { uid: uid, at: firebase.firestore.FieldValue.serverTimestamp() }); b.set(cnt, { n: inc(1), v: inc(1) }, { merge: true });
     try{ await b.commit(); return 'new'; }catch(e){ if (!(e && e.code === 'permission-denied')) throw e; }
     return vOnly(); /* جهاز آخر عدّ حسابي هذا الأسبوع (السجل قائم): المشاهدة وحدها */ }
-  async function mpWeekRead(cntName, srcKey, k){ const ws = mpWeekIds(k); const docs = await Promise.all(ws.map(function(w){ return col(cntName).doc(srcKey + '__' + w).get(); }));
+  async function mpWeekRead(cntName, srcKey, k, skip){ const sk = Math.max(0, Number(skip) || 0); const ws = mpWeekIds(k + sk).slice(0, k); /* r121 (ق١٢-٠١-٠٨ ١): skip = أسابيع أحدث تُتخطّى بلا قراءة — «الأسبوع الماضي» لا يقرأ الجاري */ const docs = await Promise.all(ws.map(function(w){ return col(cntName).doc(srcKey + '__' + w).get(); }));
     return ws.map(function(w, i){ const x = docs[i].exists ? (docs[i].data() || {}) : {}; return { week: w, n: Number(x.n) || 0, v: Number(x.v) || 0 }; }); }
   function mpRuleWeek(back){ /* r120 (المراجعة المستقلة ٣٤): أسبوع ساعة الخادم (UTC) كما تحسبه القاعدة v3.18 (٧) — للتنظيف وحده. أسبوع الإحصاء (الرياض) يسبقه ثلاث ساعات كل سبت، فتنظيف يُحسب به يطلب حذفًا ترفضه القاعدة ثم يُعلَّم «تمّ» */ const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - d.getUTCDay() * 864e5 - (back || 0) * 7 * 864e5).toISOString().slice(0, 10); }
   function mpWeekOld(w){ /* أسبوع خرج من الخمسة الأخيرة (الجاري وأربعة قبله) — بأسبوع القاعدة */ return /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(w)) && String(w) < mpRuleWeek(4); }
@@ -61,7 +61,7 @@ const mpData = (function(){
     if ('contact' in o && !(isObj(o.contact) && typeof o.contact.type === 'string' && typeof o.contact.value === 'string')) delete o.contact; if ('publicCityIds' in o) o.publicCityIds = (Array.isArray(o.publicCityIds) ? o.publicCityIds : []).filter(function(x){ return typeof x === 'string'; }); return o; };
   /* التحقق من الاسم المعروض (ق١١-١٢-٠٧): قراءة واحدة لكل اسم في الجلسة. غير المسجَّل لصاحب المستند يصير null (الواجهة تعرض «user»). فشل القراءة نفسها (شبكة) لا يُسقط الاسم — المتحايل لا يملك شبكة المشاهد. */
   const nickSeen = {};
-  const nickOwner = function(name){ const key = String(name).trim().toLowerCase(); if (!key) return Promise.resolve(null); if (!nickSeen[key]) nickSeen[key] = col('nicknames').doc(key).get().then(function(d){ return d.exists ? ((d.data() || {}).uid || '') : ''; }, function(){ delete nickSeen[key]; return null; }); return nickSeen[key]; };
+  const nickOwner = function(name){ const key = String(name).trim().toLowerCase(); if (!key) return Promise.resolve(null); if (!nickSeen[key]) nickSeen[key] = col('nicknames').doc(key).get().then(function(d){ const x = d.exists ? (d.data() || {}) : null; return (x && !('heldAt' in x)) ? (x.uid || '') : ''; /* r121 (ب-٤): اسم محجوز لصاحبه القديم ليس اسمًا معروضًا لأحد — كغير الموجود */ }, function(){ delete nickSeen[key]; return null; }); return nickSeen[key]; };
   const saneNames = async function(items){ /* items: [{ uid, obj }] — obj.nickname يُتحقَّق منه */ const mine = (typeof currentUser !== 'undefined' && currentUser) ? currentUser.uid : null; let dropped = 0;
     await Promise.all((items || []).map(async function(it){ const o = it && it.obj; if (!o || typeof o.nickname !== 'string' || !o.nickname || !it.uid || it.uid === mine) return; const owner = await nickOwner(o.nickname); if (owner === null) return; if (owner !== it.uid){ o.nickname = null; o._nickUnverified = true; dropped++; } }));
     if (dropped) try{ logTiming('NAMES · ' + dropped + ' shown name(s) not registered to their owner — shown as user'); }catch(_){} return items; };
@@ -170,8 +170,8 @@ const mpData = (function(){
       ok: function(kind, srcId){ return /^[ltp]$/.test(String(kind)) && /^[A-Za-z0-9_-]{1,80}$/.test(String(srcId)) && String(srcId).indexOf('__') < 0; }, /* معرّف فيه «__» لا تقبله القاعدة (أربعة مقاطع) */
       mark: async function(uid, kind, srcId, known){ /* 'new' = حسابي عُدّ الآن في الأسبوع (n و v) · 'seen' = معدود من قبل، زادت المشاهدات وحدها (v) · false = المصدر لي أو ليس مفتوحًا لي (القاعدة ترفض) */
         if (!uid || !this.ok(kind, srcId)) return false; return mpWeekMark('viewers', 'viewerCounts', uid, kind + '__' + srcId + '__' + this.week(), known); },
-      weeks: async function(kind, srcId, k){ /* لصاحب المحتوى: آخر k أسبوعًا، الأقدم أولًا — قراءة مستند لكل أسبوع */
-        if (!this.ok(kind, srcId)) return []; return mpWeekRead('viewerCounts', kind + '__' + srcId, k || 8); },
+      weeks: async function(kind, srcId, k, skip){ /* لصاحب المحتوى: آخر k أسبوعًا، الأقدم أولًا — قراءة مستند لكل أسبوع */
+        if (!this.ok(kind, srcId)) return []; return mpWeekRead('viewerCounts', kind + '__' + srcId, k || 8, skip); },
       isOld: function(w){ return mpWeekOld(w); }, ruleWeek: function(){ return mpRuleWeek(0); }, pruneMine: function(uid){ return mpWeekPruneMine('viewers', uid); },
       removeMine: async function(uid){ return mpWeekRemoveMine('viewers', 'viewerCounts', uid); } /* حذف الحساب: كل سجل يخرج بـ n أسبوعه (−١)؛ v (مشاهدات وقعت) تبقى. يعيد عدد ما بقي */
     },
@@ -239,6 +239,42 @@ const mpData = (function(){
           const snap = await ref.get(); const n = snap.exists ? (Number((snap.data() || {}).count) || 0) : 0;
           if (snap.exists && n > 0){ await take(n - 1); return true; } /* العدّاد قائم وفوق الصفر: محاولة واحدة بقيمة صريحة — إن رُفضت يُرمى الخطأ والسجل باقٍ */
           await rec.delete(); return false; } /* العدّاد غائب أو عند الصفر: السجل يُحذف وحده (القاعدة تقبله) — يتيمٌ باقٍ كان سيمنع عدّي من جديد */
+      }
+    },
+    placeMarks: { /* r121 (ق١١-٢٧-٠٧ · قواعد v3.19 ٩ · أ-١٥): تمييز مكان في قائمة غيري بالطريقة المكتملة — سجل placeMarks/<الحساب>__<بصمة الرابط> مربوط بعدّاد placeMarkCounts/<البصمة> في الاتجاهين، على نمط «saved by» أعلاه (placeCounts): +١ فقط مع إنشاء السجل بالدفعة نفسها، و−١ فقط مع حذفه بها.
+         bind ⇒ true: عُدّ الآن · false: سجلي قائم (المميِّز الواحد لا يُعدّ مرتين). unbind ⇒ true: نقص وحُذف سجلي · false: لا سجل لي أو لا عدّاد يُنقص. الحركة بـincrement أولًا، ثم مرة بقيمة صريحة إن رُفضت والعدّاد قائم (كما في «saved by»). */
+      bind: async function(uid, hex, name, url, city){
+        const rec = col('placeMarks').doc(uid + '__' + hex), ref = col('placeMarkCounts').doc(hex);
+        const put = function(fill){ const b = db.batch(); b.set(rec, { uid: uid, at: firebase.firestore.FieldValue.serverTimestamp() }); fill(b); return b.commit(); };
+        for (let round = 0; ; round++){
+          try{ await put(function(b){ b.update(ref, { count: inc(1) }); }); return true; }
+          catch(e){
+            const got = await Promise.all([rec.get(), ref.get()]);
+            if (got[0].exists) return false;
+            if (got[1].exists){ const n = Number((got[1].data() || {}).count) || 0; try{ await put(function(b){ b.update(ref, { count: n + 1 }); }); return true; }catch(e1){ throw e; } }
+          }
+          const data = { name: name, url: url, count: 1 }; if (city && /^(\d{3,9}|i_[a-z0-9_]{2,30})$/.test(String(city))) data.city = String(city); /* المدينة عند الإنشاء وحده — للأكثر تمييزًا في مدينة */
+          try{ await put(function(b){ b.set(ref, data); }); return true; }catch(e3){ if (round) throw e3; /* مميِّز آخر سبقني إلى إنشاء العدّاد: جولة ثانية واحدة بالتحديث */ }
+        }
+      },
+      unbind: async function(uid, hex){
+        const rec = col('placeMarks').doc(uid + '__' + hex), ref = col('placeMarkCounts').doc(hex);
+        if (!(await rec.get()).exists) return false;
+        const take = function(v){ const b = db.batch(); b.delete(rec); b.update(ref, { count: v }); return b.commit(); };
+        if (await bossNow()){ const s0 = await ref.get(); if (!s0.exists || (Number((s0.data() || {}).count) || 0) <= 0){ await rec.delete(); return false; } } /* مالك التطبيق: القاعدة تقبل نقصه تحت الصفر — يُقرأ العدّاد قبل الكتابة */
+        const soft = function(e){ return !!e && (e.code === 'permission-denied' || e.code === 'not-found'); };
+        try{ await take(inc(-1)); return true; }
+        catch(e){ if (!soft(e)) throw e;
+          const snap = await ref.get(); const n = snap.exists ? (Number((snap.data() || {}).count) || 0) : 0;
+          if (snap.exists && n > 0){ await take(n - 1); return true; }
+          await rec.delete(); return false; } /* العدّاد غائب أو عند الصفر: السجل يُحذف وحده (القاعدة تقبله) */
+      },
+      top: async function(limit){ /* r121 (أ-٢٦): «الأكثر تمييزًا» للوحة مالك التطبيق — القاعدة تفتح القائمة له وحده (v3.19 ٩) */ const snap = await col('placeMarkCounts').orderBy('count', 'desc').limit(limit || 10).get(); const rows = []; snap.forEach(function(doc){ const x = doc.data(); if (x && x.count > 0) rows.push(x); }); return rows; },
+      mineSet: async function(uid){ /* سجلاتي — بصمات ما ميّزتُه (استعلام واحد؛ للمطابقة الأسبوعية بالمفكرة) */ const snap = await col('placeMarks').where('uid', '==', uid).get(); const have = {}; snap.docs.forEach(function(d){ const hex = String(d.id).split('__')[1] || ''; if (d.id === uid + '__' + hex && /^[a-f0-9]{16}$/.test(hex)) have[hex] = 1; }); return have; },
+      removeMine: async function(uid){ /* حذف الحساب وكنس بقاياه (أ-٣١): كل سجل يخرج بعدّاده من بابه؛ يعيد عدد ما بقي */
+        let snap = null; try{ snap = await col('placeMarks').where('uid', '==', uid).get(); }catch(e){ if (e && e.code === 'permission-denied') return 0; /* قواعد v3.19 لم تُنشر بعد: لا قاعدة للمجموعة فلا سجل لي فيها — لا يُعدّ فشلًا في حذف الحساب (المراجعة المستقلة ٢). بعد النشر استعلامي عن سجلاتي مقبول دائمًا */ throw e; } let left = 0;
+        for (const d of snap.docs){ const hex = String(d.id).split('__')[1] || ''; if (d.id !== uid + '__' + hex || !/^[a-f0-9]{16}$/.test(hex)){ left++; continue; } try{ await mpData.placeMarks.unbind(uid, hex); }catch(_){ left++; } }
+        return left;
       }
     },
     mirrors: { /* الدفعة ٢ (ص-٧): مطابقة مرايا مستندي بسجلاتي — للموقوف الذي سحب ولم يستطع كتابة مرآته. قراءة بالمعرّف لكل مدخل؛ سجل المتابعة الغائب يُرفض (قاعدته تقرأ بياناته) فالرفض على معرّفي = غائب. */
@@ -342,6 +378,13 @@ const mpData = (function(){
       removeMine: function(uid){ return col('curatorRequests').doc(uid).delete(); }, // r72t (M4.26 ٢)
       again: function(uid, text){ return col('curatorRequests').doc(uid).update({ status: 'pending', text: text, at: Date.now() }); } /* r118-ط (ص-١٠ · قواعد v3.17 ١٣): المرفوض يعيد طلبه بعد أسبوع بتعديل مستنده */
     },
+    faults: { /* r121 (ب-١٦ · ب-١٧ · قواعد v3.19 ١١): بلاغ العطل المولَّد من حساب صاحبه — المعرّف {uid}__{اليوم}__{1..5}، ووقته وقت الخادم، ولا تعديل */
+      mine: async function(uid){ const snap = await col('faultReports').where('by', '==', uid).get(); const rows = []; snap.forEach(function(d){ rows.push(Object.assign({ id: d.id }, d.data())); }); return rows; },
+      create: function(uid, day, n, rec){ return col('faultReports').doc(uid + '__' + day + '__' + n).set(Object.assign({}, rec, { by: uid, at: tsNow() })); },
+      all: async function(max){ const snap = await col('faultReports').orderBy('at', 'desc').limit(max || 200).get(); const rows = []; snap.forEach(function(d){ rows.push(Object.assign({ id: d.id }, d.data())); }); return rows; }, /* لمالك التطبيق — ترتيب بحقل واحد، بلا فهرس مركّب */
+      remove: function(id){ return col('faultReports').doc(id).delete(); },
+      removeMine: async function(uid){ const rows = await mpData.faults.mine(uid); for (let i = 0; i < rows.length; i += 15){ const b = db.batch(); rows.slice(i, i + 15).forEach(function(r){ b.delete(col('faultReports').doc(r.id)); }); await b.commit(); } return rows.length; } /* حذف الحساب يحذف بلاغاته */
+    },
     reports: { // r72p (M4.25 ٧): البلاغات
       create: function(by, kind, docKey, reason){ const rec = { by: by, kind: kind, reason: reason || '', at: Date.now() }; if (kind !== 'app') rec.docKey = docKey; return col('reports').doc('r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)).set(rec); }, // r72t: app بلا docKey
       all: async function(){ const snap = await col('reports').get(); const rows = []; snap.forEach(function(d){ rows.push({ id: d.id, ...d.data() }); }); return rows; },
@@ -358,6 +401,7 @@ const mpData = (function(){
       signUp: function(email, pass){ return auth.createUserWithEmailAndPassword(email, pass); },
       sendReset: function(email){ return auth.sendPasswordResetEmail(email); },
       signOut: function(){ return auth.signOut(); },
+      refreshToken: function(){ return auth.currentUser ? auth.currentUser.getIdToken(true) : Promise.reject(new Error('no user')); }, /* r121 (ب-١١): Self-check — الجلسة تتجدّد؟ */
       deleteSelf: function(){ return auth.currentUser.delete(); }, // ر٥٩ — خاتمة التتالي (بعد إعادة التوثيق)
       onChange: function(cb){ return auth.onAuthStateChanged(cb); },
       // تأكيد الهوية بكلمة السر (المسار الأول) — المسار الثاني (المزوّد) يُضاف بـ٢/و
@@ -366,7 +410,8 @@ const mpData = (function(){
         if (!u || !u.email) return Promise.reject(new Error('no-user'));
         const cred = firebase.auth.EmailAuthProvider.credential(u.email, pass);
         return u.reauthenticateWithCredential(cred);
-      }
+      },
+      updatePassword: function(pass){ const u = auth.currentUser; if (!u) return Promise.reject(new Error('no-user')); return u.updatePassword(pass); } /* r121 (ب-٧): بعد تأكيد الهوية بكلمة السر الحالية */
     },
     // v3.6 (القرار ٣-ب): المجموعة الخاصة — قراءتها وكتابتها لصاحبها وحده
     privatePlaces: {
@@ -393,10 +438,34 @@ const mpData = (function(){
       set: function(key, data){ return col('nicknames').doc(key).set(data); }, /* ر٧٣-أب (٢) */
       remove: function(key){ return col('nicknames').doc(key).delete(); }, // ر٥٩ (نشرة التنظيف: حذف ذاتي بحقل الهوية)
       keysOf: async function(uid){ const snap = await col('nicknames').where('uid', '==', uid).get(); const out = []; snap.forEach(function(d){ out.push(d.id); }); return out; }, /* r120 (ق١١-١٧-١٠ · قواعد v3.18 ١٢): المالك — حجوز حساب محذوف (السرد له وحده) */
-      swap: function(newKey, data, oldKey){ /* r120 (ق١١-١٤-٢٧): حجز الجديد وتحرير القديم وكتابة الاسم في مستند الحساب — طلب واحد: تنجح الثلاث معًا أو تفشل معًا، فلا حجز يتيم ولا اسم بلا حجزه */ const b = db.batch(); b.set(col('nicknames').doc(newKey), data); if (oldKey && oldKey !== newKey) b.delete(col('nicknames').doc(oldKey)); b.set(col('userLists').doc(data.uid), { nickname: data.nickname }, { merge: true }); return b.commit(); },
+      /* r121 (ب-٤ · ق١١-٢٧-٢١ · قواعد v3.19 ٨): الاسم القديم يُحجز ٣٠ يومًا لصاحبه بدل حذفه — heldAt = ساعة الخادم. المحجوز كغير الموجود لكل من يبحث عن حساب باسمه (isHeld عند المشاركة والمجموعات والبحث)؛ ولا يأخذه غير صاحبه قبل انتهاء حجزه (free). */
+      HOLD_MS: 2592000000,
+      isHeld: function(x){ return !!x && typeof x === 'object' && ('heldAt' in x); },
+      holdOver: function(x){ const t = x && x.heldAt; const ms = !t ? 0 : (typeof t.toMillis === 'function' ? t.toMillis() : (typeof t === 'number' ? t : 0)); return ms > 0 && ms + 2592000000 < Date.now(); }, /* وقت لا يُقرأ (طابع خادم لم يصل بعد) = حجز لم ينتهِ */
+      free: function(x, uid){ return !x || (!!uid && x.uid === uid) || (('heldAt' in x) && mpData.nicknames.holdOver(x)); }, /* متاح لي: غير موجود · لي (ومنه اسمي المحجوز — أعود إليه) · حجز لغيري انتهى */
+      /* r120 (ق١١-١٤-٢٧): حجز الجديد وتحرير القديم وكتابة الاسم في مستند الحساب — طلب واحد: تنجح كلها معًا أو تفشل معًا، فلا حجز يتيم ولا اسم بلا حجزه.
+         r121: opt.holdName (الاسم كما هو مكتوب في مستند القديم) ⇒ القديم يُحجز ولا يُحذف، ومؤشّره heldNick في مستند الحساب (يقرؤه صاحبه وحده)؛ opt.oldHeld ⇒ القديم محجوز لي أصلًا فيبقى؛ opt.dropHeld ⇒ الحجز الأسبق (opt.held) يُحذف — حجز واحد لكل حساب في الكود.
+         طلب الحجز إن رُفض (المراجعة المستقلة ٢ · ٣ · ٤ — قيس: إعادة عمياء بالحذف كانت تمحو اسمًا حُجز لتوّه): يُعاد أولًا بلا حذف الأسبق؛ فإن رُفض قُرئ القديم ليُعرف لماذا —
+         محجوز لي أصلًا (ضغطتان · جهاز آخر) يبقى كما هو · زال أو صار لغيري لا يُمسّ · فعّال لي ما زال ⇒ القواعد المنشورة لا تعرف الحجز: يُحذف كما كان قبل r121. وكل مسار غير الحجز يترك سطرًا في السجل.
+         يعيد مؤشّر الحجز بعد الطلب (أو null إن لم يتغيّر). */
+      swap: async function(newKey, data, oldKey, opt){ const o = opt || {}; const nk = col('nicknames'); const moving = !!(oldKey && oldKey !== newKey); const refused = function(e){ return !!e && e.code === 'permission-denied'; }; const note = function(m){ try{ logTiming('NICK · ' + m); }catch(_){} };
+        const put = function(mode, drop){ /* mode: hold (القديم يُحجز) · keep (محجوز أصلًا — يبقى) · none (لا شيء لي فيه) · del (يُحذف) */ const b = db.batch(); b.set(nk.doc(newKey), data);
+          if (moving && mode === 'hold') b.set(nk.doc(oldKey), { uid: data.uid, nickname: o.holdName, heldAt: firebase.firestore.FieldValue.serverTimestamp() }); else if (moving && mode === 'del') b.delete(nk.doc(oldKey));
+          if (drop) b.delete(nk.doc(o.held));
+          const acc = { nickname: data.nickname }; let ptr = null; if (moving && (mode === 'hold' || mode === 'keep')) ptr = oldKey; else if (o.held && o.held === newKey) ptr = ''; /* عدتُ إلى اسمي المحجوز بلا حجز جديد: لا محجوز لي */ if (ptr !== null) acc.heldNick = ptr;
+          b.set(col('userLists').doc(data.uid), acc, { merge: true }); return b.commit().then(function(){ return ptr; }); };
+        const drop = !!(o.dropHeld && o.held && o.held !== newKey && o.held !== oldKey);
+        if (moving && o.oldHeld){ /* الاسم الذي أتركه محجوز لي أصلًا (حُجز من جهاز آخر): يبقى بوقته ويصير هو المؤشَّر إليه — لا يُحجز ثانية (القاعدة ترفض) ولا يُحذف */ try{ return await put('keep', drop); }catch(e){ if (!(drop && refused(e))) throw e; note('hold kept — the older held name could not be removed'); return put('keep', false); } }
+        if (!(moving && o.holdName)) return put('del', false);
+        try{ return await put('hold', drop); }catch(e){ if (!refused(e)) throw e; }
+        if (drop){ try{ const p = await put('hold', false); note('hold kept — the older held name could not be removed'); return p; }catch(e){ if (!refused(e)) throw e; } }
+        const od = await nk.doc(oldKey).get(); const ox = od.exists ? (od.data() || {}) : null;
+        if (ox && ox.uid === data.uid && ('heldAt' in ox)){ note('the name left is already held — kept'); return put('keep', false); }
+        if (!ox || ox.uid !== data.uid){ note('the name left is gone or not mine — not touched'); return put('none', false); }
+        note('hold refused by the rules — the name left is deleted as before'); return put('del', false); },
       /* r118-و (ق١١-١٢-٠٧): سجل اسمي قائم وصحيح — القارئ عند غيري لا يعرض اسمًا بلا سجل لصاحبه، فحساب قديم نقص سجله يظهر «user» حتى يُكمَّل. يُنادى عند الدخول وعند إعادة حفظ الاسم نفسه.
-         يعيد: ok (قائم لي) · created (كان غائبًا) · fixed (لي بحقل ناقص) · conflict (لغيري — لا يُمسّ؛ صاحب الحساب يختار اسمًا آخر). */
-      ensure: async function(uid, nickname){ const name = String(nickname || '').trim(); if (!uid || !name) return 'none'; const key = name.toLowerCase(); const d = await col('nicknames').doc(key).get(); if (!d.exists){ await col('nicknames').doc(key).set({ uid: uid, nickname: name }); delete nickSeen[key]; return 'created'; } const x = d.data() || {}; if (x.uid !== uid) return 'conflict'; if (x.nickname !== name){ await col('nicknames').doc(key).set({ uid: uid, nickname: name }); return 'fixed'; } return 'ok'; }
+         يعيد: ok (قائم لي) · created (كان غائبًا) · fixed (لي بحقل ناقص) · conflict (لغيري — لا يُمسّ؛ صاحب الحساب يختار اسمًا آخر) · held (محجوز لي — لا يُمسّ) · unheld (r121: محجوز لي والحساب يحمله — رُفع الحجز عند الدخول). */
+      ensure: async function(uid, nickname, opt){ const name = String(nickname || '').trim(); if (!uid || !name) return 'none'; const key = name.toLowerCase(); const d = await col('nicknames').doc(key).get(); if (!d.exists){ await col('nicknames').doc(key).set({ uid: uid, nickname: name }); delete nickSeen[key]; return 'created'; } const x = d.data() || {}; if (x.uid !== uid) return 'conflict'; if ('heldAt' in x){ if (!(opt && opt.fresh)) return 'held'; /* r121 (ب-٤): إكمال السجل لا يمسّ اسمًا محجوزًا — كتابته تُسقط الحجز. إلا عند الدخول (المراجعة المستقلة ١ — قيس): الاسم قُرئ لتوّه من مستند الحساب على الخادم وسجله محجوز لي ⇒ حال متناقضة (جهاز قديم أعاد كتابة الاسم) كانت تُبقي الحساب بلا اسم عند غيره للأبد؛ الاسم الذي يحمله الحساب لا يكون محجوزًا، فيُرفع الحجز */ const b = db.batch(); b.set(col('nicknames').doc(key), { uid: uid, nickname: name }); if (opt.held === key) b.set(col('userLists').doc(uid), { heldNick: '' }, { merge: true }); await b.commit(); delete nickSeen[key]; return 'unheld'; } if (x.nickname !== name){ await col('nicknames').doc(key).set({ uid: uid, nickname: name }); return 'fixed'; } return 'ok'; }
     },
     cityLists: { // r72t (M4.26 · أ-١٤): التقسيم — الأم فهرسًا + مستند لكل تصنيف؛ الطبقة تعيد الشكل القديم (categories) لكل الواجهات · انتقالي: مستند قديم بلا splitV يُقرأ كما هو
       _compose: async function(parent, id){ // الأم (+ الفرعية إن كانت مقسَّمة) → مستند بالشكل القديم — r72u: الاستعلام يثبت شرط القراءة (قاعدة Firestore: لا استعلام على قوائم الآخرين بلا قيد public/sharedWith)
@@ -496,6 +565,7 @@ const mpData = (function(){
     },
     geo: { // ز-١-ب/ج: عامل الأماكن (places.mypickz.app) — بلا مفتاح · لا إحداثيات من جوجل أبدًا (الثابت السابع) · مهلة ٦ ثوانٍ
       base: 'https://places.mypickz.app',
+      health: async function(){ const ac = (typeof AbortController === 'function') ? new AbortController() : null; const t = ac ? setTimeout(function(){ ac.abort(); }, 5000) : null; try{ const r = await fetch(mpData.geo.base + '/health', Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {})); if (!r.ok) throw new Error('geo ' + r.status); return (await r.text()).slice(0, 200); } finally { if (t) clearTimeout(t); } }, /* r121 (ب-١١): Self-check — العامل يجيب؟ */
       _get: async function(path){ const ac = (typeof AbortController === 'function') ? new AbortController() : null; const t = ac ? setTimeout(function(){ ac.abort(); }, 6000) : null; try{ const r = await fetch(mpData.geo.base + path, ac ? { signal: ac.signal } : {}); if (!r.ok) throw new Error('geo ' + r.status); return await r.json(); } finally { if (t) clearTimeout(t); } },
       resolve: function(url){ return mpData.geo._get('/resolve?url=' + encodeURIComponent(url)); },
       ccOf: function(cityId){ const c = allCities().find(function(x){ return x.id === cityId; }); return c && c.country ? plCountryCode(c.country) : ''; },
@@ -527,15 +597,15 @@ const mpData = (function(){
     },
     dailyStats: { bump: function(day, fields){ return col('dailyStats').doc(day).set(fields, { merge: true }); },
       /* r116-ب: أيام النشاط بمدى واحد على معرّف المستند (اليوم) — للمالك وحده */
-      range: async function(fromDay, toDay){ const snap = await col('dailyStats').orderBy(firebase.firestore.FieldPath.documentId()).startAt(fromDay).endAt(toDay).limit(40).get(); const out = {}; snap.forEach(function(doc){ if (/^\d{4}-\d{2}-\d{2}$/.test(doc.id) && doc.id >= fromDay && doc.id <= toDay) out[doc.id] = doc.data() || {}; }); return out; } },
+      range: async function(fromDay, toDay, cap){ const snap = await col('dailyStats').orderBy(firebase.firestore.FieldPath.documentId()).startAt(fromDay).endAt(toDay).limit(cap || 40).get(); /* r121 (أ-٢٦): فترة اللوحة حتى اثني عشر أسبوعًا — مستند لكل يوم */ const out = {}; snap.forEach(function(doc){ if (/^\d{4}-\d{2}-\d{2}$/.test(doc.id) && doc.id >= fromDay && doc.id <= toDay) out[doc.id] = doc.data() || {}; }); return out; } },
     stats: { /* ب-٢-١ (My stats): قراءات مفردة متوازية — القواعد تثبت القراءة المفردة لصاحبها/المالك ولا تثبت الاستعلام بالمدى (القسمان ٤-هـ · ٤-ح) · الغائب = {} */
       _day: function(d){ return mpDayKey(+new Date(d)); }, /* r120: يوم الرياض */
       _days: function(n){ const out = []; const t = Date.now(); for (let i = 0; i < (n || 30); i++) out.push(mpData.stats._day(t - i * 86400000)); return out; }, // اليوم أولًا
-      _get: async function(coll, id){ try{ const d = await col(coll).doc(id).get(); return d.exists ? (d.data() || {}) : {}; }catch(e){ mpSwallow(e, 'stats ' + coll); return {}; } },
+      _get: async function(coll, id){ try{ const d = await col(coll).doc(id).get(); return d.exists ? (d.data() || {}) : {}; }catch(e){ mpData.stats._fails = (mpData.stats._fails || 0) + 1; /* r121 (المراجعة المستقلة ٢): قراءة فشلت تُعدّ — ما قُرئ ناقصًا لا يُحفظ على الجهاز */ mpSwallow(e, 'stats ' + coll); return {}; } },
       listDoc: function(listId){ return mpData.stats._get('stats_lists', listId); },
       tripDoc: function(tripId){ return mpData.stats._get('stats_trips', tripId); },
       listDays: async function(listId, n){ const days = mpData.stats._days(n); const rows = await Promise.all(days.map(function(d){ return mpData.stats._get('stats_lists', listId + '__' + d); })); return days.map(function(d, i){ return Object.assign({ day: d }, rows[i]); }); },
-      curatorDays: async function(uid, n){ const days = mpData.stats._days(n); const rows = await Promise.all(days.map(function(d){ return mpData.stats._get('stats_curators', uid + '__' + d); })); return days.map(function(d, i){ return Object.assign({ day: d }, rows[i]); }); },
+      curatorDays: async function(uid, n, off){ const o = Math.max(0, Number(off) || 0); const days = mpData.stats._days(n + o).slice(o); /* r121: off = أيام أحدث تُتخطّى بلا قراءة */ const rows = await Promise.all(days.map(function(d){ return mpData.stats._get('stats_curators', uid + '__' + d); })); return days.map(function(d, i){ return Object.assign({ day: d }, rows[i]); }); },
       /* r116-ح (ق١١-١١-١٣): كنس بقايا العدّ من جهة المالك — صفحة معرّفات مرتّبة تبدأ من مؤشّر · وجود المستند الأب بقراءة مفردة (الرفض يُرمى ولا يُقرأ «غائبًا») · حذف مستند عدّ واحد. القواعد: القراءة والحذف لمالك التطبيق. */
       idsWithPrefix: async function(coll, prefix, limit){ const snap = await col(coll).orderBy(firebase.firestore.FieldPath.documentId()).startAt(prefix).endAt(prefix + '\uf8ff').limit(limit || 100).get(); const ids = []; snap.forEach(function(d){ ids.push(d.id); }); return ids; }, /* r120 (المراجعة ٢٦ — قيس): معرّفات تبدأ ببادئة، بحدّ أعلى — pageIds بلا نهاية كانت تقرأ ستين مستندًا لغير المقصود في كل نداء */
       pageIds: async function(coll, fromId, limit){ let q = col(coll).orderBy(firebase.firestore.FieldPath.documentId()); if (fromId) q = q.startAt(fromId); const snap = await q.limit(limit || 100).get(); const ids = []; snap.forEach(function(d){ ids.push(d.id); }); return ids; },
