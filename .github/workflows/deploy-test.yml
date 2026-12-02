@@ -18,7 +18,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Install test dependencies
-        run: npm install --no-audit --no-fund
+        # r121 (ب-٨): بملف القفل في الجذر يُثبَّت ما فيه حرفيًّا (npm ci)؛ وقبل وجوده كما كان
+        run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
       - name: Run static audit
         run: node tests/audit.js
       - name: Run runtime smoke (real Chrome, offline)
