@@ -1,6 +1,6 @@
 {
- "build": "M2-ID-r120",
- "at": "2026-11-25",
+ "build": "M2-ID-r121",
+ "at": "2026-12-02",
  "modes": [
   "network",
   "permission",
@@ -307,8 +307,8 @@
      "kind": "write"
     },
     {
-     "id": "admin.report",
-     "name": "تقرير المستخدمين",
+     "id": "admin.status",
+     "name": "حال النظام",
      "kind": "read"
     }
    ]
@@ -329,7 +329,7 @@
     },
     {
      "id": "drawer.diag",
-     "name": "ⓘ Diag يعمل مقطوع الشبكة",
+     "name": "تشخيص المدينة وسجل الجهاز يُقرآن من الذاكرة والشبكة مقطوعة (r121 ب-١٥: كان نافذة ⓘ Diag — صار قسم «This city» وسجل الجهاز في Fault analysis)",
      "kind": "read"
     },
     {
@@ -1697,7 +1697,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1795634183849_x6vgc"
+     "trips/trip_1796203786708_mztx3"
     ],
     "text": ""
    },
@@ -1722,7 +1722,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1795634185857_l979l"
+     "trips/trip_1796203788797_gdpnh"
     ],
     "text": ""
    },
@@ -1736,7 +1736,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1795634186792_zl79a"
+     "trips/trip_1796203789804_5mugg"
     ],
     "text": ""
    },
@@ -2862,7 +2862,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1795634251869_z9y9kc"
+     "reports/r_1796203857696_w4rfiz"
     ],
     "text": "Thanks — reported"
    },
@@ -2894,7 +2894,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1795634253634_iyjzwu"
+     "reports/r_1796203859576_m7qvzs"
     ],
     "text": "Thanks — reported"
    },
@@ -3355,7 +3355,7 @@
     "changed": [
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "nicknames/faultnick1795634277907",
+     "nicknames/faultnick1796203884813",
      "stats/users"
     ],
     "text": "Account created ✓"
@@ -3384,7 +3384,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1795634279470"
+     "nicknames/faultnick1796203886437"
     ],
     "text": "Account created ✓ | Account created ✓"
    },
@@ -3401,7 +3401,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1795634280175"
+     "nicknames/faultnick1796203887184"
     ],
     "text": "Account created ✓"
    },
@@ -3532,7 +3532,7 @@
      "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3196359",
      "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3203789"
     ],
-    "text": "Could not save nickname — you don't have access | Nickname saved ✓"
+    "text": "Nickname saved ✓ | Nickname saved ✓"
    },
    "group": "account",
    "kind": "write"
@@ -3562,7 +3562,8 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Could not sign out — check your connection"
+    "text": "Could not sign out — check your connection",
+    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×1 (لا تُعدّ على الفعل)"
    },
    "group": "account",
    "kind": "write"
@@ -3573,7 +3574,8 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Could not sign out — you don't have access"
+    "text": "Could not sign out — you don't have access",
+    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×2 (لا تُعدّ على الفعل)"
    },
    "group": "account",
    "kind": "write"
@@ -3783,56 +3785,54 @@
    "kind": "write"
   },
   {
-   "cap": "admin.report",
+   "cap": "admin.status",
    "mode": "network",
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "",
-    "note": "لم يلمس المخزن — يعمل من الذاكرة"
+    "text": "Could not read settings/app — check your connection | Could not read today’s error counts — check your connection | Could not read today’s events — check your c"
    },
    "group": "admin",
    "kind": "read"
   },
   {
-   "cap": "admin.report",
+   "cap": "admin.status",
    "mode": "permission",
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "",
-    "note": "لم يلمس المخزن — يعمل من الذاكرة"
+    "text": "Could not read settings/app — you don't have access | Could not read today’s error counts — you don't have access | Could not read today’s events — you don't ha"
    },
    "group": "admin",
    "kind": "read"
   },
   {
-   "cap": "admin.report",
+   "cap": "admin.status",
    "mode": "partial",
    "v": "ok",
    "why": "",
    "detail": {
-    "text": ""
+    "text": "Could not read today’s error counts — you don't have access | Could not read today’s events — you don't have access"
    },
    "group": "admin",
    "kind": "read"
   },
   {
-   "cap": "admin.report",
+   "cap": "admin.status",
    "mode": "bad",
    "na": "لا إدخال",
    "group": "admin",
    "kind": "read"
   },
   {
-   "cap": "admin.report",
+   "cap": "admin.status",
    "mode": "concurrency",
    "na": "قراءة — لا كتابة",
    "group": "admin",
    "kind": "read"
   },
   {
-   "cap": "admin.report",
+   "cap": "admin.status",
    "mode": "stale",
    "na": "قراءة — لا كتابة",
    "group": "admin",
@@ -3866,7 +3866,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "No public trips yet — make a trip public to see its opens and copies here"
+    "text": ""
    },
    "group": "drawer",
    "kind": "read"
@@ -3921,7 +3921,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1795634322449_4eq9nm"
+     "reports/r_1796203929927_6pjht6"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3946,8 +3946,8 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1795634324500_65rqp4",
-     "reports/r_1795634324500_bwhj08"
+     "reports/r_1796203932052_q9dlvm",
+     "reports/r_1796203932052_ojn4w4"
     ],
     "text": "Thanks — we will look into it | Thanks — we will look into it"
    },
@@ -3961,7 +3961,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1795634325479_ynvtrv"
+     "reports/r_1796203933086_p00e3n"
     ],
     "text": "Thanks — we will look into it"
    },
