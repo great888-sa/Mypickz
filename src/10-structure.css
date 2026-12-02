@@ -62,10 +62,6 @@ h1{font-family:'Cairo',sans-serif; font-size:36px; font-weight:900; margin:8px 0
 .linklike{cursor:pointer; text-decoration:underline; text-underline-offset:2px;} /* ر٦١: اسم صاحب البطاقة بابًا */
 .bmk-cnt{font-family:'Cairo',sans-serif; font-weight:700; font-size:10.5px;}
 .toast-undo{border:none; background:none; cursor:pointer; font-family:'Cairo',sans-serif; font-weight:700; font-size:12.5px; margin-inline-start:8px; padding:0;}
-.stats-row{display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid;}
-.stats-rank{width:22px; height:22px; border-radius:50%; font-family:'Cairo',sans-serif; font-weight:700; font-size:11px; display:flex; align-items:center; justify-content:center; flex:none;}
-.stats-name{flex:1; font-size:13px; font-weight:600; text-decoration:none;}
-.stats-count{font-size:12px; font-weight:700; flex:none;}
 .place-link{font-size:12.5px; font-weight:600; text-decoration:none; border-bottom:1px dashed; padding:3px 0;}
 .place-link:last-child{border-bottom:none;}
 .status-card{max-width:760px; margin:0 auto 24px; padding:0 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center;}
@@ -162,7 +158,6 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
 .receipt li{display:flex; justify-content:space-between; font-size:12.5px; padding:4px 0; border-bottom:1px dashed;}
 .receipt li:last-child{border:none;}
 .warnline{display:flex; gap:6px; font-size:11.5px; border:1px solid; border-radius:10px; padding:8px 10px; margin:8px 0; text-align:left;}
-.soon-tag{display:inline-block; font-size:10.5px; border:1px solid; border-radius:999px; padding:1px 8px; margin-left:6px; vertical-align:middle;}
 /* خ٢ (٢٧ أغسطس ٢٠٢٦) — وجهة العناوين الشخصية (المشهدان ٦/و و٦/و٢) */
 
 
@@ -182,6 +177,18 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
 .addr-empty{text-align:center; font-size:12.5px; padding:30px 10px;}
 #qrcode{display:flex; justify-content:center; margin:12px 0;}
 .toast{position:fixed; bottom:22px; left:50%; transform:translateX(-50%); padding:9px 16px; border-radius:18px; font-size:12.5px; font-family:'Cairo',sans-serif; opacity:0; pointer-events:none; transition:.25s; z-index:9999; width:max-content; max-width:88vw; text-align:center; line-height:1.4; white-space:normal; overflow:hidden; max-height:calc(2.8em + 18px);} /* r77: رسالة بأفعال (Undo · Change) · r118 (ق١١-١٢-٠٩): تلتفّ إلى سطرين — كانت سطرًا واحدًا يُقطع بثلاث نقاط فتضيع نهاية الرسالة (نحو ٢٤ نصًّا أطول من القرص على ٣٩٠). width:max-content لأن العنصر عند left:50% يُحسب عرضه المتاح نصف الشاشة فيلتفّ ضيّقًا. */
+/* r121 (ب-٣): دعوة الأيقونة وبطاقتا خطواتها (الألوان في 20-identity) */
+.mp-install{position:fixed; left:12px; right:12px; bottom:calc(70px + env(safe-area-inset-bottom)); max-width:420px; margin:0 auto; z-index:750; border:1px solid; border-radius:18px; padding:14px;} .mp-install[hidden]{display:none;}
+.mpi-head,.mpi-top{display:flex; gap:12px; align-items:center;} .mpi-top{gap:10px; margin:2px 0 6px;} .mpi-icon{flex:none; display:block;} .mpi-txt{flex:1; min-width:0; text-align:start;}
+.mpi-p1{font-size:15.5px; font-weight:900;} .mpi-p2{font-size:12.5px; font-weight:600; opacity:.8; line-height:1.45; margin-top:2px;} .mpi-t{font-size:15px; font-weight:900;}
+.mpi-row{display:flex; gap:8px; margin-top:12px;} .mpi-row .btn{flex:1; text-align:center; justify-content:center;} .mpi-row .mpi-main{flex:1.4;}
+.mpi-foot{text-align:center; margin-top:10px;} .mpi-no{border:0; padding:6px 12px; opacity:.7; font:inherit; font-size:13px; font-weight:700; text-decoration:underline; text-underline-offset:3px; cursor:pointer;}
+.mpi-step{padding:10px 0 12px; border-bottom:1px solid;} .mpi-sh{display:flex; align-items:center; gap:10px;} .mpi-st{flex:1; min-width:0; text-align:start;}
+.mpi-n{flex:none; width:26px; height:26px; border-radius:50%; font-weight:900; font-size:13px; display:inline-flex; align-items:center; justify-content:center;}
+.mpi-a{font-size:14.5px; font-weight:800;} .mpi-b{font-size:12px; font-weight:600; opacity:.75;} .mpi-g{flex:none;} .mpi-word{font-weight:900; font-size:14px;}
+.mpi-shot{display:block; width:100%; height:auto; margin-top:8px; border-radius:12px; border:1px solid;}
+.mpi-and{display:flex; flex-direction:column; align-items:center; gap:6px; margin:4px 0 8px;} .mpi-name{font-size:13px; font-weight:800;} .mpi-ctx{text-align:center;}
+.mpi-note{margin:10px 2px 10px; text-align:start;} .modal .btn.mpi-done{text-align:center; justify-content:center; margin-top:14px;} .modal .mpi-note + .btn.mpi-done{margin-top:0;}
 .toast.show{opacity:1;}
 #editModeBanner{max-width:760px; margin:14px auto 0; padding:11px 18px; border:1px dashed; border-radius:10px; font-size:12px; display:none; text-align:center;}
 #editModeBanner.show{display:block;}
@@ -261,6 +268,7 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
 .plsrc{text-align:center; padding-inline:6px; font-size:11.5px; white-space:normal; line-height:1.15;} .plsrc .cnt{font-weight:800;} .plsrc .arr{margin-inline-start:3px;} /* r74m: شريحتا المصدر والبحث بحجم الصفوف الأخرى */
 .plseg{flex:0 0 auto; margin:0; gap:4px;} .plseg .chip{flex:0 0 auto; padding:5px 9px; font-size:11px; white-space:nowrap;} /* r74m: مبدّل العرض بحالتين */
 .plrow4{display:flex; gap:6px; margin:0 0 6px; padding:4px; border-radius:14px; align-items:stretch;} .pl-dpnudge{display:block; max-width:100%;} /* r101-ب: سطر الإرشاد فوق My places */ .pl-dpchips{padding:0 2px;} /* r102-د: شرائح الخطط المحفوظة */ .plrow4>.actn{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; text-align:center; white-space:nowrap; line-height:1.2;} .plrow4>.actn.wide2{flex:1 1 auto; white-space:normal;} .plrow4>.actn.ico{flex:0 0 auto; min-width:44px; padding:5px 10px;} /* r74m: الصف الرابع بعرض بحسب المحتوى — النص كاملًا بلا قصّ */
+.auth-contact{margin:10px 0 0;} .auth-contact .receipt b{user-select:all; -webkit-user-select:all;} .fa-full{margin:2px 0 8px;} .fa-full summary{cursor:pointer; font-size:12px; margin:2px 2px 6px;} .fa-acts{display:flex; gap:8px; margin:0 0 10px;} .fa-acts .btn{flex:1;} .fa-acts .btn-brass{flex:2;} /* r121 (ب-١٥) */
 .diagtxt{white-space:pre-wrap; word-break:break-word; font-family:ui-monospace,Menlo,monospace; font-size:11.5px; line-height:1.5; padding:10px; border-radius:10px; margin:0 0 10px;} /* r74m: نافذة التشخيص */
 
 .wide{width:100%; margin-top:10px;}
@@ -393,7 +401,7 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
   .qrbox{display:flex; justify-content:center; padding:12px; border-radius:12px; margin:6px auto 0; width:fit-content;}
   .dash-door.plain{cursor:default;} .dash-door .dsub{display:block; font-size:10.5px; font-weight:600; letter-spacing:0; margin-top:1px;} .dash-door .ok,.dash-door .no{font-weight:800;} .dash-door.danger{border-width:1px;}
   /* ب-٢-٢-ب: نوافذ المالك — بطاقة الحالة · صف المستخدم زرًّا · سطر Rules */
-  .admcard{border-radius:14px; padding:10px 12px; margin:0 0 8px;} .admcard .pn{font-family:'Cairo',sans-serif; font-weight:700; font-size:13px;} .admcard .pl-sub{text-align:left; font-size:11.5px; line-height:1.6;}
+  .admcard{border-radius:14px; padding:10px 12px; margin:0 0 8px;} .admcard .todo{font-weight:700; margin-top:3px;} .sysbar{display:flex; align-items:center; gap:12px; border-radius:14px; padding:10px 14px; margin:0 0 10px;} .sysbar .sd{font-size:30px; line-height:1;} .sysbar b{display:block; font-family:'Cairo',sans-serif; font-size:16px; font-weight:800;} .sysbar small{display:block; font-size:11.5px;} .admcard .pn{font-family:'Cairo',sans-serif; font-weight:700; font-size:13px;} .admcard .pl-sub{text-align:left; font-size:11.5px; line-height:1.6;}
   button.urow{width:100%; border:none; font-family:inherit; cursor:pointer; text-align:left;} .dash-door .ok,.dash-door .no{font-size:12px;}
   .scap{display:flex; justify-content:space-between; font-size:10px; margin:6px 2px 0;} .sdays i.today{opacity:1;}
   .ownerchip{display:inline-flex; align-items:center; border-width:1.5px; border-style:solid; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:700; text-decoration:none; cursor:pointer;} .pn .ownerchip{float:right; margin-left:6px;}
@@ -477,6 +485,19 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
   .kp{border-radius:14px; padding:10px 10px 9px; min-width:0;} .kp.soft{padding:8px 10px;}
   .kp-l{font-size:10px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; opacity:.72; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .kp-n{font-size:30px; font-weight:900; line-height:1.05; margin-top:3px; font-variant-numeric:tabular-nums; letter-spacing:-.5px;} .kp.soft .kp-n{font-size:22px;}
+  /* r121 (أ-٢٤ · ق١١-٢٧-٠٤): ورقة «اختر ما يدخل» وصفحات التقرير — البنية */
+  .rp-grp{font-size:12px; font-weight:900; margin:12px 2px 2px; text-align:start;} .rp-item{display:flex; align-items:center; gap:10px; width:100%; padding:7px 4px; border:0; border-bottom-width:1px; border-bottom-style:solid; font:inherit; text-align:start; cursor:pointer;} .rp-item.dim{opacity:.5; cursor:default;}
+  .rp-box{flex:none; width:20px; height:20px; border-radius:6px; border-width:2px; border-style:solid; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:900;} .rp-l{flex:1; font-size:13.5px; font-weight:700;} .rp-v{font-size:13px; font-weight:800; opacity:.85;}
+  .rp-acts{display:grid; grid-template-columns:1fr 1fr; gap:8px;} .rp-acts .chip{justify-content:center;} .rp-page{display:block; width:100%; height:auto; border-radius:12px; margin:0 0 10px;}
+  /* r121 (أ-٢ · ق١١-٢٧-٠٥): «لوحتي» بأقسامها الأربعة — البنية؛ الألوان في كتلة الهوية */
+  .ms-grp-t{font-size:14px; font-weight:800;} .ms .kf-r{grid-template-columns:96px 1fr 34px;}
+  .ms-spark{display:inline-flex; align-items:flex-end; gap:2px; height:18px; margin-inline-start:8px; vertical-align:bottom;} .ms-spark i{display:block; width:4px; border-radius:1px; opacity:.35;} .ms-spark i:last-child{opacity:1;}
+  .ms-seg{display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-width:2px; border-style:solid; border-radius:12px; overflow:hidden; margin:0 0 8px;} .ms-seg button{border:0; padding:8px 4px; font:inherit; font-weight:800; font-size:13px; cursor:pointer;}
+  .ms-seg.five{grid-template-columns:repeat(5,1fr);} .ms-seg.five button{font-size:12px; padding:8px 2px;} .od-chips{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px;} .od-tap{cursor:pointer;} /* r121 (أ-٢٦): «Most…» في لوحة المالك بخمسة أنواع */
+  .ms-wk{display:flex; gap:10px; margin-top:4px;} .ms-wk.big{gap:3px;} .ms-wk.bars{align-items:flex-end; height:86px; margin-top:8px;} .ms-wk i{flex:1; display:block; border-radius:4px 4px 0 0; opacity:.5;} .ms-wk i.last{opacity:1;} .ms-wk b{flex:1; text-align:center; font-size:13px; font-weight:800;} .ms-wk.big b{font-size:9.5px;} .ms-wk span{flex:1; text-align:center; font-size:10.5px; opacity:.65;} .ms-wk.big span{font-size:7.5px;} .ms-wkb{font:inherit; font-size:11px; font-weight:800; padding:2px 9px; border-width:1.5px; border-style:solid; border-radius:999px; cursor:pointer; margin-inline-start:6px;} /* r121 (ق١٢-٠١-١٢ ٣): الأعمدة الأسبوعية بأعدادها وزر «عرض» */
+  .ms-chip{flex:none; font:inherit; font-size:12px; font-weight:800; padding:3px 12px; border-width:2px; border-style:solid; border-radius:999px; cursor:pointer;}
+  .ms-pair{border-top-width:1px; border-top-style:solid; margin-top:10px; padding-top:9px; display:grid; grid-template-columns:1fr 1fr; gap:10px;} .ms-pair b{display:block; font-size:22px; font-weight:900; line-height:1.05;} .ms-pair span{font-size:11px; font-weight:800; opacity:.72;}
+  .kc.ms-more{border-width:1.5px; border-style:dashed;} .ms-more b{display:block; font-size:13px; font-weight:800; margin-bottom:4px;} .ms-more span{display:block; font-size:12px; font-weight:700; line-height:1.55; opacity:.9;}
   .kp-d{display:inline-flex; align-items:center; gap:2px; font-size:11px; font-weight:800; margin-top:4px; padding:1px 6px; border-radius:999px;}
   .kc{border-radius:14px; padding:12px 12px 11px; margin:0 0 8px;} .kc-h{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px;} .kc-t{font-size:14px; font-weight:800;} .kc-s{font-size:11px; font-weight:700; text-align:right;}
   .kc-big{display:flex; align-items:center; gap:12px;} .kc-ring{flex:none; width:74px; height:74px; position:relative;} .kc-ring circle{fill:none; stroke-width:9;} .kc-ring .fg{stroke-linecap:round;} .kc-ring b{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:900; font-variant-numeric:tabular-nums;}
