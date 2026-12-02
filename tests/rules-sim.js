@@ -1,4 +1,5 @@
 // MyPickz — tests/rules-sim.js
+// v3.19 (٣٠ نوفمبر ٢٠٢٦ — ق١١-٢٧-٢١ · ق١١-٣٠-٠١ … ق١١-٣٠-٠٦): + القسم ٣٤ (حالات النصوص الثمانية) — كُتبت بلا محرّك؛ أول تشغيل لها في فحص GitHub.
 // يختبر firestore.rules على محرك Firebase الرسمي (المحاكي) — لا تفسير خاص لدلالات القواعد.
 // v3.16 (١١ نوفمبر ٢٠٢٦ — r117): + القسم ٢٩ (٢٤ حالة — ٩ للربط و١٥ للاتجاه الثاني ومعرّف العدّاد واسمه ورابطه) وقياسات INFO لا تدخل الحصيلة: placeFavoriteCounts مربوط بسجل صاحبه copies/<uid>__p_<docId> (+١ بإنشائه بالطلب نفسه · −١ بحذفه) — حالات العدّاد الأقدم (٦ · ١٧ · ١٩ · ٢٨) صارت بالدفعة نفسها؛
 //   + القسم ٣٠ (٤ حالات): مفاتيح الأحداث الأربعة المحذوفة تُرفض. لم تُشغَّل على المحاكي في بيئة الكتابة — يشغّلها CI.
@@ -1894,6 +1895,188 @@ const no = (label, f) => expect(false, label, f);
     await no('v3.17 curator request filed with time zero deny', () => env.authenticatedContext('userQ17').firestore().doc('curatorRequests/userQ17').set({ uid: 'userQ17', text: 'x', at: 0, status: 'pending' }));
     await ok('v3.17 curator request filed with the present time allow (what the app writes)', () => env.authenticatedContext('userQ17').firestore().doc('curatorRequests/userQ17').set({ uid: 'userQ17', text: 'x', at: Date.now(), status: 'pending' }));
     await ok('v3.17 trip create with title null and cityName null allow', () => x.doc('trips/t17n').set({ ownerId: X, public: false, sharedWith: [], title: null, cityName: null }));
+  }
+
+
+  // ================= ٣٤) v3.19 — نصوصها التسعة (ق١١-٢٧-٢١ · ق١١-٣٠-٠١ · ق١١-٣٠-٠٢) =================
+  // كُتبت بلا محرّك (٣٠ نوفمبر ٢٠٢٦): أول تشغيل لها في فحص GitHub. كل حالة مستقلة ببذرها ومعرّفاتها (اللاحقة 19) فلا تمسّ ما قبلها.
+  { const P = 'userP19', Q = 'userQ19', R = 'userR19', CU = 'curatorNineteen00000001';
+    const p = env.authenticatedContext(P).firestore(), q = env.authenticatedContext(Q).firestore(), r = env.authenticatedContext(R).firestore(), cu = env.authenticatedContext(CU).firestore();
+    let FV19 = null; try { const fb = require('firebase/compat/app'); require('firebase/compat/firestore'); FV19 = (fb.default || fb).firestore.FieldValue; } catch (_) { }
+    const wk19 = (t) => { const d = new Date(t); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - d.getUTCDay() * 86400000).toISOString().slice(0, 10); };
+    const NOW19 = Date.now(), W0 = wk19(NOW19), WOLD = wk19(NOW19 - 60 * 86400000), WMON = new Date(Date.parse(W0 + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10); /* W0 أحد هذا الأسبوع كما تحسبه القاعدة · WOLD أحد قبل شهرين · WMON اثنين هذا الأسبوع (ليس معرّف أسبوع) */
+    const ids19 = (n) => Array.from({ length: n }, (_, i) => 'shareduser19x' + ('000' + i).slice(-3));
+    await env.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore();
+      await db.doc('communityProfiles/' + CU).set({ hasAnyPublicContent: true, followerCount: 0, viewCount: 0 });
+      await db.doc('trips/t19pub').set({ ownerId: Q, public: true, sharedWith: [], saveCount: 0, copyCount: 0, viewCount: 0, title: 'Q public' });
+      await db.doc('trips/t19priv').set({ ownerId: Q, public: false, sharedWith: [], saveCount: 0, copyCount: 0, viewCount: 0, title: 'Q private' });
+      await db.doc('trips/t19sh').set({ ownerId: Q, public: false, sharedWith: [P], saveCount: 0, copyCount: 0, viewCount: 0, title: 'Q shared with P' });
+      await db.doc(`userCityLists/${Q}_c19`).set({ ownerId: Q, public: true, sharedWith: [], favoriteCount: 0 });
+      await db.doc(`userCityLists/${P}_cap19`).set({ ownerId: P, public: false, sharedWith: [], favoriteCount: 0 });
+      await db.doc('nicknames/n19p').set({ uid: P, nickname: 'N19p' });
+      await db.doc('nicknames/n19q').set({ uid: Q, nickname: 'N19q' });
+      await db.doc('nicknames/n19old').set({ uid: Q, nickname: 'N19old', heldAt: new Date(NOW19 - 40 * 86400000) });
+      await db.doc('nicknames/n19new').set({ uid: Q, nickname: 'N19new', heldAt: new Date(NOW19 - 5 * 86400000) });
+      await db.doc('nicknames/n19del').set({ uid: P, nickname: 'N19del', heldAt: new Date(NOW19 - 86400000) });
+    });
+
+    // --- (١) المستند اليومي للحساب: ثلاثة عشر مفتاحًا جديدًا · ستة مفاتيح على الأكثر في التحديث
+    const SC = 'stats_curators/' + CU + '__' + D0, SC2 = 'stats_curators/' + CU + '__' + DP;
+    const ALL19 = ['page_view', 'follow', 'contact_click', 'ref_social', 'ref_card', 'export', 'save', 'bm_list', 'bm_trip', 'copy_list', 'copy_trip', 'from_community', 'from_link', 'from_curator', 'place_open', 'fol_community', 'fol_link', 'fol_curator', 'place_bm', 'visitor_day', 'visit_day'];
+    await ok('v3.19 (1) stats_curators create with new keys (bm_list · from_community · visitor_day)', () => p.doc(SC).set({ bm_list: 1, from_community: 1, visitor_day: 1 }));
+    await ok('v3.19 (1) stats_curators update SIX keys in one write allow', () => q.doc(SC).update({ bm_trip: 1, copy_list: 1, copy_trip: 1, from_link: 1, from_curator: 1, place_open: 1 }));
+    await no('v3.19 (1) stats_curators update SEVEN keys in one write deny (cap as the events doc)', () => q.doc(SC).update({ fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, page_view: 1, follow: 1, save: 1 }));
+    await ok('v3.19 (1) stats_curators update the remaining new keys allow', () => q.doc(SC).update({ fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, visit_day: 1 }));
+    await no('v3.19 (1) stats_curators new key decrease deny', () => p.doc(SC).update({ bm_list: 0 }));
+    await no('v3.19 (1) stats_curators new key +51 deny (cap)', () => p.doc(SC).update({ visitor_day: 52 }));
+    await no('v3.19 (1) stats_curators unknown key deny', () => p.doc(SC).update({ visitors: 1 }));
+    await no('v3.19 (1) stats_curators new key with NO sign-in deny', () => guest.doc(SC2).set({ bm_list: 1 }));
+    await no('v3.19 (1) stats_curators create with SEVEN keys deny (six per write, create included)', () => p.doc(SC2).set(ALL19.slice(0, 7).reduce((o, k) => { o[k] = 1; return o; }, {})));
+    await ok('v3.19 (1) stats_curators create with SIX keys on tomorrow\'s doc allow (the longest date path)', () => p.doc(SC2).set(ALL19.slice(15).reduce((o, k) => { o[k] = 1; return o; }, {})));
+    await ok('v3.19 (1) stats_curators daily doc read by its account', () => cu.doc(SC).get());
+
+    // --- (٢) إحصاء الرحلة: الأبواب الثلاثة · لا يعدّ إلا من يراها
+    await ok('v3.19 (2) stats_trips on a PUBLIC trip with a door key allow', () => p.doc('stats_trips/t19pub').set({ view_total: 1, open_community: 1 }));
+    await ok('v3.19 (2) stats_trips update the two other doors allow', () => r.doc('stats_trips/t19pub').update({ open_app: 1, open_curator: 1 }));
+    await no('v3.19 (2) stats_trips on ANOTHER user\'s PRIVATE trip deny (was allow: the trip only had to exist)', () => p.doc('stats_trips/t19priv').set({ view_total: 1 }));
+    await ok('v3.19 (2) stats_trips on a private trip SHARED with me allow', () => p.doc('stats_trips/t19sh').set({ view_total: 1, open_app: 1 }));
+    await ok('v3.19 (2) stats_trips on MY OWN private trip allow (as lists)', () => q.doc('stats_trips/t19priv').set({ view_total: 1 }));
+    await no('v3.19 (2) stats_trips update on a private trip of another deny', () => p.doc('stats_trips/t19priv').update({ view_total: 2 }));
+    await no('v3.19 (2) stats_trips unknown key deny', () => p.doc('stats_trips/t19pub').update({ open_total: 1 }));
+    await ok('v3.19 (2) stats_trips daily doc with a door key allow', () => p.doc('stats_trips/t19pub__' + D0).set({ open_community: 1 }));
+
+    // --- (٣) مستند المكان في قائمته: save · bm
+    const SP = `stats_places/${Q}_c19__aaaaaaaaaaaa1901`;
+    await ok('v3.19 (3) stats_places create with save and bm allow', () => p.doc(SP).set({ save: 1, bm: 1 }));
+    await ok('v3.19 (3) stats_places update save +1 with open_total allow', () => r.doc(SP).update({ save: 2, open_total: 1 }));
+    await no('v3.19 (3) stats_places bm decrease deny', () => p.doc(SP).update({ bm: 0 }));
+    await no('v3.19 (3) stats_places unknown key deny', () => p.doc(SP).update({ saves: 1 }));
+
+    // --- (١٠) أسبوع القائمة: place_open_w على «القائمة__w_تاريخ الأحد» (ق١٢-٠١-٠٨ · نص المعرّف الأسبوعي معتمد حرفيًّا بـق١٢-٠١-٠٩ بعد المراجعة المستقلة). لم تُشغَّل على محرّك بعد — أول تشغيل لها في GitHub
+    const SLW = `stats_lists/${Q}_c19__w_`;
+    await ok('v3.19 (10) stats_lists weekly doc of THIS week: place_open_w created at 1', () => p.doc(SLW + W0).set({ place_open_w: 1 }));
+    await ok('v3.19 (10) stats_lists weekly doc update +1 by another signed-in viewer', () => r.doc(SLW + W0).update({ place_open_w: 2 }));
+    await no('v3.19 (10) place_open_w decrease deny', () => p.doc(SLW + W0).update({ place_open_w: 1 }));
+    await no('v3.19 (10) place_open_w +51 in one write deny', () => p.doc(SLW + W0).update({ place_open_w: 53 }));
+    await no('v3.19 (10) an unknown key beside it deny', () => p.doc(SLW + W0).update({ place_open_w: 3, place_open: 1 }));
+    await no('v3.19 (10) weekly doc of a week two months ago deny', () => p.doc(SLW + WOLD).set({ place_open_w: 1 }));
+    await no('v3.19 (10) weekly id dated a MONDAY deny (not a week id)', () => p.doc(SLW + WMON).set({ place_open_w: 1 }));
+    await no('v3.19 (10) weekly doc on a list that does not exist deny', () => p.doc('stats_lists/zzz19__w_' + W0).set({ place_open_w: 1 }));
+    await no('v3.19 (10) weekly doc by a guest deny (signed-in only)', () => guest.doc(SLW + W0).update({ place_open_w: 3 }));
+    await ok('v3.19 (10) weekly doc read by the list owner', () => q.doc(SLW + W0).get());
+    await ok('v3.19 (10) the daily doc of today is still allowed as before', () => p.doc(`stats_lists/${Q}_c19__` + D0).set({ open_community: 1 }));
+    await no('v3.19 (10) a dated id two months old is still denied (the daily window is unchanged)', () => p.doc(`stats_lists/${Q}_c19__` + WOLD).set({ place_open_w: 1 }));
+
+    // --- (٤) وصل بالبطاقة: المستند الأسبوعي للحساب
+    await ok('v3.19 (4) stats_cards weekly doc of THIS week by a guest allow', () => guest.doc('stats_cards/' + CU + '__w_' + W0).set({ view_total: 1 }));
+    await ok('v3.19 (4) stats_cards weekly doc update +1 allow', () => guest.doc('stats_cards/' + CU + '__w_' + W0).update({ view_total: 2 }));
+    await no('v3.19 (4) stats_cards weekly doc of a week two months ago deny', () => guest.doc('stats_cards/' + CU + '__w_' + WOLD).set({ view_total: 1 }));
+    await no('v3.19 (4) stats_cards weekly id dated a MONDAY deny (not a week id)', () => guest.doc('stats_cards/' + CU + '__w_' + WMON).set({ view_total: 1 }));
+    await ok('v3.19 (4) stats_cards ordinary card id as before allow', () => guest.doc('stats_cards/' + CU + '__card_1901').set({ view_total: 1 }));
+    await ok('v3.19 (4) stats_cards weekly doc read by its account', () => cu.doc('stats_cards/' + CU + '__w_' + W0).get());
+
+    // --- (٥) أحداث التطبيق: ثمانية مفاتيح جديدة
+    const EV = 'analytics/events_' + D0 + '__all__c19';
+    await ok('v3.19 (5) events create with six of the ELEVEN new keys allow', () => p.doc(EV).set({ pub_list_open: 1, pub_trip_open: 1, acct_open: 1, curator_open: 1, list_bm: 1, trip_bm: 1 }));
+    await ok('v3.19 (5) events update the five other new keys allow', () => p.doc(EV).update({ place_bm: 1, list_copy: 1, trip_copy: 1, place_save: 1, follow_add: 1 }));
+    await no('v3.19 (5) events update seven keys deny (the standing cap)', () => p.doc(EV).update({ pub_list_open: 2, pub_trip_open: 2, acct_open: 2, curator_open: 2, list_bm: 2, trip_bm: 2, place_bm: 2 }));
+    await no('v3.19 (5) events unknown key deny (the unsplit copy key is not accepted)', () => p.doc(EV).update({ copy_add: 1 }));
+
+    // --- (٧) سقف المشاركة ٢٠٠
+    await ok('v3.19 (7) trip created with 200 shared names allow', () => p.doc('trips/t19cap').set({ ownerId: P, public: false, sharedWith: ids19(200), title: null, cityName: null }));
+    await no('v3.19 (7) trip updated to 201 shared names deny', () => p.doc('trips/t19cap').update({ sharedWith: ids19(201) }));
+    await no('v3.19 (7) trip created with 201 shared names deny', () => p.doc('trips/t19cap2').set({ ownerId: P, public: false, sharedWith: ids19(201), title: null, cityName: null }));
+    await ok('v3.19 (7) list updated to 200 shared names allow', () => p.doc(`userCityLists/${P}_cap19`).update({ sharedWith: ids19(200) }));
+    await no('v3.19 (7) list updated to 201 shared names deny', () => p.doc(`userCityLists/${P}_cap19`).update({ sharedWith: ids19(201) }));
+    await ok('v3.19 (7) category doc created with 200 shared names allow', () => p.doc(`userCityListCats/${P}_cap19_coffee`).set({ ownerId: P, cityId: 'cap19', catId: 'coffee', public: false, sharedWith: ids19(200), places: [] }));
+    await no('v3.19 (7) category doc updated to 201 shared names deny', () => p.doc(`userCityListCats/${P}_cap19_coffee`).set({ sharedWith: ids19(201) }, { merge: true }));
+    await no('v3.19 (7) category doc created with 201 shared names deny', () => p.doc(`userCityListCats/${P}_cap19_tea`).set({ ownerId: P, cityId: 'cap19', catId: 'tea', public: false, sharedWith: ids19(201), places: [] }));
+
+    // --- (٨) الاسم المستعار — المخفَّف: حجز الاسم القديم ٣٠ يومًا
+    await ok('v3.19 (8) nickname create as before allow', () => p.doc('nicknames/n19fresh').set({ uid: P, nickname: 'N19fresh' }));
+    await no('v3.19 (8) nickname CREATED already held deny', () => p.doc('nicknames/n19h').set({ uid: P, nickname: 'N19h', heldAt: new Date() }));
+    await no('v3.19 (8) hold with a DEVICE time deny (must be the server time)', () => p.doc('nicknames/n19p').set({ uid: P, nickname: 'N19p', heldAt: new Date(NOW19 - 3600000) }));
+    await no('v3.19 (8) another user takes my ACTIVE name deny', () => q.doc('nicknames/n19p').set({ uid: Q, nickname: 'N19p' }));
+    await no('v3.19 (8) another user\'s name taken while held for 5 days deny', () => p.doc('nicknames/n19new').set({ uid: P, nickname: 'N19new' }));
+    await ok('v3.19 (8) another user\'s name taken after 40 days held allow', () => p.doc('nicknames/n19old').set({ uid: P, nickname: 'N19old' }));
+    await ok('v3.19 (8) own held name deleted before the 30 days allow (the hold is against others)', () => p.doc('nicknames/n19del').delete());
+    if (FV19){
+      await no('v3.19 (8) hold that changes the written name deny', () => p.doc('nicknames/n19p').set({ uid: P, nickname: 'Other19', heldAt: FV19.serverTimestamp() }));
+      await no('v3.19 (8) ANOTHER user puts a hold on my name deny', () => q.doc('nicknames/n19p').set({ uid: P, nickname: 'N19p', heldAt: FV19.serverTimestamp() }));
+      await ok('v3.19 (8) own name put on hold with the server time allow', () => p.doc('nicknames/n19p').set({ uid: P, nickname: 'N19p', heldAt: FV19.serverTimestamp() }));
+      await no('v3.19 (8) a held name put on hold again deny', () => p.doc('nicknames/n19p').set({ uid: P, nickname: 'N19p', heldAt: FV19.serverTimestamp() }));
+      await no('v3.19 (8) my name taken by another right after I held it deny', () => q.doc('nicknames/n19p').set({ uid: Q, nickname: 'N19p' }));
+      await ok('v3.19 (8) return to my own held name allow (the hold drops)', () => p.doc('nicknames/n19p').set({ uid: P, nickname: 'N19p' }));
+      // r121 (ب-٤): طلب التطبيق نفسه كما يرسله mpData.nicknames.swap — دفعة واحدة (الاسم الجديد · حجز الذي تُرك · مؤشّر المحجوز في مستند الحساب · وحذف المحجوز الأسبق في التغيير الثاني)
+      await ok('v3.19 (8) the app request: new name + hold on the name left + pointer in the account doc, ONE batch allow', () => { const bt = p.batch(); bt.set(p.doc('nicknames/n19app'), { uid: P, nickname: 'N19app' }); bt.set(p.doc('nicknames/n19p'), { uid: P, nickname: 'N19p', heldAt: FV19.serverTimestamp() }); bt.set(p.doc('userLists/' + P), { nickname: 'N19app', heldNick: 'n19p' }, { merge: true }); return bt.commit(); });
+      await ok('v3.19 (8) the app request on a second change: new name + hold + the OLDER hold deleted + pointer, ONE batch allow', () => { const bt = p.batch(); bt.set(p.doc('nicknames/n19app2'), { uid: P, nickname: 'N19app2' }); bt.set(p.doc('nicknames/n19app'), { uid: P, nickname: 'N19app', heldAt: FV19.serverTimestamp() }); bt.delete(p.doc('nicknames/n19p')); bt.set(p.doc('userLists/' + P), { nickname: 'N19app2', heldNick: 'n19app' }, { merge: true }); return bt.commit(); });
+      await ok('v3.19 (8) the app request back to my held name: it becomes active again and the one left is held, ONE batch allow', () => { const bt = p.batch(); bt.set(p.doc('nicknames/n19app'), { uid: P, nickname: 'N19app' }); bt.set(p.doc('nicknames/n19app2'), { uid: P, nickname: 'N19app2', heldAt: FV19.serverTimestamp() }); bt.set(p.doc('userLists/' + P), { nickname: 'N19app', heldNick: 'n19app2' }, { merge: true }); return bt.commit(); });
+      await no('v3.19 (8) the same batch with a hold on a name that is NOT mine deny (the whole batch)', () => { const bt = p.batch(); bt.set(p.doc('nicknames/n19app3'), { uid: P, nickname: 'N19app3' }); bt.set(p.doc('nicknames/n19new'), { uid: Q, nickname: 'N19new', heldAt: FV19.serverTimestamp() }); return bt.commit(); });
+    } else console.log('INFO  v3.19 (8) ten hold cases skipped: no FieldValue.serverTimestamp in this run');
+
+    // --- (٩) تمييز المكان: السجل وعدّاده مربوطان في الاتجاهين (نظير القسم ٢٩)
+    const H = pf('m19a'), H2 = pf('m19b'), CT = 'placeMarkCounts/' + H, PM = (u, h) => `placeMarks/${u}__${h}`;
+    const mark = (who, uid, h, n, first) => { const bt = who.batch(); bt.set(who.doc(PM(uid, h)), { uid: uid, at: 1 }); if (first) bt.set(who.doc('placeMarkCounts/' + h), { name: 'Spot 19', url: 'https://maps.app.goo.gl/m19', count: n }); else bt.update(who.doc('placeMarkCounts/' + h), { count: n }); return bt.commit(); };
+    const unmark = (who, uid, h, n) => { const bt = who.batch(); bt.delete(who.doc(PM(uid, h))); bt.update(who.doc('placeMarkCounts/' + h), { count: n }); return bt.commit(); };
+    await no('v3.19 (9) counter created ALONE deny (no record)', () => p.doc(CT).set({ name: 'Spot 19', url: 'https://maps.app.goo.gl/m19', count: 1 }));
+    await no('v3.19 (9) record created ALONE deny (no counter move)', () => p.doc(PM(P, H)).set({ uid: P, at: 1 }));
+    await no('v3.19 (9) record id that is not a 16-hex print deny', () => { const bt = p.batch(); bt.set(p.doc(`placeMarks/${P}__nothex19`), { uid: P, at: 1 }); bt.set(p.doc('placeMarkCounts/nothex19'), { name: 'x', url: 'https://x.y', count: 1 }); return bt.commit(); });
+    await ok('v3.19 (9) first mark: record + counter created at 1 allow', () => mark(p, P, H, 1, true));
+    await no('v3.19 (9) the same account marks again deny (one record per place)', () => mark(p, P, H, 2, false));
+    await ok('v3.19 (9) a second account marks: record + counter 1→2 allow', () => mark(q, Q, H, 2, false));
+    await no('v3.19 (9) a third account moves the counter by +2 deny', () => mark(r, R, H, 4, false));
+    await no('v3.19 (9) counter +1 with NO record deny', () => r.doc(CT).update({ count: 3 }));
+    await no('v3.19 (9) counter name changed on a counted mark deny (name frozen)', () => { const bt = r.batch(); bt.set(r.doc(PM(R, H)), { uid: R, at: 1 }); bt.update(r.doc(CT), { count: 3, name: 'Renamed' }); return bt.commit(); });
+    await no('v3.19 (9) a record written for ANOTHER account deny', () => { const bt = r.batch(); bt.set(r.doc(PM(Q, H2)), { uid: Q, at: 1 }); bt.set(r.doc('placeMarkCounts/' + H2), { name: 'Spot 19b', url: 'https://maps.app.goo.gl/m19b', count: 1 }); return bt.commit(); });
+    await no('v3.19 (9) a SUSPENDED account marks deny', () => mark(s, S, H, 3, false));
+    await no('v3.19 (9) record deleted ALONE while its counter is above zero deny', () => q.doc(PM(Q, H)).delete());
+    await no('v3.19 (9) counter -1 with the record still in place deny', () => q.doc(CT).update({ count: 1 }));
+    await ok('v3.19 (9) unmark: record deleted + counter 2→1 allow', () => unmark(p, P, H, 1));
+    await ok('v3.19 (9) counter read (single doc) by a signed-in account allow', () => r.doc(CT).get());
+    await no('v3.19 (9) counter read by a guest deny', () => guest.doc(CT).get());
+    await no('v3.19 (9) counters LISTED by a user deny (the ranking is the app owner\'s)', () => r.collection('placeMarkCounts').get());
+    await ok('v3.19 (9) counters listed by the app owner allow', () => owner.collection('placeMarkCounts').get());
+    await ok('v3.19 (9) own record read allow', () => q.doc(PM(Q, H)).get());
+    await no('v3.19 (9) another account\'s record read deny', () => r.doc(PM(Q, H)).get());
+    await no('v3.19 (9) record update deny', () => q.doc(PM(Q, H)).set({ uid: Q, at: 2 }));
+    /* من المراجعة المستقلة (٦): حالتان لهما نظير في القسم ٢٩ — الموقوف يسحب تمييزه · سجل يخرج وحده حين عدّاده عند الصفر */
+    const H3 = pf('m19c'); await seedDoc('placeMarkCounts/' + H3, { name: 'Spot 19c', url: 'https://maps.app.goo.gl/m19c', count: 1 }); await seedDoc(PM(S, H3), { uid: S, at: 1 }); await seedDoc(PM(Q, H3), { uid: Q, at: 1 });
+    await ok('v3.19 (9) a SUSPENDED account withdraws its mark (record delete + counter 1→0) allow', () => unmark(s, S, H3, 0));
+    await ok('v3.19 (9) record deleted ALONE while its counter is at zero allow (nothing left to release)', () => q.doc(PM(Q, H3)).delete());
+
+    // --- (١١) بلاغ العطل faultReports (ق١٢-٠١-١٨): حقول مضبوطة · خمسة للحساب في اليوم · القراءة للمالك ولصاحبه · لا تعديل
+    { const FR = (u, n) => `faultReports/${u}__${D0}__${n || 1}`; const base = (u) => ({ by: u, at: FV19 ? FV19.serverTimestamp() : null, build: 'r121', ua: 'ios-safari', kind: 'TypeError' }); const plus = (u, o) => Object.assign(base(u), o);
+      if (!FV19) console.log('INFO  v3.19 (11) faultReports: not measured (FieldValue not available in this runner)');
+      else {
+        await ok('v3.19 (11) faultReports create by its account with the five required fields', () => p.doc(FR(P)).set(base(P)));
+        await ok('v3.19 (11) faultReports create with all fourteen fields at their caps', () => p.doc(FR(P, 2)).set(plus(P, { rules: 'v3.19', screen: 'x'.repeat(40), sig: 'x'.repeat(60), msg: 'x'.repeat(160), where: 'x'.repeat(24), act: 'x'.repeat(80), checks: 'x'.repeat(200), log: 'x'.repeat(1500), note: 'x'.repeat(200) })));
+        await no('v3.19 (11) faultReports id of ANOTHER account deny', () => p.doc(FR(Q)).set(base(P)));
+        await no('v3.19 (11) faultReports by is not the signed-in account deny', () => p.doc(FR(P, 3)).set(plus(P, { by: Q })));
+        await no('v3.19 (11) faultReports a sixth of the day deny (id number 6)', () => p.doc(FR(P, 6)).set(base(P)));
+        await no('v3.19 (11) faultReports id with a fourth segment deny', () => p.doc(FR(P, 3) + '__x').set(base(P)));
+        await no('v3.19 (11) faultReports day two months old deny', () => p.doc(`faultReports/${P}__${WOLD}__1`).set(base(P)));
+        await no('v3.19 (11) faultReports unknown field deny', () => p.doc(FR(P, 3)).set(plus(P, { email: 'a@b.c' })));
+        await no('v3.19 (11) faultReports note of 201 characters deny', () => p.doc(FR(P, 3)).set(plus(P, { note: 'x'.repeat(201) })));
+        await no('v3.19 (11) faultReports msg of 161 characters deny', () => p.doc(FR(P, 3)).set(plus(P, { msg: 'x'.repeat(161) })));
+        await no('v3.19 (11) faultReports log of 1501 characters deny', () => p.doc(FR(P, 3)).set(plus(P, { log: 'x'.repeat(1501) })));
+        await no('v3.19 (11) faultReports a field that is not a string deny', () => p.doc(FR(P, 3)).set(plus(P, { screen: 7 })));
+        await no('v3.19 (11) faultReports kind outside the list deny', () => p.doc(FR(P, 3)).set(plus(P, { kind: 'Custom' })));
+        await no('v3.19 (11) faultReports ua outside the list deny', () => p.doc(FR(P, 3)).set(plus(P, { ua: 'Mozilla/5.0' })));
+        await no('v3.19 (11) faultReports build that is not rNNN deny', () => p.doc(FR(P, 3)).set(plus(P, { build: 'M2-ID-r121' })));
+        await no('v3.19 (11) faultReports at = a device number deny (server time only)', () => p.doc(FR(P, 3)).set(plus(P, { at: Date.now() })));
+        await no('v3.19 (11) faultReports without ua deny', () => { const o = base(P); delete o.ua; return p.doc(FR(P, 3)).set(o); });
+        await no('v3.19 (11) faultReports written again on the same id deny (no update)', () => p.doc(FR(P)).set(base(P)));
+        await no('v3.19 (11) faultReports by a guest deny', () => guest.doc(FR('guest19')).set(base('guest19')));
+        await no('v3.19 (11) faultReports by a SUSPENDED account deny', () => s.doc(FR(S)).set(base(S)));
+        await ok('v3.19 (11) faultReports read by its account', () => p.doc(FR(P)).get());
+        await no('v3.19 (11) faultReports read by another account deny', () => q.doc(FR(P)).get());
+        await ok('v3.19 (11) faultReports read by the owner', () => owner.doc(FR(P)).get());
+        await ok('v3.19 (11) faultReports listed by the owner, newest first', () => owner.collection('faultReports').orderBy('at', 'desc').limit(50).get());
+        await ok('v3.19 (11) faultReports of one account listed by that account (account deletion)', () => p.collection('faultReports').where('by', '==', P).get());
+        await no('v3.19 (11) faultReports delete by another account deny', () => q.doc(FR(P)).delete());
+        await ok('v3.19 (11) faultReports delete by its account', () => p.doc(FR(P, 2)).delete());
+        await ok('v3.19 (11) faultReports delete by the owner', () => owner.doc(FR(P)).delete());
+      } }
   }
 
 
