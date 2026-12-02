@@ -167,12 +167,13 @@
         <button type="button" class="pw-eye" onclick="togglePasswordVisibility('authPassword', this)" aria-label="Show password">👁</button>
       </div>
       <button type="button" id="forgotPasswordLink" class="lnk" onclick="doForgotPassword()" style="margin-top:8px;">Forgot password?</button>
+      <button type="button" id="authContactLink" class="lnk" onclick="authContactOpen()" style="margin-top:8px; margin-inline-start:14px;">✉️ Trouble signing in? Contact us</button><!-- r121 (ب-١٨ · ق١٢-٠١-١٨) -->
+      <div id="authContact" class="auth-contact" hidden></div>
       <div id="authError" class="errline"></div>
       <div style="display:flex; gap:8px; margin-top:14px;">
         <button class="btn btn-brass" id="authLoginBtn" style="flex:1" onclick="doSignIn()">Log In</button>
         <button class="btn btn-brass" id="authSignupBtn" style="flex:1; display:none;" onclick="doSignUp()">Create Account</button>
       </div>
-      <button type="button" class="btn btn-ghost soon" style="margin-top:10px;" onclick="showSoon('Available when Google sign-in arrives')">Continue with Google <span class="soon-tag">Soon</span> <span class="dim">later</span></button>
       <p id="authVerifyHint" class="ctx" style="display:none; font-size:10.5px; margin-top:8px;">We'll email you a verification link after sign-up.</p>
       </div>
     </div>
@@ -220,18 +221,18 @@
     </div>
   </div>
 
-  <!-- خ١-ب: تغيير كلمة المرور (المشهد ٩) — مبنية معطَّلة حتى ٢/ب -->
+  <!-- خ١-ب: تغيير كلمة المرور (المشهد ٩) — r121 (ب-٧): مبنية وتعمل: تأكيد بكلمة السر الحالية ثم التحديث -->
   <div class="modal-backdrop" id="pwBackdrop">
-    <div class="modal night"><!-- ب-٢-٢-أ٢ (المسودة v3 · ٩): بالقشرة الليلية — Back يعود إلى Settings عبر mpOpenThen · ✕ يغلق الكل · تبقى موسومة حتى المرحلة هـ -->
-      <div class="hdr"><button type="button" class="bk" onclick="closeModalById('pwBackdrop')">← Back</button><span class="ttl">🔑 Change password</span><button type="button" class="x" onclick="mpCloseAll('pwBackdrop')" aria-label="Close">✕</button></div>
-      <div class="ctx" style="text-align:center;">Arrives with stage هـ <span class="soon-tag">هـ</span></div>
+    <div class="modal night"><!-- ب-٢-٢-أ٢ (المسودة v3 · ٩): بالقشرة الليلية — Back يعود إلى Settings عبر mpOpenThen · ✕ يغلق الكل -->
+      <div class="hdr"><button type="button" class="bk" onclick="pwClose(false)">← Back</button><span class="ttl">🔑 Change password</span><button type="button" class="x" onclick="pwClose(true)" aria-label="Close">✕</button></div>
       <label class="flabel">Current password</label>
-      <div class="pw-wrap"><input type="password" id="pwCurrent" class="modal-input" placeholder="Current password" autocomplete="current-password" disabled><button type="button" class="pw-eye" onclick="togglePasswordVisibility('pwCurrent', this)">👁</button></div>
+      <div class="pw-wrap"><input type="password" id="pwCurrent" class="modal-input" placeholder="Current password" autocomplete="current-password"><button type="button" class="pw-eye" onclick="togglePasswordVisibility('pwCurrent', this)">👁</button></div>
       <label class="flabel">New password <span class="dim">· 8+ characters</span></label>
-      <div class="pw-wrap"><input type="password" id="pwNew" class="modal-input" placeholder="At least 8 characters" autocomplete="new-password" disabled><button type="button" class="pw-eye" onclick="togglePasswordVisibility('pwNew', this)">👁</button></div>
+      <div class="pw-wrap"><input type="password" id="pwNew" class="modal-input" placeholder="At least 8 characters" autocomplete="new-password"><button type="button" class="pw-eye" onclick="togglePasswordVisibility('pwNew', this)">👁</button></div>
       <label class="flabel">Confirm new password</label>
-      <div class="pw-wrap"><input type="password" id="pwConfirm" class="modal-input" placeholder="Repeat it" autocomplete="new-password" disabled><button type="button" class="pw-eye" onclick="togglePasswordVisibility('pwConfirm', this)">👁</button></div>
-      <button class="btn btn-brass wide" style="margin-top:12px;"  disabled>Save new password</button>
+      <div class="pw-wrap"><input type="password" id="pwConfirm" class="modal-input" placeholder="Repeat it" autocomplete="new-password" onkeydown="if (event.key === 'Enter') doChangePassword()"><button type="button" class="pw-eye" onclick="togglePasswordVisibility('pwConfirm', this)">👁</button></div>
+      <div id="pwError" class="errline"></div>
+      <button type="button" class="btn btn-brass wide" style="margin-top:12px;" id="pwSave" onclick="doChangePassword()">Save new password</button>
     </div>
   </div>
 
@@ -292,11 +293,7 @@
       <div id="drawerOwner" style="display:none;">
         <div class="dr-head">Owner</div>
         <button type="button" class="dr-item on" onclick="openFromDrawer(openAdminPanel)"><span>🛠 Admin panel</span><span class="dim mini">users · status · report ›</span></button>
-      </div>
-      <button type="button" class="dr-head toggle" onclick="drToggleComing()"><span>🕒 Coming next</span><span id="drComingArrow">⌄</span></button>
-      <div id="drComing" style="display:none;">
-        <button type="button" class="dr-item" disabled><span>🪪 App card &amp; home-screen icon</span><span class="soon">المرحلة ب</span></button><!-- و-٦: كان «Share cards · Export» — متقادم (البطاقات والتصدير مبنيان منذ ر٦٩/ر٧٠)؛ بند المرحلة ب الفعلي بطاقة التطبيق وأيقونة الشاشة (ق١٠-٠٨-٠٣) -->
-        <button type="button" class="dr-item" disabled><span>🅖 Continue with Google</span><span class="soon">هـ</span></button>
+        <button type="button" class="dr-item" onclick="openFromDrawer(openFaultAnalysis)"><span>🩺 Fault analysis</span><span class="dim mini">status · this device · copy ›</span></button><!-- r121 (ب-١٥ · ق١٢-٠١-١٧): في النسختين -->
       </div>
       <div class="dr-foot"><span><button type="button" class="lnk" onclick="openFromDrawer(function(){ openPolicyModal('policy'); })">Privacy &amp; Terms</button> · <button type="button" class="lnk" onclick="openFromDrawer(function(){ openPolicyModal('rules'); })">Content rules</button></span><span id="drBuild"></span></div>
     </div>
@@ -323,16 +320,18 @@
       </div>
       <div id="reauthError" class="errline"></div>
       <div class="sheet-row"><button type="button" class="btn btn-ghost sheet-cancel" onclick="closeReauthModal(false)">Cancel</button><button type="button" class="btn btn-brass" onclick="doReauthContinue()">Continue</button></div>
-      <button type="button" class="btn btn-ghost wide soon" style="margin-top:8px;" onclick="showSoon('Available when Google sign-in arrives')">Google account? <span class="dim">confirm with Google · later</span></button>
     </div>
   </div>
 
   <!-- ر٧٢-أ-١ (إعادة البناء): لوحة الإدارة بهيئة التطبيق — بلاطات ٢×٣ وأبواب تُفتح فوقها (لا إغلاق لها فلا يعود الدرج) -->
-  <div class="modal-backdrop" id="adminBackdrop"><!-- ب-٢-٢-ب (المسودة v2-ب · ١): لوحة المالك — القشرة · البلاطات الست · ثلاث مجموعات (People · Content · System) · Rules سطرًا · النوافذ الفرعية كلها داخل dashBackdrop وتعود إليها بـBack -->
+  <div class="modal-backdrop" id="adminBackdrop"><!-- ب-٢-٢-ب (المسودة v2-ب · ١): لوحة المالك — القشرة · البلاطات الست · أربع مجموعات (r121 أ-٢٨: Numbers · People · Content · System) · Rules سطرًا · النوافذ الفرعية كلها داخل dashBackdrop وتعود إليها بـBack -->
     <div class="modal night" style="max-width:460px;">
       <div class="hdr"><button type="button" class="bk" onclick="closeModalById('adminBackdrop')">← Back</button><span class="ttl">🛠 Admin panel</span><button type="button" class="x" onclick="mpCloseAll('adminBackdrop')" aria-label="Close">✕</button></div>
       <div class="ctx" style="text-align:center;"><b>MyPickz at a glance</b> · owner</div>
       <div id="adminTiles" class="admtiles"></div>
+      <div class="gsec">Numbers</div>
+      <button type="button" class="dash-door" onclick="openOwnerDashboard()"><span>📊 Owner dashboard</span><span>accounts · actions · most… ›</span></button>
+      <button type="button" class="dash-door" onclick="adminAppReport()"><span>📄 App report</span><span>choose a period · export ›</span></button>
       <div class="gsec">People</div>
       <button type="button" class="dash-door" onclick="openUsersModal()"><span>👥 Users</span><span id="adminUsersCount">›</span></button>
       <button type="button" class="dash-door" onclick="openAdminRequests()"><span>⭐ Curator requests</span><span id="adminReqCount">›</span></button>
@@ -341,14 +340,10 @@
       <button type="button" class="dash-door" onclick="openAdminReports()"><span>⚑ Reports</span><span id="adminRepCount">›</span></button>
       <button type="button" class="dash-door" onclick="openAdminReview()"><span>🛡 Content review</span><span id="adminRevCount">›</span></button>
       <button type="button" class="dash-door" onclick="openAdminCustomCats()"><span>🏷 Custom categories</span><span id="adminCatsCount">›</span></button>
-      <button type="button" class="dash-door" onclick="openMostSavedStats()"><span>📊 Most saved</span><span>places · lists ›</span></button>
       <div class="gsec">System</div>
-      <button type="button" class="dash-door" onclick="openOwnerDashboard()"><span>📊 Owner dashboard</span><span>activity · funnels · cities ›</span></button>
       <button type="button" class="dash-door" onclick="openSystemStatusModal()"><span>🩺 System status</span><span id="adminPulseLine">›</span></button>
       <div class="dash-door plain"><span>📏 Rules</span><span id="adminRulesVer">…</span></div>
       <button type="button" class="dash-door" onclick="adminResidueRun(true)" title="Counter documents whose list, trip or account no longer exists — removed once a day; tap to run now"><span>🧹 Counter cleanup</span><span id="adminResidueLine">›</span></button>
-      <button type="button" class="dash-door" onclick="generateUsersReport()"><span>📄 Users report</span><span>›</span></button>
-      <div id="usersStatsLine" style="display:none;"></div>
     </div>
   </div>
   <!-- ز-١-ب: خريطة السياق (قائمتي · قائمة شخص · رحلة) -->
@@ -438,5 +433,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
+<div id="mpInstall" class="mp-install" role="dialog" hidden></div><!-- r121 (ب-٣): دعوة إنشاء الأيقونة — تُملأ وتُظهَر بعد حفظ مكان -->
 
 <script>
