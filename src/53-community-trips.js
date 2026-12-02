@@ -10,7 +10,7 @@ async function loadCommunityUserTrips(uid){
   }catch(e){ communityUserTrips = []; communityUserDayPlans = []; }
 }
 let cmTripOpening = null;
-async function openCommunityTrip(tripId){
+async function openCommunityTrip(tripId, origin){
   try{ const __t = (cmCache.trips && cmCache.trips[tripId]) || (communityUserTrips || []).find(function(t){ return t.id === tripId; }); if (__t && currentUser && __t.ownerId !== currentUser.uid && mpViewOnce('trip', tripId)) mpData.trips.bumpView(tripId).catch(function(){}); }catch(_){} // r72t (M4.26 ٣)
   const __op = (cmTripOpening = tripId + '#' + Date.now() + Math.random()); /* r109-ب (المراجعة): حالة العرض تُضبط بعد التحقق لا قبله — رسمٌ متزامن لا يعرض الخطة من الذاكرة، وفتحٌ أحدث لا يلغيه فتح أقدم */
   let trip = communityUserTrips.find(t => t.id === tripId) || (communityUserDayPlans || []).find(t => t.id === tripId) || (typeof sharedTrips !== 'undefined' ? (sharedTrips || []).find(t => t.id === tripId) : null) || cmCache.trips[tripId]; // ر٦٩ذ: من السوق مباشرة · r103: خطة يوم من الشرائح (عامة أو مشارَكة معي)
@@ -20,7 +20,7 @@ async function openCommunityTrip(tripId){
     if (__v.gone){ cmTripGone(tripId, trip.ownerId); showToast('This trip is no longer available'); renderCommunityModal(); return; }
     if (__v.err){ mpErrToast('Could not open this trip', __v.err); return; }
     const __t = __v.trip; const __swap = function(arr){ const i = (arr || []).findIndex(function(t){ return t.id === tripId; }); if (i >= 0) arr[i] = __t; }; __swap(communityUserTrips); __swap(communityUserDayPlans); if (cmCache.trips[tripId]) cmCache.trips[tripId] = __t; trip = __t; }
-  if (!(currentUser && trip.ownerId === currentUser.uid) && mpViewOnce('tripstat', tripId)) mpTrack.statsTrip(tripId, 'view_total'); if (currentUser && trip.ownerId !== currentUser.uid){ mpViewerMark('t', tripId); if (trip.public === true) mpViewerMark('p', trip.ownerId); /* r120 (ق١١-١٨-٢٢ · المراجعة ٣٤): ومن فتح رحلة عامة لي */ } /* r120 (ق١١-١٤-٠٩ · ق١١-١٤-١١): مشاهد الأسبوع */ /* r120 (ع-٣): عدّاد المشاهدة الثاني للرحلة بالتعريف نفسه — مرة في الجلسة (My stats يعرض الأكبر من العدّادين) · المراجعة المستقلة ١٥: بعد ثبوت الرحلة، وصاحبها لا يُعدّ لنفسه (كان فتحه رحلته يرفع مشاهداتها) */
+  const __door = mpTripDoor(trip, origin); /* r121 (أ-١٠ · أ-١١) */ if (!(currentUser && trip.ownerId === currentUser.uid) && mpViewOnce('tripstat', tripId)){ mpTrack.statsTrip(tripId, 'view_total'); mpTrack.tripDoor(tripId, __door); mpTripOpened(trip, __door); } if (currentUser && trip.ownerId !== currentUser.uid){ mpViewerMark('t', tripId); if (trip.public === true){ mpViewerMark('p', trip.ownerId); mpAccountArrive(trip.ownerId, __door); } /* r120 (ق١١-١٨-٢٢ · المراجعة ٣٤): ومن فتح رحلة عامة لي */ } /* r120 (ق١١-١٤-٠٩ · ق١١-١٤-١١): مشاهد الأسبوع */ /* r120 (ع-٣): عدّاد المشاهدة الثاني للرحلة بالتعريف نفسه — مرة في الجلسة (My stats يعرض الأكبر من العدّادين) · المراجعة المستقلة ١٥: بعد ثبوت الرحلة، وصاحبها لا يُعدّ لنفسه (كان فتحه رحلته يرفع مشاهداتها) */
   viewingCommunityTripId = tripId;
   if (!communityUserTrips.find(t => t.id === tripId)){ if (trip.dayPlan){ if (!(communityUserDayPlans || []).some(t => t.id === tripId)) communityUserDayPlans.push(trip); } else communityUserTrips.push(trip); } /* r103: خطة اليوم لا تدخل قائمة رحلات الشخص */
   if (!viewingUserUid){ cmDirect = true; viewingUserUid = trip.ownerId; viewingUserData = (communityUsers || []).find(u => u.uid === trip.ownerId) || { uid: trip.ownerId, nickname: trip.ownerName || 'user', publicCityIds: [] }; viewingUserCities = []; } // ر٦٩غ: الفتح من السوق مباشرة — عرض الرحلة يعيش بطبقة صاحبها
@@ -60,29 +60,8 @@ function renderCommunityTripDetail(wrap){ // r77: رحلة الآخرين بال
   wrap.innerHTML = html;
 }
 
-/* ب-٢-٢-ب (v2-ب · ٧): Most saved داخل القشرة — مبدّل Places (placeFavoriteCounts أعلى ٣٠) / Lists (copyCount من فهرس السوق القائم) · الرتبة بدائرة زعفرانية · Back إلى اللوحة */
-let mostSavedTab = 'places';
-function mostSavedPick(t){ mostSavedTab = t; openMostSavedStats(); }
-async function openMostSavedStats(){
-  const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return;
-  dashSet('📊 Most saved', adminBack); bd.classList.add('show');
-  const seg = '<div class="pseg"><button type="button" class="chip' + (mostSavedTab === 'places' ? ' on' : '') + '" onclick="mostSavedPick(\'places\')">Places</button><button type="button" class="chip' + (mostSavedTab === 'lists' ? ' on' : '') + '" onclick="mostSavedPick(\'lists\')">Lists</button></div><div class="ctx" style="text-align:center;">all cities · top 30</div>';
-  body.innerHTML = seg + '<div class="mp-empty mini">Loading…</div>';
-  try{
-    let rowsHtml = '';
-    if (mostSavedTab === 'places'){
-      const rows = await mpData.placeCounts.top(30); // v1.40: placeFavoriteCounts = عدّاد الحفظ
-      rowsHtml = rows.length ? rows.map(function(d, i){ return '<div class="row rowblock"><div class="pn"><span class="stats-rank" style="display:inline-flex; margin-right:8px;">' + (i + 1) + '</span>' + (isGoogleMapsUrl(String(d.url || '').trim()) ? '<a href="' + attrVal(mpSafeUrl(d.url)) + '" target="_blank" rel="noopener" class="stats-name">' + escapeHtml(d.name || '') + '</a>' : '<span class="stats-name">' + escapeHtml(d.name || '') + '</span>') /* r117 (المراجعة المستقلة): رابط العدّاد يكتبه صاحبه بلا فحص في القواعد — لا يصير رابطًا إلا إن كان رابط خرائط (كان javascript: يصل إلى href في لوحة المالك) */ + '</div><div class="pl-sub">' + (d.count || 0) + ' save' + (d.count === 1 ? '' : 's') + '</div></div>'; }).join('') : '<div class="mp-empty mini">No saves recorded yet</div>';
-    } else {
-      const rows = (await cmPublicListsCached()).filter(function(l){ return (l.copyCount || 0) > 0; }) /* r109: من الباب الواحد */.sort(function(a, b){ return (b.copyCount || 0) - (a.copyCount || 0); }).slice(0, 30);
-      rowsHtml = rows.length ? rows.map(function(l, i){ return '<div class="row rowblock"><div class="pn"><span class="stats-rank" style="display:inline-flex; margin-right:8px;">' + (i + 1) + '</span>' + escapeHtml(l.cityName || l.cityId || '') + '</div><div class="pl-sub">' + (l.copyCount || 0) + ' cop' + (l.copyCount === 1 ? 'y' : 'ies') + (l.nickname ? ' · by ' + escapeHtml(l.nickname) : '') + '</div></div>'; }).join('') : '<div class="mp-empty mini">No copies recorded yet</div>';
-    }
-    body.innerHTML = seg + rowsHtml;
-  }catch(e){ mpSwallow(e, 'most saved'); body.innerHTML = seg + '<div class="mp-empty mini">Could not load statistics</div><button type="button" class="dash-door" onclick="openMostSavedStats()"><span>↻ Retry</span><span></span></button>'; }
-}
-
 // خ١-ب: البوابة (المشهد ١) تسبق نافذة الدخول/التسجيل (المشهد ٢) — النافذة موحَّدة (قرار المالك: الاسم داخلها)، والعنوان بحسب الزر
-let mpHadUser = false; /* r115-ب: في هذا التحميل دخل مستخدم — الخروج بعده لا يُعدّ رؤية بوابة */
+let mpHadUser = mpHadUserBoot(); /* r115-ب: في هذا التحميل دخل مستخدم — الخروج بعده لا يُعدّ رؤية بوابة · r121 (ب-١٠ج): والتحميل الذي فتحه الخروج نفسه كذلك */
 function gateSeen(){ /* r115-ب (ق٠٨-٢٧-١٦ · ق١١-١١-٠٤): «جهاز رأى البوابة اليوم» — مرة للجهاز في اليوم، من نقطة واحدة (openGate)، بعد معرفة حال الدخول، ولزائر لم يكن مسجَّلًا في هذا التحميل. مقام «وصل ← سجّل»: signup_done ÷ reserved_3 حدّ أدنى للتحويل (يشمل عائدًا انتهت جلسته). */
   try{ if (document.body.classList.contains('auth-pending') || currentUser || mpHadUser) return false; const day = mpDayKey(); /* r120 (المراجعة ٣٤): «مرة للجهاز في اليوم» بيوم الإحصاء نفسه الذي يُكتب فيه الحدث — كان يوم الجهاز */ if (localStorage.getItem('mp_gate_seen') === day) return false; localStorage.setItem('mp_gate_seen', day); mpTrack.hit('reserved_3', { personal: true }); return true; }catch(_){ return false; } }
 function openGate(){
@@ -93,8 +72,10 @@ function openGate(){
 }
 function closeGate(){ document.getElementById('authBackdrop').classList.remove('show'); }
 function openAuthModal(mode){
+  if (typeof mpReloadDue !== 'undefined' && mpReloadDue){ mpLeaveReload(false); return; } /* r121 (ب-١٠ج · المراجعة المستقلة ٣ — قيس: فتحٌ مستحقّ كان يقع بعد ثلث ثانية من الدخول فيقطع تسجيلًا في منتصفه): الصفحة تُفتح من أولها قبل أن يبدأ أحد دخولًا فيها */
   const errEl = document.getElementById('authError');
   errEl.textContent = '';
+  try{ authContactClose(); }catch(_){} /* r121 (ب-١٨): صندوق التواصل لا يبقى من فتح سابق */
   errEl.className = 'errline'; /* r75c */
   document.getElementById('authEmail').value = '';
   document.getElementById('authPassword').value = '';
@@ -134,13 +115,13 @@ function openFromDrawer(openFn){
   closeAccountModal(); window.__mpFromDrawer = true;
   try{ mpOpenThen(openFn, function(){ if (currentUser) openAccountModal(); }); } finally { window.__mpFromDrawer = false; }
 }
-function closeModalById(id){ if (id === 'delBackdrop' && typeof mpDeleting !== 'undefined' && mpDeleting) return; /* r120 (المراجعة ٢٣ — قيس): نافذة الحذف لا تُغلق والحذف جارٍ — ما خلفها (مفكرة · متابعة · ملف) كان يُكتب بعد أن حُذف كل شيء */ document.getElementById(id).classList.remove('show'); }
+function closeModalById(id){ if (id === 'delBackdrop' && typeof mpDeleting !== 'undefined' && mpDeleting) return; if (id === 'pwBackdrop' && typeof pwBusy !== 'undefined' && pwBusy) return; /* r121 (ب-٧ · المراجعة المستقلة ٢): الإغلاق والحفظ جارٍ لا يفعل شيئًا — كان يوهم بالإلغاء والكلمة تتغيّر */ /* r120 (المراجعة ٢٣ — قيس): نافذة الحذف لا تُغلق والحذف جارٍ — ما خلفها (مفكرة · متابعة · ملف) كان يُكتب بعد أن حُذف كل شيء */ document.getElementById(id).classList.remove('show'); if (id === 'delBackdrop' && typeof mpReloadDue !== 'undefined' && mpReloadDue) mpLeaveReload(false); /* r121 (ب-١٠ج): شاشة «Account deleted» أُغلقت — الصفحة تُفتح من أولها الآن */ }
 const __mpWatched = new Set(); /* ب-٢-٢-أ٢: النوافذ التي يرصدها mpOpenThen الآن — علم «لا عودة» يُرفع لها وحدها فلا يبقى معلَّقًا */
 function mpNoReopenFor(id){ if (__mpWatched.has(id)) window.__mpNoReopen = true; }
-function mpCloseAll(id){ if (id === 'delBackdrop' && typeof mpDeleting !== 'undefined' && mpDeleting) return; /* r120 (المراجعة ٢٤ — قيس): ✕ والحذف جارٍ لا يفعل شيئًا — كان يترك علم «لا تُعِد الفتح» مضاءً */ mpNoReopenFor(id); closeModalById(id); if (id === 'dashBackdrop' && typeof tkPinOrigin !== 'undefined') tkPinOrigin = ''; } /* r90: ✕ ينسى الورقة الأصل لمسار Pin */ /* ب-٢-٢-أ: ✕ بالقشرة الموحَّدة — إغلاق النافذة بلا إعادة فتح الدرج */
+function mpCloseAll(id){ if (id === 'delBackdrop' && typeof mpDeleting !== 'undefined' && mpDeleting) return; if (id === 'pwBackdrop' && typeof pwBusy !== 'undefined' && pwBusy) return; /* r120 (المراجعة ٢٤ — قيس): ✕ والحذف جارٍ لا يفعل شيئًا — كان يترك علم «لا تُعِد الفتح» مضاءً */ mpNoReopenFor(id); closeModalById(id); if (id === 'dashBackdrop' && typeof tkPinOrigin !== 'undefined') tkPinOrigin = ''; } /* r90: ✕ ينسى الورقة الأصل لمسار Pin */ /* ب-٢-٢-أ: ✕ بالقشرة الموحَّدة — إغلاق النافذة بلا إعادة فتح الدرج */
 let __dashBack = null; /* ب-٢-٢-أ: معالج Back الحالي لنافذة dashBackdrop (null = لا طبقة سابقة فيُخفى الزر) */
 let __dashGen = 0; /* ق١١-١٤-٠٤ (مقيس): رقم الشاشة في الورقة المشتركة — كل شاشة تُفتح ترفعه؛ من انتظر قراءة يسأل قبل أن يرسم: أما زلتُ الشاشة المعروضة؟ (فتحٌ أقدم أبطأ كان يرسم فوق الأحدث) */
-function dashSet(title, backFn){ __dashGen++; const t = document.getElementById('dashTitle'); if (t) t.textContent = title || ''; __dashBack = (typeof backFn === 'function') ? backFn : null; const b = document.getElementById('dashBackBtn'); if (b) b.classList.toggle('hidden', !__dashBack); }
+function dashSet(title, backFn){ __dashGen++; try{ mpDevSheet(title); }catch(_){} /* r121 (ب-١٤) */ { const c = document.getElementById('dashBody'); if (c){ c.removeAttribute('dir'); c.removeAttribute('lang'); } } /* r121 (أ-٣٣): اتجاه العربية للوحتي وشاشاتها وحدها — كل شاشة أخرى في الورقة تبدأ بلا اتجاه */ const t = document.getElementById('dashTitle'); if (t) t.textContent = title || ''; __dashBack = (typeof backFn === 'function') ? backFn : null; const b = document.getElementById('dashBackBtn'); if (b) b.classList.toggle('hidden', !__dashBack); }
 function dashBack(){ const f = __dashBack; if (f) f(); else closeModalById('dashBackdrop'); }
 
 /* ب-٢-٢-أ٢ (القرار ١ من ٦): الورقة السفلية — بديل confirm()/prompt() المتصفح. mpSheet(o) يعيد وعدًا: 'ok' للفعل الأساسي · 'alt' للبديل الاختياري · 'alt2' لبديل ثانٍ (r75c) · null للإلغاء (زر Cancel أو النقر خارجها أو السحب لأسفل).
