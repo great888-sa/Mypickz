@@ -121,10 +121,10 @@ function showToast(msg){
 // v1.40 — رسالة «تراجع» العابرة (فك المفكرة والحفظ): نفس القرص + زر Undo
 // v1.40/ر٥٢ — تعميم مسار الإرسال الحي (sendAddr): نص موقَّع بورقة مشاركة النظام وبديلها النسخ
 async function mpSendText(text){
-  mpTrack.hit('share_link');
   try{
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); showToast('Copied — paste it anywhere'); }
+    mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */
     return true; /* r120 (المراجعة المستقلة ٣٥): أُرسلت أو نُسخت فعلًا */
   }catch(e){ return false; } /* أُلغيت ورقة المشاركة أو فشل النسخ — ليست مشاركة تُعدّ لأحد */
 }
@@ -164,14 +164,12 @@ function mpShareInOpen(){ /* بعد اكتمال الدخول: المشارَك 
 function mpCardOf(to){ /* وجهة الرابط → [صاحب البطاقة، معرّف البطاقة في stats_cards]: l.<uid>_<city> ← l_<city> · t.<uid>.<trip> ← t_<trip> */ if (!to || !MP_TO_RE.test(to)) return null; if (to.charAt(0) === 'l'){ const k = to.slice(2), i = k.indexOf('_'); return [k.slice(0, i), 'l_' + k.slice(i + 1)]; } const p = to.slice(2).split('.'); return [p[0], 't_' + p[1]]; }
 function mpCardArrivalCount(){ /* r116-هـ: حين تُعرف حال الدخول — وصول برمز بطاقة (ref=card وله وجهة) يُعدّ لصاحب البطاقة مرة لهذا الوصول؛ صاحبها نفسه لا يُعدّ */ try{ const a = mpArrivalRead(); if (!a || a.ref !== 'card' || !a.to || a.cc) return false; const c = mpCardOf(a.to); if (!c) return false; a.cc = 1; try{ localStorage.setItem('mp_arrival', JSON.stringify(a)); }catch(_){} if (currentUser && currentUser.uid === c[0]) return false; return mpTrack.statsCard(c[0], c[1]); }catch(_){ return false; } }
 function mpArrivalFields(){ /* ما يُكتب في سجل المستخدم الجديد مرة واحدة: من جلبه (رمزًا مستعارًا) ومن أي نوع وقناة — المالك يجمع «كم جلب كل رمز» لاحقًا؛ لا يُعرض لأحد الآن */ const a = mpArrivalRead(); if (!a) return {}; const o = {}; if (a.by && a.by !== mpSharer) o.refBy = a.by; if (a.src) o.refSrc = a.src; if (a.ref) o.refCh = a.ref; if (a.to) o.refTo = a.to; return o; }
-function mpArrivalOpen(){ /* بعد اكتمال الدخول: الرابط يفتح محتواه لا البوابة — مرة للجلسة */ try{ const a = mpArrivalRead(); if (!a || !currentUser) return false; try{ localStorage.removeItem('mp_arrival'); }catch(_){} /* يُستهلك: كان يبقى على الجهاز فيعيد فتح الوجهة في كل جلسة لاحقة ويُنسب إلى أي حساب جديد بعده */ if (!a.to) return false; if (sessionStorage.getItem('mp_arrival_opened') === a.to) return false; sessionStorage.setItem('mp_arrival_opened', a.to); const origin = a.src === 'curator' ? 'curator' : 'app'; if (a.to.charAt(0) === 'l'){ const k = a.to.slice(2); const i = k.indexOf('_'); cmOpenList(k.slice(0, i), k.slice(i + 1), origin); } else { const p = a.to.slice(2).split('.'); openSavedTripInCommunity(p[0], p[1]); } try{ logTiming('ARRIVAL · opened ' + a.to.slice(0, 1) + ' · src ' + (a.src || '—') + ' · ref ' + (a.ref || '—') + (a.by ? ' · by code' : '')); }catch(_){} return true; }catch(e){ mpSwallow(e, 'arrival-open'); return false; } }
+function mpArrivalOpen(){ /* بعد اكتمال الدخول: الرابط يفتح محتواه لا البوابة — مرة للجلسة */ try{ const a = mpArrivalRead(); if (!a || !currentUser) return false; try{ localStorage.removeItem('mp_arrival'); }catch(_){} /* يُستهلك: كان يبقى على الجهاز فيعيد فتح الوجهة في كل جلسة لاحقة ويُنسب إلى أي حساب جديد بعده */ if (!a.to) return false; if (sessionStorage.getItem('mp_arrival_opened') === a.to) return false; sessionStorage.setItem('mp_arrival_opened', a.to); const origin = a.src === 'curator' ? 'curator' : 'app'; if (a.to.charAt(0) === 'l'){ const k = a.to.slice(2); const i = k.indexOf('_'); cmOpenList(k.slice(0, i), k.slice(i + 1), origin); } else { const p = a.to.slice(2).split('.'); openSavedTripInCommunity(p[0], p[1], origin); } try{ logTiming('ARRIVAL · opened ' + a.to.slice(0, 1) + ' · src ' + (a.src || '—') + ' · ref ' + (a.ref || '—') + (a.by ? ' · by code' : '')); }catch(_){} return true; }catch(e){ mpSwallow(e, 'arrival-open'); return false; } }
 function copyLink(){
-  mpTrack.hit('share_link');
-  navigator.clipboard.writeText(mpShareUrl({ src: 'app', ref: 'link' })).then(()=> showToast('Link copied ✓'))
+  navigator.clipboard.writeText(mpShareUrl({ src: 'app', ref: 'link' })).then(()=> { mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */ showToast('Link copied ✓'); })
     .catch(()=> showToast('Copy the link manually from the address bar'));
 }
-function showQR(){
-  mpTrack.hit('share_link');
+function showQR(){ /* r121 (ق١٢-٠١-١١ ٣): عرض الرمز ليس إرسالًا — من يصل به معدود في مصدر QR */
   const box = document.getElementById('qrcode'); box.innerHTML = '';
   try{ new QRCode(box, { text: mpShareUrl({ src: 'app', ref: 'qr' }), width:180, height:180, colorDark:'var(--ink)', colorLight:'var(--ivory-bright)' }); }
   catch(e){ box.innerHTML = '<div style="font-size:12px;color:var(--ink-strong)">Could not generate the code</div>'; }
