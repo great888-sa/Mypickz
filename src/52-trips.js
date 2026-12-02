@@ -115,7 +115,7 @@ async function removeMyTripCopy(srcTripId){ // r72n (٢): Saved ✓ ← تأكي
 const tripCopyPending = {}; const tripCopyUncounted = {};
 async function tripCopyCount(trip){ const p = tripCopyPending[trip.id]; if (!p || !currentUser) return; delete tripCopyPending[trip.id]; let st = null;
   try{ st = await mpData.copies.record(currentUser.uid, 'trip', p.src); }catch(e){ tripCopyUncounted[trip.id] = true; mpSwallow(e, 'copy record'); mpErrToast('Saved — copy not counted', e); }
-  try{ if (st === 'counted' && p.owner && mpIsVerified(p.owner)) mpTrack.statsCurator(p.owner, 'save'); }catch(_){} /* ب-٢-١: save اليومي للمنتقي (v3.14) — حين عُدّت فعلًا (سجل قائم لا يُعدّ في اليومي مرة ثانية) */ }
+  try{ if (st === 'counted' && p.owner){ mpTrack.statsCurator(p.owner, 'copy_trip'); mpTrack.hit('trip_copy'); } }catch(_){} /* r121 (أ-٩ · أ-١٧): نموّ النسخ اليومي وحدثه — حين عُدّ السجل فعلًا · ق١٢-٠١-٠٧ (أ-٣٥): نسخ الرحلة نسخٌ وحده — لا يُعدّ في «حفظ الأماكن» (كان يزيد save للمنتقي فيدخل معدل التأثير مرتين؛ كما أُزيل عن نسخ القائمة في r120) */ /* ب-٢-١: save اليومي للمنتقي (v3.14) — حين عُدّت فعلًا (سجل قائم لا يُعدّ في اليومي مرة ثانية) */ }
 async function tripCopyRelease(trip){ /* ⇒ false حين فشل الإطلاق (رسالته ظهرت — المستدعي لا يغطّيها برسالة نجاح) */ if (!trip || !trip.source || !trip.source.tripId || !currentUser) return true; if (tripCopyPending[trip.id]){ delete tripCopyPending[trip.id]; return true; } /* لم تُعدّ بعد */
   try{ await mpData.copies.unrecord(currentUser.uid, 'trip', trip.source.tripId); return true; }catch(e){ mpSwallow(e, 'unrecord'); mpErrToast('Copy removed — counter not updated', e); return false; } }
 function tripNamedMember(t){ return !!(currentUser && t && Array.isArray(t.sharedWith) && t.sharedWith.indexOf(currentUser.uid) >= 0); } /* r120 (المحور ٤ — ق١١-١٨-٠٥): من سمّاه صاحب الرحلة في «Shared with» — يراها كما يراها صاحبها (قراءة فقط) ونسخته تحتفظ بإقامته؛ المشاهد العام لا */
@@ -178,11 +178,11 @@ async function renderBookmarkedTripsInto(wrap){ // ر٦١: القالب المش
   wrap.innerHTML = html;
 }
 // فتح المحفوظة على عرضها المجتمعي (طبقة صاحبها)
-function openSavedTripInCommunity(ownerUid, tripId){
+function openSavedTripInCommunity(ownerUid, tripId, origin){
   if (!tripId){ showToast('Could not open this trip'); return; }
   switchTab('Community');
   viewingUserUid = null; viewingUserData = null; communityUserLayer = null; viewingCommunityTripId = null; /* r120 (المراجعة المستقلة ٣١ — قيس): صاحب الرحلة يؤخذ من مستندها لا من الرابط — رابط يسمّي شخصًا آخر كان يفتحها تحت صفحته، وأفعال أماكنها (Save · Report) تُنسب إليه */
-  Promise.resolve(openCommunityTrip(tripId)).catch(function(){ showToast('Could not open this trip'); }); /* r120 (ع٤-١٥ — قيس): كان النداء على دالة غير معرَّفة — رمز بطاقة الرحلة و«Open →» على رحلة معلَّمة لا يفتحان شيئًا، والخطأ يُبتلع. openCommunityTrip تتحقق من الخادم وتضع طبقة صاحبها */
+  Promise.resolve(openCommunityTrip(tripId, origin ? mpDoorOf(origin) : undefined)).catch(function(){ showToast('Could not open this trip'); }); /* r120 (ع٤-١٥ — قيس): كان النداء على دالة غير معرَّفة — رمز بطاقة الرحلة و«Open →» على رحلة معلَّمة لا يفتحان شيئًا، والخطأ يُبتلع. openCommunityTrip تتحقق من الخادم وتضع طبقة صاحبها */
 }
 // إزالة سجل رحلة متدهورة: نحاول الدفعة المربوطة أولًا، وعند رفضها (الأصل غائب) نحذف السجل وحده
 async function removeDegradedTripSave(tripId){
@@ -525,7 +525,7 @@ async function sgRename(id){ const g = sgById(id); if (!g) return; const name = 
 async function sgDelete(id){ const g = sgById(id); if (!g) return; if (!(await mpConfirm('Delete the group ' + g.name + '? Nothing already shared changes — only the shortcut goes.', { title: 'Delete group', ok: 'Delete', danger: true }))) return; mpShareGroups = mpShareGroups.filter(function(x){ return x.id !== id; }); sgView = null; await sgSave(); sgReopen(); }
 async function sgRemoveMember(id, uid){ const g = sgById(id); if (!g) return; g.members = g.members.filter(function(m){ return m.uid !== uid; }); await sgSave(); sgReopen(); } // لا يمس ما شُورك مع العضو من قبل (اللقطة)
 async function sgAddMember(id){ const g = sgById(id); if (!g) return; if (g.members.length >= SG_MAX_MEMBERS){ showToast('A group holds up to ' + SG_MAX_MEMBERS + ' people'); return; } const name = await openInputModal('Add to ' + g.name + ' (username)', 'Enter their exact username', ''); if (name === null) return; const key = String(name).trim().toLowerCase(); if (!key) return;
-  try{ const doc = await mpData.nicknames.get(key); if (!doc.exists){ showToast('No user found with that username'); return; } const data = doc.data(); if (data.uid === currentUser.uid){ showToast("You can't add yourself"); return; } if (g.members.some(function(m){ return m.uid === data.uid; })){ showToast('Already in this group'); return; } g.members.push({ uid: data.uid, nickname: data.nickname || String(name).trim() }); await sgSave(); sgReopen(); }catch(e){ mpSwallow(e, 'share-group'); mpErrToast('Could not verify username', e); } /* r100-هـ */ }
+  try{ const doc = await mpData.nicknames.get(key); if (!doc.exists || mpData.nicknames.isHeld(doc.data())){ showToast('No user found with that username'); return; } /* r121 (ب-٤): الاسم المحجوز كغير الموجود */ const data = doc.data(); if (data.uid === currentUser.uid){ showToast("You can't add yourself"); return; } if (g.members.some(function(m){ return m.uid === data.uid; })){ showToast('Already in this group'); return; } g.members.push({ uid: data.uid, nickname: data.nickname || String(name).trim() }); await sgSave(); sgReopen(); }catch(e){ mpSwallow(e, 'share-group'); mpErrToast('Could not verify username', e); } /* r100-هـ */ }
 let __sgBusy = false; /* r120 (المراجعة المستقلة ٧): الإضافة صارت تنتظر قراءات التحقق — ضغطة ثانية أثناءها كانت ستضيف الأعضاء مرتين */
 async function sgShareWith(id){ if (__sgBusy) return; const g = sgById(id); const target = sgTarget(); if (!g || !target) return; if (!g.members.length){ showToast('This group has no members yet'); sgOpen(id); return; }
   const kind = shareModalKind, city = cityListCityId; /* النوع والمدينة يُلتقطان الآن: ما بعد الانتظار يكتب على ما فُتحت له النافذة */
@@ -539,7 +539,8 @@ async function sgShareWith(id){ if (__sgBusy) return; const g = sgById(id); cons
   if (gone.length){ const goneIds = gone.map(function(m){ return m.uid; }); g.members = g.members.filter(function(m){ return goneIds.indexOf(m.uid) < 0; }); await sgSave(); }
   const goneTxt = gone.length ? ' · ' + gone.length + ' no longer exist' + (gone.length === 1 ? 's' : '') + ' — removed from the group' : '';
   if (!live.length){ showToast(gone.length ? 'Nobody to add' + goneTxt : 'Already shared with ' + g.name); sgReopen(); return; }
-  live.forEach(function(m){ target.sharedWith.push(m.uid); target.sharedWithNames[m.uid] = m.nickname; }); mpTrack.hit('share_link'); const __r = await sgSaveTarget(target, kind, city); ensureCommunityNick(); if (__r === 'away') return; if (__r !== 'saved'){ if (__r === 'none'){ live.forEach(function(m){ const i = target.sharedWith.indexOf(m.uid); if (i >= 0) target.sharedWith.splice(i, 1); delete target.sharedWithNames[m.uid]; }); showToast('Could not save'); } sgReopen(); return; } /* د-٢ */ showToast('Shared with ' + g.name + ' · ' + live.length + ' added' + goneTxt); sgReopen();
+  { const room = MP_SHARE_MAX - target.sharedWith.length; if (live.length > room){ showToast(room > 0 ? 'Only ' + room + ' more ' + (room === 1 ? 'person fits' : 'people fit') + ' (limit ' + MP_SHARE_MAX + ') — this group would add ' + live.length : mpShareFullMsg(kind === 'trip' ? 'trip' : 'list')); sgReopen(); return; } } /* r121 (ب-٥): المجموعة تدخل كلها أو لا يدخل منها أحد — لا مشاركة مع نصف مجموعة */
+  live.forEach(function(m){ target.sharedWith.push(m.uid); target.sharedWithNames[m.uid] = m.nickname; }); const __r = await sgSaveTarget(target, kind, city); ensureCommunityNick(); if (__r === 'away') return; if (__r !== 'saved'){ if (__r === 'none'){ live.forEach(function(m){ const i = target.sharedWith.indexOf(m.uid); if (i >= 0) target.sharedWith.splice(i, 1); delete target.sharedWithNames[m.uid]; }); showToast('Could not save'); } sgReopen(); return; } /* د-٢ */ mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */ showToast('Shared with ' + g.name + ' · ' + live.length + ' added' + goneTxt); sgReopen();
   } finally { __sgBusy = false; } } // لقطة: من يُضاف إلى المجموعة لاحقًا لا يرى هذا
 async function sgMemberAlive(m){ /* موجود إن كان له ملفّ عامّ، أو كان حجز اسمه المحفوظ في المجموعة له (حساب لم يبدّل اسمه ولم يُنشأ له ملفّ بعد). الخطأ يُرمى ولا يُعدّ غيابًا */ const pr = await mpData.profiles.get(m.uid); if (pr) return true; const key = String(m.nickname || '').trim().toLowerCase(); if (!key) return false; const nd = await mpData.nicknames.get(key); return !!(nd && nd.exists && (nd.data() || {}).uid === m.uid); } // لقطة: من يُضاف إلى المجموعة لاحقًا لا يرى هذا
 function openShareModal(kind, id){ // ر٦٩ز: نافذة «Shared with» واحدة للقائمة والرحلة (N-031 · N-034) · r80: المجموعات المحفوظة داخلها
@@ -575,7 +576,7 @@ async function openTripDetail(tripId, mode){ // ر٦٤: الافتراض عرض�
 }
 async function openSharedTripDetail(tripId){
   { const __t = (sharedTrips || []).find(function(t){ return t.id === tripId; }); if (__t && __t.dayPlan){ showToast('Day plans open from their owner\'s city page'); return; } } /* r103 (المراجعة): لا عرض كامل ولا نسخ لخطة يوم مشارَكة */
-  if (mpViewOnce('tripstat', tripId)) mpTrack.statsTrip(tripId, 'view_total'); /* r120 (ع-٣): مرة في الجلسة */
+  if (mpViewOnce('tripstat', tripId)){ mpTrack.statsTrip(tripId, 'view_total'); mpTrack.tripDoor(tripId, 'link'); mpTripOpened((sharedTrips || []).find(function(t){ return t.id === tripId; }), 'link'); } /* r120 (ع-٣): مرة في الجلسة · r121 (أ-١٠ · أ-١١): المشارَك معي بالاسم بابه الرابط */
   let trip = sharedTrips.find(t => t.id === tripId);
   if (!trip){ showToast('This trip is no longer shared with you'); viewingSharedTrip = false; currentTripId = null; renderTripsBody(); return; } // ر٦٧: رابط مشاركة لرحلة سُحبت أو حُذفت
   { const __op = (cmTripOpening = tripId + '#' + Date.now() + Math.random()); const __v = await cmVerifyTrip(tripId); /* r109-ب: المشارَكة معي تُعرض من ذاكرة الجلسة — قراءة تحقق واحدة قبل العرض؛ حالة العرض تُضبط بعدها */ if (cmTripOpening !== __op) return;
@@ -609,16 +610,16 @@ async function toggleTripPublic(){
   renderMyTripsModal();
 }
 async function shareTripWithSomeone(){
-  mpTrack.hit('share_link');
   const trip = userTrips.find(t => t.id === currentTripId);
   if (!trip) return;
+  if ((trip.sharedWith || []).length >= MP_SHARE_MAX){ showToast(mpShareFullMsg('trip')); return; } /* r121 (ب-٥): قبل سؤال الاسم */
   const name = await openInputModal("Share with (username)", "Enter their exact username", "");
   if (name === null) return;
   const key = name.trim().toLowerCase();
   if (!key) return;
   try{
     const doc = await mpData.nicknames.get(key);
-    if (!doc.exists){ showToast('No user found with that username'); return; }
+    if (!doc.exists || mpData.nicknames.isHeld(doc.data())){ showToast('No user found with that username'); return; } /* r121 (ب-٤) */
     const data = doc.data();
     const targetUid = data.uid;
     if (targetUid === currentUser.uid){ showToast("You can't share a trip with yourself"); return; }
@@ -628,6 +629,7 @@ async function shareTripWithSomeone(){
     trip.sharedWith.push(targetUid);
     trip.sharedWithNames[targetUid] = data.nickname || name.trim();
     const __ts = await saveTrip(trip); if (__ts){ renderMyTripsModal(); return; } /* r118-ج: «Shared ✓» بعد كتابة فعلية فقط */ ensureCommunityNick(); /* د-٢ */
+    mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */
     showToast('Shared ✓');
     renderMyTripsModal();
   }catch(e){ mpSwallow(e, 'share-trip'); mpErrToast('Could not verify username', e); } /* r100-هـ */
@@ -685,7 +687,8 @@ function tripStopCardOpen(tripId, entryId){ /* r102-ج (ق١١-٠٥-٠١): بط�
 function tripEntryCardHtml(e, n, readOnly, tripId, ctxCity, pos){ // بطاقة مدخل الخطة: الرقم شريحةً · الاسم · الحي · التنبيه · بلاطات: Maps · Move · Alert · Remove
   const pl = e._p || {}; const name = pl.name || e.name || 'Place';
   if (!e._available) return '<div class="row triprow dim">⚠️ ' + escapeHtml(name) + (e._blocked ? '' : ' — no longer available') + '</div>'; /* r120 (ق١١-٢٤-١٦ ٢): المحجوب اسمه هو الجملة */
-  const acts = [ mpMapsTile(pl, ctxCity, 'data-mpsrc="trip"') /* غ-١ */ ];
+  const __tc = readOnly ? String((ctxCity && (ctxCity.cityId || ctxCity.id)) || (typeof ctxCity === 'string' ? ctxCity : '') || '') : ''; /* r121 (ق١٢-٠١-٠٨): محطة رحلة يشاهدها غير صاحبها تحمل رحلتها ومدينتها — ليُعدّ فتح مكانها لصاحب الرحلة */
+  const acts = [ mpMapsTile(pl, ctxCity, 'data-mpsrc="trip"' + ((readOnly && tripId) ? ' data-mptrip="' + attrVal(tripId) + '"' + (__tc ? ' data-mptcity="' + attrVal(__tc) + '"' : '') : '')) /* غ-١ */ ];
   if (!readOnly){ acts.push({ icon: 'move', label: 'Move', on: "tripOpenMoveSheet('" + attrStr(tripId) + "', '" + attrStr(e.id) + "')", title: 'Move to another day or period' }); acts.push({ icon: 'edit', label: 'Alert', on: "tripViewAlert('" + attrStr(e.id) + "')", title: 'A short alert for this stop' }); acts.push({ cls: 'flag', icon: 'trash', label: 'Remove', on: "tripViewRemove('" + attrStr(e.id) + "')", title: 'Remove from this trip' }); }
   const status = ((!readOnly && pos) ? tripOrdHtml(e.id, pos.i, pos.n, 'tripViewNudge') : '') + ((typeof n === 'number') ? '<span class="pc-chip trip-num">' + n + '</span>' : ''); /* ج-٤: ▲ ▼ عند الرقم */
   const alertLine = e.alert ? '<div class="pc-alert" dir="auto">⚠ ' + escapeHtml(e.alert) + '</div>' : '';
