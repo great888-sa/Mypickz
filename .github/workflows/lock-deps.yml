@@ -1,0 +1,33 @@
+# MyPickz — Lock dependencies (r121 · ب-٨ — من جدول الديون: «تثبيت التبعيات وملف القفل»)
+# الغاية: package.json يسمّي التبعيات بمدى (^)، فخطوة الفحص قد تثبّت إصدارًا غير الذي اختُبر به أمس.
+#   هذا السير يحلّ شجرة التبعيات على GitHub (بيئة المنفِّذ لا تصل إلى مخزن الحزم) ويرفع package-lock.json مرفقًا.
+#   لا يكتب في المستودع ولا يمسّ الأصول المنشورة ولا الأسرار. يُشغَّل يدويًّا فقط.
+# بيد المالك: Actions → Lock dependencies → Run workflow → بعد الاخضرار: Artifacts → package-lock → يُرفع الملف إلى جذر المستودع.
+#   بعد وجود الملف في الجذر تستعمله خطوتا النشر (npm ci) من نفسها؛ قبل وجوده تعملان كما كانتا.
+name: Lock dependencies
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Resolve the dependency tree and write the lock file (nothing is installed)
+        run: |
+          rm -f package-lock.json
+          npm install --package-lock-only --no-audit --no-fund
+          node -e "const l=require('./package-lock.json'); const n=Object.keys(l.packages||{}).length; if(!(l.lockfileVersion>=2 && n>10)){ console.error('lock file looks wrong'); process.exit(1); } console.log('lock ok: v'+l.lockfileVersion+' · '+n+' packages')"
+          sha256sum package-lock.json
+      - name: Check that the lock file installs cleanly
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Upload artifact (the lock file)
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-lock
+          path: package-lock.json
+          retention-days: 14
