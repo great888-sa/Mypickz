@@ -27,9 +27,9 @@ async function registerUserRecord(){
 
 let allUsersCache = [];
 
-const EXPECTED_RULES = 'v3.18'; // v3.18 (ق١١-١٤-٠٢): السجل يخرج بعدّاده دائمًا · v3.17 (ق١١-١٢-٠٥): إصلاحات المراجعة الشاملة — المحور ١ (حقل المالك · الربط بالاتجاهين للسجلات الأربعة · أنواع الحقول · نافذة التاريخ …) · r117: «saved by» مربوط بسجل صاحبه · حذف أربعة مفاتيح أحداث · (v3.15 لم تُنشر منفردة) r116-أ: + city الاختياري بـplaceFavoriteCounts · ب-٢-١: + save بـstats_curators // r72t (M4.26 ٧): يُرفع مع كل نشرة — يُقارن بـ settings/app.rulesVersion الذي يكتبه المالك بعد النشر باللوحة
-async function checkRulesVersion(){ try{ const live = (await mpData.settings.rulesVersion()) || '—'; const ok = live === EXPECTED_RULES; logTiming('[RULES] live=' + live + ' expected=' + EXPECTED_RULES + (ok ? ' ✓' : ' ✗ DRIFT')); return { live: live, ok: ok }; }catch(e){ return { live: '?', ok: false }; } }
-/* ═══ ب-٢-٢-ب (المسودة v2-ب): نوافذ المالك — اللوحة قشرةً بثلاث مجموعات؛ كل نافذة فرعية داخل dashBackdrop فوقها وتعود إليها بـBack (adminBack يحدّث العدّادات) ═══ */
+const EXPECTED_RULES = 'v3.19'; // v3.19 (ق١١-٣٠-٠٨): مفاتيح العدّ اليومي والأبواب وتمييز المكان وسقف المشاركة وحجز الاسم القديم · v3.18 (ق١١-١٤-٠٢): السجل يخرج بعدّاده دائمًا · v3.17 (ق١١-١٢-٠٥): إصلاحات المراجعة الشاملة — المحور ١ (حقل المالك · الربط بالاتجاهين للسجلات الأربعة · أنواع الحقول · نافذة التاريخ …) · r117: «saved by» مربوط بسجل صاحبه · حذف أربعة مفاتيح أحداث · (v3.15 لم تُنشر منفردة) r116-أ: + city الاختياري بـplaceFavoriteCounts · ب-٢-١: + save بـstats_curators // r72t (M4.26 ٧): يُرفع مع كل نشرة — يُقارن بـ settings/app.rulesVersion الذي يكتبه المالك بعد النشر باللوحة
+async function checkRulesVersion(){ try{ const live = (await mpData.settings.rulesVersion()) || '—'; const ok = live === EXPECTED_RULES; logTiming('[RULES] live=' + live + ' expected=' + EXPECTED_RULES + (ok ? ' ✓' : ' ✗ DRIFT')); return { live: live, ok: ok }; }catch(e){ mpSwallow(e, 'rules version'); return { live: '?', ok: false, why: mpErrText(e) }; } } /* r121 (المراجعة المستقلة ٢): القراءة الفاشلة تترك أثرًا وسببها مقروءًا */
+/* ═══ ب-٢-٢-ب (المسودة v2-ب): نوافذ المالك — اللوحة قشرةً بمجموعاتها (r121: أربع — Numbers أولًا)؛ كل نافذة فرعية داخل dashBackdrop فوقها وتعود إليها بـBack (adminBack يحدّث العدّادات) ═══ */
 function adminBack(){ closeModalById('dashBackdrop'); adminRefreshCounts(); }
 async function adminRefreshCounts(){
   try{ const rq = await mpData.requests.all(); const pend = rq.filter(function(r){ return r.status === 'pending'; }).length; const el = document.getElementById('adminReqCount'); if (el) el.textContent = pend + ' pending ›'; }catch(e){}
@@ -75,7 +75,7 @@ async function statsResidueGone(res){ res.gone = 0; res.goneRec = 0; const dead 
     ids = []; try{ ids = (await mpData.stats.idsWithPrefix('tripSaves', pre, 60)); }catch(e){ mpSwallow(e, 'residue gone list'); left++; }
     for (const id of ids){ await door(function(){ return mpData.tripSaves.toggle(uid, String(id).slice(pre.length), false, { noMirror: true }); }); }
     try{ const w = await mpData.warnings.get(uid); if (w){ await mpData.warnings.remove(uid); out++; } }catch(e){ if (!e || e.code !== 'permission-denied') mpSwallow(e, 'residue warning'); } /* r120 (ق١١-٢٤-١٥ و): إنذار حساب محذوف يزول — وتعذّر قراءته لا يُبقي الشاهد مفتوحًا (المراجعة ٣٧ ٣ — قيس: قاعدة لم تُنشر كانت توقف كنس الحسابات المحذوفة كله) */
-    await many('follows', '_', function(){ return mpData.follows.releaseMine(uid); }); await many('copies', '__', function(){ return mpData.copies.removeMine(uid); }); await many('viewers', '__', function(){ return mpData.viewers.removeMine(uid); }); await many('placeViewers', '__', function(){ return mpData.placeViewers.removeMine(uid); });
+    await many('follows', '_', function(){ return mpData.follows.releaseMine(uid); }); await many('copies', '__', function(){ return mpData.copies.removeMine(uid); }); await many('placeMarks', '__', function(){ return mpData.placeMarks.removeMine(uid); }); /* r121 (أ-٣١) */ await many('viewers', '__', function(){ return mpData.viewers.removeMine(uid); }); await many('placeViewers', '__', function(){ return mpData.placeViewers.removeMine(uid); });
     let keys = []; try{ keys = await mpData.nicknames.keysOf(uid); }catch(e){ mpSwallow(e, 'residue gone names'); left++; }
     for (const k of keys){ try{ await mpData.nicknames.remove(k); out++; }catch(e){ mpSwallow(e, 'residue gone name'); left++; } }
     res.goneRec += out; if (left) res.errors++;
@@ -83,15 +83,14 @@ async function statsResidueGone(res){ res.gone = 0; res.goneRec = 0; const dead 
   }
   if (dead.length >= MP_RESIDUE_GONE) res.more = true; }
 function statsResidueLine(r){ if (!r) return '›'; return (r.removed ? 'removed ' + r.removed : 'nothing to remove') + ((r.goneRec || r.gone) ? ' · deleted accounts: ' + (r.goneRec || 0) + ' leftover' + (r.goneRec === 1 ? '' : 's') + ' removed' + (r.gone ? ', ' + r.gone + ' closed' : '') : '') + ' · checked ' + r.checked + (r.pins ? ' · ' + r.pins + ' pins cleaned' : '') + (r.errors ? ' · ' + r.errors + ' unread' : '') + (r.more ? ' · more next time' : '') + ' ›'; }
-async function adminResidueRun(force){ const el = document.getElementById('adminResidueLine'); if (el && force) el.textContent = 'cleaning…'; let r = null; try{ r = await statsResidueSweep(!!force); }catch(e){ mpSwallow(e, 'residue'); } const now = document.getElementById('adminResidueLine'); if (now) now.textContent = statsResidueLine(r); return r; }
+async function adminResidueRun(force){ const el = document.getElementById('adminResidueLine'); if (el && force) el.textContent = 'cleaning…'; let r = null; try{ r = await statsResidueSweep(!!force); }catch(e){ mpSwallow(e, 'residue'); } const now = document.getElementById('adminResidueLine'); if (now) now.textContent = statsResidueLine(r); adminSysPaint(); return r; }
 async function openAdminPanel(){ // ر٧٢-أ-١ب: الباب الواحد للمالك — ب-٢-٢-ب: القشرة والمجموعات
-  document.getElementById('usersStatsLine').innerHTML = '';
   document.getElementById('adminBackdrop').classList.add('show');
   await loadUsersForAdmin(); renderAdminStats();
   adminRefreshCounts();
-  try{ const rv = await checkRulesVersion(); const el = document.getElementById('adminRulesVer'); if (el){ el.textContent = rv.live + (rv.ok ? ' ✓' : ' ✗ expected ' + EXPECTED_RULES); el.className = rv.ok ? 'ok' : 'no'; } }catch(e){} // r72t (M4.26 ٧)
+  let rv = { live: '?', ok: false }; try{ rv = await checkRulesVersion(); const el = document.getElementById('adminRulesVer'); if (el){ el.textContent = rv.live + (rv.ok ? ' ✓' : ' ✗ expected ' + EXPECTED_RULES); el.className = rv.ok ? 'ok' : 'no'; } }catch(e){} // r72t (M4.26 ٧)
   adminResidueRun(false); /* r116-ح: كنس بقايا العدّ — مرة في اليوم، لا يحبس اللوحة */
-  pulseSummary().then(function(t){ const el = document.getElementById('adminPulseLine'); if (el) el.textContent = t + ' ›'; }).catch(function(){}); /* سطر حالة النبضة على بابها */
+  Promise.all([sysPulse(3000), sysErrors()]).then(function(a){ adminSys = { pulse: a[0], rules: sysRulesOf(rv), errors: a[1] }; adminSysPaint(); }).catch(function(e){ mpSwallow(e, 'status line'); }); /* r121 (أ-٢٨): سطر الباب خلاصة أربعة فحوص (النبضة · القواعد المقروءة للتوّ · أخطاء اليوم — قراءة واحدة · الكنس من هذا الجهاز) بلا استعلام الأحداث: بطاقتها لا تطلب نظرًا إلا إن فشلت قراءتها. لا ينتظر الكنس — يُعاد رسمه حين ينتهي */
 }
 function adminName(uid, pr){ return (pr && (pr.displayName || pr.nickname)) || ((allUsersCache.find(function(u){ return u.uid === uid; }) || {}).nickname) || String(uid || '').slice(0, 8); }
 async function adminNames(uids){ const names = {}; await Promise.all(Array.from(new Set(uids)).map(function(uid){ return mpData.profiles.get(uid).then(function(pr){ names[uid] = adminName(uid, pr); }).catch(function(){ names[uid] = adminName(uid, null); }); })); return names; }
