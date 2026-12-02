@@ -149,10 +149,10 @@ function renderAddresses(){
 async function sendAddr(cityId, catId, index){
   const cat = privateCategoryList().find(c => c.id === catId); const p = ((addrData[cityId] || {})[catId] || {}).places[index]; if (!p) return;
   const text = `${cat ? cat.name : ''}${p.name ? ': ' + p.name : ''} — ${cityNameOf(cityId)}${p.note ? ' · ' + p.note : ''}${p.phone ? ' · ' + p.phone : ''}\n${p.url}\nSent via MyPickz · ${mpShareUrl({ src: 'app' })}`;
-  mpTrack.hit('share_link');
   try{
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); showToast('Copied — paste it anywhere'); }
+    mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */
   }catch(e){}
 }
 async function pasteToAddrUrl(){
@@ -350,8 +350,8 @@ function mpDelFlag(on){ mpDeleting = !!on; try{ document.body.classList.toggle('
 function mpDelCarry(uid){ try{ return localStorage.getItem('mp_del_left_' + uid) === '1'; }catch(_){ return false; } } /* سجلات صغيرة بقيت في محاولة سابقة لهذا الحساب على هذا الجهاز — شاشة النهاية لا تنساها بعد إعادة تحميل. مفتاح لكل حساب (المراجعة ٢٤ — قيس: مفتاح واحد للجهاز كان حذفُ حساب آخر يمسحه) */
 async function mpGoneFinish(){ /* r120 (ق١١-١٧-١٠): حساب دخل وشاهد حذفه قائم. يُحاوَل إتمام حذف حساب الدخول (ينجح إن كان الدخول للتوّ — وهو حال من انقطع حذفه عند آخر خطوة ثم دخل من جديد)؛ وإلا يُخرَج برسالته: القواعد ترفض كل كتابة له، وسؤاله عن اسم مستعار كان حلقة لا تنتهي */
   const who = currentUser && currentUser.uid; const same = function(){ return !!who && !!currentUser && currentUser.uid === who; }; /* المراجعة ٢٦ (قيس): حساب آخر دخل والنداء في الطريق — لا يُخرَج هو ولا تُعرض له الرسالة */
-  try{ await mpData.auth.deleteSelf(); const some = mpDelCarry(who); try{ localStorage.removeItem('mp_del_left_' + who); }catch(_){ } showToast(some ? 'Your account was deleted — some small records may not have been removed' : 'Your account was deleted'); } /* علامة «بقيت سجلات صغيرة» من المحاولة التي انقطعت تُقال هنا وتُمسح — هذا المسار لا يمرّ بشاشة النهاية */
-  catch(e){ mpSwallow(e, 'gone · sign-in account'); if (!same()) return; showToast(String((e && e.code) || '') === 'auth/requires-recent-login' ? 'This account was deleted — sign in once more to finish removing it' : 'This account was deleted'); try{ await mpData.auth.signOut(); }catch(e2){ mpSwallow(e2, 'gone · sign out'); } } }
+  try{ await mpData.auth.deleteSelf(); const some = mpDelCarry(who); try{ localStorage.removeItem('mp_del_left_' + who); }catch(_){ } { const __m = some ? 'Your account was deleted — some small records may not have been removed' : 'Your account was deleted'; showToast(__m); mpLeaveNote(__m); /* r121 (ب-١٠ج) */ } } /* علامة «بقيت سجلات صغيرة» من المحاولة التي انقطعت تُقال هنا وتُمسح — هذا المسار لا يمرّ بشاشة النهاية */
+  catch(e){ mpSwallow(e, 'gone · sign-in account'); if (!same()) return; { const __m = String((e && e.code) || '') === 'auth/requires-recent-login' ? 'This account was deleted — sign in once more to finish removing it' : 'This account was deleted'; showToast(__m); mpLeaveNote(__m); /* r121 (ب-١٠ج) */ } try{ await mpData.auth.signOut(); }catch(e2){ mpSwallow(e2, 'gone · sign out'); } } }
 function delDone(){ closeModalById('delBackdrop'); delCurStep = 1; } /* زر «Close» في شاشة النهاية */
 function delDialogForget(){ if (mpDeleting) return; const bd = document.getElementById('delBackdrop'); if (bd && bd.classList.contains('show')) bd.classList.remove('show'); delCurStep = 1; } /* حساب دخل: نافذة حذف بقيت من غيره (شاشة نهاية لم تُغلق · خطوة كُتبت فيها DELETE) لا تُعرض له (المراجعة ٢٤ — قيس) */
 function delStopped(btn, kind, left, o){ /* kind: 'left' بقي ما يوقف · 'auth' البيانات أُزيلت وحساب الدخول باقٍ · 'read' لم يُقرأ الحساب فلم يُحذف شيء · 'odd' خطأ غير متوقع */ btn.disabled = false; btn.textContent = 'Try again'; const el = document.getElementById('delLeft'); o = o || {};
@@ -390,8 +390,9 @@ async function doAccountDelete(){
     __left += await soft('follows', function(){ return mpData.follows.releaseMine(uid); });
     __left += await soft('copies', function(){ return mpData.copies.removeMine(uid); }); // r72t (M4.26 ٢): سجلات النسخ · r117-أ: سجل حفظ المكان يُنقص عدّاده «saved by» بالدفعة نفسها · الدفعة ٢: وسجل نسخ القائمة والرحلة يُنقص copyCount على مصدره
     __left += await soft('old pins', function(){ return mpData.identity.stripMine(uid); }); /* الموقوف تُرفض كتابته هنا بالقاعدة — يكنسها المالك */
+    __left += await soft('place marks', function(){ return mpData.placeMarks.removeMine(uid); }); /* r121 (أ-٣١ · قواعد v3.19 ٩): سجلات تمييز الأماكن تخرج بعدّاداتها */
     __left += await soft('viewers', function(){ return mpData.viewers.removeMine(uid); }); __left += await soft('place viewers', function(){ return mpData.placeViewers.removeMine(uid); });
-    __left += await soft('requests', async function(){ await mpData.requests.removeMine(uid); return 0; }); __left += await soft('reports', async function(){ await mpData.reports.removeMine(uid); return 0; });
+    __left += await soft('requests', async function(){ await mpData.requests.removeMine(uid); return 0; }); __left += await soft('reports', async function(){ await mpData.reports.removeMine(uid); return 0; }); __left += await soft('fault reports', async function(){ await mpData.faults.removeMine(uid); return 0; }); /* r121 (ب-١٦ · قواعد v3.19 ١١): بلاغات العطل تخرج مع صاحبها */
     if (__left || __some) try{ logTiming('DELETE · small records not released: ' + __left + (__some ? ' + unknown (a step failed)' : '')); }catch(_){ }
     // ٣ — ما يراه غيري أو يدلّ عليّ: خروجي من مشاركاتهم · ملاحظاتي · رحلاتي · قوائمي · عناويني
     if (await need('your place in lists shared with you', function(){ return mpData.cityLists.leaveShares(uid); })) miss('your place in lists shared with you');
@@ -416,7 +417,7 @@ async function doAccountDelete(){
     if (must.length){ stop('left', must); return; }
     // ٤ — هويتي: الملف والاسم، ثم سجل الحساب، ثم مستند الحساب أخيرًا (المرايا والفهارس تسكنه — وبقاؤه يُبقي الحساب قابلًا للتحميل والإعادة)
     await need('your public profile', function(){ return mpData.profiles.remove(uid); });
-    const nicks = [...new Set([(userListData && userListData.nickname) || '', fresh.nickname || ''].map(function(n){ return String(n || '').toLowerCase(); }).filter(Boolean))]; /* اسم بُدّل من جهاز آخر: حجزه من مستند الخادم */
+    const nicks = [...new Set([(userListData && userListData.nickname) || '', fresh.nickname || '', (userListData && userListData.heldNick) || '', fresh.heldNick || '' /* r121 (ب-٤): واسمي المحجوز */].map(function(n){ return String(n || '').toLowerCase(); }).filter(Boolean))]; /* اسم بُدّل من جهاز آخر: حجزه من مستند الخادم */
     for (const nk of nicks){ await need('your nickname', async function(){ const d = await mpData.nicknames.get(nk); if (!alive()) throw GONE; if (d && d.exists && ((d.data() || {}).uid === uid)) await mpData.nicknames.remove(nk); }); } /* المراجعة ٢٣ (قيس): القاعدة ترفض حذف حجز غائب أو لغيري — يُقرأ أولًا: غائب (تحرّر في محاولة سابقة · بُدّل) أو لغيري ⇒ لا شيء لي أحذفه. كان الرفض يوقف الحذف للأبد */
     if (must.length){ stop('left', must); return; }
     await need('your account record', function(){ return mpData.users.remove(uid); });
@@ -438,7 +439,7 @@ async function doAccountDelete(){
   }catch(e){
     if (e === GONE) return; /* خرج صاحبها أو دخل غيره: لا رسالة لغير صاحبها */
     mpSwallow(e, 'delete'); stop('odd', mpErrText(e));
-  } finally { if (mpDelRun === run) mpDelFlag(false); }
+  } finally { if (mpDelRun === run) mpDelFlag(false); mpLeaveAfterDelete(); /* r121 (ب-١٠ج): السلسلة انتهت بلا شاشة نهاية وفتحٌ مُمهَل ينتظرها — يُنفَّذ الآن */ }
 }
 let delCurStep = 1;
 function delBack(){ /* ب-٢-٢-أ٢ (v3 · ١٢): Back بالخطوة ٢ يعود إلى ١ · بالخطوة ١ يغلق (فيعود إلى Settings) */ /* r120: والحذف جارٍ لا رجوع ولا إغلاق — delStep و closeModalById يصدّان */ if (delCurStep === 2) delStep(1); else closeModalById('delBackdrop'); }
@@ -458,6 +459,7 @@ let signUpInProgress = false; // يمنع فحص onAuthStateChanged من إظه�
 let nicknameFlowActive = false; // يمنع تداخل حلقتي اختيار الاسم
 
 async function doSignUp(){
+  try{ authContactClose(); }catch(_){} /* r121 (ب-١٨ · المراجعة المستقلة ١٣) */
   // خ١-ب: بوضع الدخول حقل الاسم مخفي — أول ضغطة على "New Account" تبدّل النافذة لوضع التسجيل بدل أن تفشل
   if (document.getElementById('authNickname').style.display === 'none'){ openAuthModal('signup'); return; }
   mpTrack.hit('signup_start');
@@ -477,7 +479,7 @@ async function doSignUp(){
   const key = nickname.toLowerCase();
   try{
     const nickDoc = await mpData.nicknames.get(key);
-    if (nickDoc.exists){
+    if (nickDoc.exists && !mpData.nicknames.free(nickDoc.data(), null)){ /* r121 (ب-٤): حجز انتهى = متاح */
       errEl.textContent = 'This username is already taken — try another';
       return;
     }
