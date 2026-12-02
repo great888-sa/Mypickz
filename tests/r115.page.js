@@ -90,8 +90,8 @@
     o.gate = res;
     var por = mpTrack._portions({ a: 1, b: 120, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, seconds: 9000 }); o.portions = [Object.keys(por).length, por.b, por.a, ('g' in por), mpTrack._portions({ seconds: 9000 }).seconds];
     var bp0 = mpData.analytics.byPrefix; mpData.analytics.byPrefix = async function(){ return { size: 1, forEach: function(fn){ fn({ data: function(){ return { reserved_3: 4, signup_start: 2, signup_done: 1, reserved_2: 3, visit_source: 9 }; } }); } }; };
-    try{ var card = await renderMpEventsCard(); o.gateLine = [card.indexOf('Gate today: seen 4 · started 2 · signed up 1 · 25%') >= 0, card.indexOf('gate seen: 4') >= 0, card.indexOf('published publicly: 3') >= 0, card.indexOf('reserved_3') < 0]; } finally { mpData.analytics.byPrefix = bp0; }
-    mpData.analytics.byPrefix = async function(){ return { size: 0, forEach: function(){} }; }; try{ var card0 = await renderMpEventsCard(); o.gateEmpty = card0.indexOf('Gate today: seen 0 · started 0 · signed up 0 · —') >= 0; } finally { mpData.analytics.byPrefix = bp0; }
+    try{ var card = sysCard(await sysEvents()); o.gateLine = [card.indexOf('Gate today: seen 4 · started 2 · signed up 1 · 25%') >= 0, card.indexOf('gate seen: 4') >= 0, card.indexOf('published publicly: 3') >= 0, card.indexOf('reserved_3') < 0]; } finally { mpData.analytics.byPrefix = bp0; }
+    mpData.analytics.byPrefix = async function(){ return { size: 0, forEach: function(){} }; }; try{ var card0 = sysCard(await sysEvents()); o.gateEmpty = card0.indexOf('Gate today: seen 0 · started 0 · signed up 0 · —') >= 0; } finally { mpData.analytics.byPrefix = bp0; }
   }catch(e){ o.errB = String(e && e.stack || e); }
 
   /* ── (هـ) مخطط العنوان الواحد: التوسيم · رمز المشارك · التقاط الوصول · فتح الوجهة بعد الدخول ── */
