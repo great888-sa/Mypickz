@@ -7,6 +7,7 @@ let __lastLabel = '', __lastLabelT = 0, __lastFsText = ''; /* هـ-٨: آخر ع
 function logTiming(label){
   const elapsed = ((performance.now() - __timingStart) / 1000).toFixed(2); __lastLabel = String(label).slice(0, 120); __lastLabelT = +elapsed;
   console.log(`[TIMING] ${label}: ${elapsed}s`);
+  try{ mpDevNote(label); }catch(_){} /* r121 (ب-١٤): سطر الفعل يدخل سجل الجهاز — السجل نفسه في نسخة الإنتاج (91-timing-prod.js) */
   if (!__timingBox){
     __timingBox = document.createElement('div'); __timingBox.id = 'mpTimingBox'; /* ب-٢-٢-أ٢: الورقة السفلية تقيس هذا الشريط لتستقر فوقه */
     // خ١: اللوحة فوق الشريط الخمسي (٦٤) لا فوقه؛ وتُطوى بنقرة على شريطها إلى سطر واحد حتى يظهر ما تحتها
@@ -33,7 +34,7 @@ function logTiming(label){
 }
 // نسخة الاختبار فقط: ترفع الرسائل المنبثقة فوق لوحة التوقيت (كانت مغطاة بها كليًا ⇒ "لم تظهر رسالة" بكل الجولات السابقة)
 document.addEventListener('DOMContentLoaded', () => { const t = document.getElementById('toast'); if (t){ t.style.zIndex = '99999'; t.style.bottom = 'calc(30vh + 76px)'; } });
-window.__mpBuild = 'M2-ID-r120';
+window.__mpBuild = 'M2-ID-' + MP_BUILD; /* r121 (ب-١١): الرقم من مصدره الواحد (41-data.js) */
 /* د-٦: ملخص الشبكة سطرًا واحدًا مثبَّتًا: شهادة App Check · أول قراءة · الدخول (وتكراره) · الأخطاء · آخر خطوة بطيئة */
 let __netLineEl = null; const __net = { check: '', first: '', auth: [], errs: 0, slow: '', wait: '', blocked: '', imp: '', sort: '', save: '' };
 /* هـ-٧: السطر الأصفر يحمل ساعته «t=52s» (تتقدم كل ثانية — إن توقفت فالخيط الرئيسي متجمد لا الشبكة) · «BLOCKED 3.2s ×1» حين يتأخر نبض الثانية (شفرة مشغولة) · نتيجة مسبارَي الشبكة حين ينتظر هدف ٨ ثوانٍ: نفس الأصل (manifest.json) وخادم Firestore بـREST (settings/app الذي تقرأه القواعد للجميع) */
