@@ -20,6 +20,7 @@ async function enforceNickname(){
 }
 
 async function doSignIn(){
+  try{ authContactClose(); }catch(_){} /* r121 (ب-١٨ · المراجعة المستقلة ١٣): محاولة جديدة — رسالة التواصل تُبنى من جديد بخطئها لا بخطأ قبلها */
   const email = document.getElementById('authEmail').value.trim();
   const pass = document.getElementById('authPassword').value;
   const errEl = document.getElementById('authError');
@@ -43,12 +44,42 @@ function authErrorMessage(e){
   if (code.includes('email-already-in-use')) return 'This email is already registered — try logging in';
   if (code.includes('invalid-email')) return 'Invalid email format';
   if (code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-credential')) return 'Incorrect email or password';
-  if (code.includes('weak-password')) return 'Weak password — 6+ characters required';
+  if (code.includes('weak-password')) return 'Weak password — 8+ characters required'; /* r121 (ب-٧): كانت «6+» والتطبيق يشترط ٨ */
   if (code.includes('too-many-requests')) return 'Too many attempts — wait a bit and try again';
   return 'Something went wrong, try again';
 }
 
+/* r121 (ب-٧): تغيير كلمة المرور من داخل التطبيق — تأكيد الهوية بكلمة السر الحالية ثم التحديث؛ الجلسة تبقى، ولا شيء يُكتب في المخزن */
+let pwBusy = false;
+function pwClear(){ /* المراجعة المستقلة (١): ما كُتب لا يبقى في الصفحة — عند الفتح والإغلاق والخروج وتبدّل الحساب */ ['pwCurrent', 'pwNew', 'pwConfirm'].forEach(function(id){ const el = document.getElementById(id); if (el){ el.value = ''; el.type = 'password'; } }); const e = document.getElementById('pwError'); if (e) e.textContent = ''; }
+function pwForget(){ pwClear(); try{ document.getElementById('pwBackdrop').classList.remove('show'); }catch(_){} } /* خروج أو حساب آخر: النافذة لا تبقى مفتوحة لمن دخل بعده */
+function openChangePassword(){ pwClear(); openModalById('pwBackdrop'); }
+function pwClose(all){ if (pwBusy) return; pwClear(); if (all) mpCloseAll('pwBackdrop'); else closeModalById('pwBackdrop'); }
+function pwErrorMessage(e){ const code = String((e && e.code) || '');
+  if (/wrong-password|invalid-credential|invalid-login-credentials/.test(code)) return 'Current password is incorrect';
+  if (/weak-password|password-does-not-meet-requirements/.test(code)) return 'Weak password — 8+ characters required';
+  if (code.includes('too-many-requests')) return 'Too many attempts — wait a bit and try again';
+  if (code.includes('requires-recent-login')) return 'Sign out and in again, then change your password';
+  if (code.includes('network-request-failed')) return 'No connection — try again';
+  if (code.includes('user-disabled')) return 'This account is disabled';
+  mpSwallow(e, 'change password'); return 'Could not change the password — try again'; }
+async function doChangePassword(){
+  if (pwBusy || !currentUser) return; const who = currentUser.uid;
+  const cur = document.getElementById('pwCurrent').value, nw = document.getElementById('pwNew').value, cf = document.getElementById('pwConfirm').value;
+  const errEl = document.getElementById('pwError'), btn = document.getElementById('pwSave'); errEl.textContent = '';
+  if (!cur){ errEl.textContent = 'Enter your current password'; return; }
+  if (nw.length < 8){ errEl.textContent = 'The new password needs at least 8 characters'; return; }
+  if (nw !== cf){ errEl.textContent = 'The two new passwords do not match'; return; }
+  if (nw === cur){ errEl.textContent = 'The new password is the same as the current one'; return; }
+  pwBusy = true; btn.disabled = true; btn.textContent = 'Saving…'; let done = false;
+  try{ await mpData.auth.reauthWithPassword(cur); if (!currentUser || currentUser.uid !== who) return; /* الحساب تبدّل أثناء التأكيد: لا تحديث */ await mpData.auth.updatePassword(nw); done = true; }
+  catch(e){ errEl.textContent = pwErrorMessage(e); }
+  finally{ pwBusy = false; btn.disabled = false; btn.textContent = 'Save new password'; }
+  if (done){ pwClear(); closeModalById('pwBackdrop'); showToast('Password changed ✓'); } /* المراجعة المستقلة (٧): ما بعد النجاح خارج try — خطأ في الإغلاق لا يُعرض «لم تتغيّر» وقد تغيّرت */
+}
+
 async function doForgotPassword(){
+  try{ authContactClose(); }catch(_){}
   const email = document.getElementById('authEmail').value.trim();
   const errEl = document.getElementById('authError');
   if (!email){
@@ -70,7 +101,7 @@ async function doForgotPassword(){
   }
 }
 function doSignOut(){
-  Promise.resolve().then(function(){ return mpData.auth.signOut(); }).then(function(){ showToast('Logged out'); }).catch(function(e){ mpSwallow(e, 'sign-out'); mpErrToast('Could not sign out', e); }); /* r100-هـ: رفض الخروج لم يعد بلا معالج — أثر ورسالة */
+  Promise.resolve().then(function(){ return mpLeaveFlush(); /* r121 (ب-١٠ج): العدّ المنتظِر يُرسل قبل الخروج */ }).then(function(){ return mpData.auth.signOut(); }).then(function(){ showToast('Logged out'); mpLeaveNote('Logged out'); /* r121 (ب-١٠ج): الصفحة تُفتح من أولها — الرسالة تُقال بعد الفتح */ }).catch(function(e){ mpSwallow(e, 'sign-out'); mpErrToast('Could not sign out', e); }); /* r100-هـ: رفض الخروج لم يعد بلا معالج — أثر ورسالة */
 }
 
 
