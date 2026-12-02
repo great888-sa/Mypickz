@@ -96,6 +96,7 @@ async function loadUserList(){
       customCities: Array.isArray(data.customCities) ? data.customCities : [],
       customCountries: Array.isArray(data.customCountries) ? data.customCountries : [],
       nickname: data.nickname || null,
+      heldNick: typeof data.heldNick === 'string' ? data.heldNick : '', /* r121 (ب-٤): مفتاح اسمي القديم المحجوز — به يُحذف أقدم الأسماء عند التغيير التالي، ويُحذف مع الحساب */
       viewCount: data.viewCount || 0,
       guideSeen: data.guideSeen === true,      // خ١-ب: النبذة شوهدت
       defaultTab: data.defaultTab || null,      // خ١-ب: الوجهة الافتراضية
@@ -120,7 +121,7 @@ async function loadUserList(){
     try{ const prof = await mpData.profiles.get(__who); if (mpSameUser(__who, __gen)){ userListData.curatorSelf = !!(prof && prof.verified === true); try{ mpChipCurator(); }catch(_){} } }catch(e){} if (!mpSameUser(__who, __gen)) return; // ر٧٢-أ-١د: علم المنتقي لنافذة المكان والدرج
     if (data.myCities !== undefined){ try{ await mpData.userLists.merge(__who, { myCities: mpData.fieldDelete() }); }catch(e){} if (!mpSameUser(__who, __gen)) return; } // ر٧٢-أ-١ح: تنظيف أثر «مدينتي» الملغى من الخاص (مرة)
     listBookmarksMap = null; tripSavesMap = null; // تُبنى من المرآة المحمَّلة لا من الفراغ
-    if (userListData && userListData.nickname && !currentUserSuspended){ const __nk = userListData.nickname; mpData.nicknames.ensure(__who, __nk).then(function(r){ if (r !== 'ok') try{ logTiming('NICK · registry ' + r + ' · ' + __nk); }catch(_){} }, function(e){ mpSwallow(e, 'nick-ensure'); }); } /* r118-و: سجل اسمي يُكمَّل عند الدخول إن نقص — بلا انتظار */
+    if (userListData && userListData.nickname && !currentUserSuspended){ const __nk = userListData.nickname; mpData.nicknames.ensure(__who, __nk, { fresh: true, held: userListData.heldNick }).then(function(r){ if (r === 'unheld' && mpSameUser(__who, __gen) && userListData.heldNick === String(__nk).trim().toLowerCase()) userListData.heldNick = ''; /* r121 (ب-٤) */ if (r !== 'ok') try{ logTiming('NICK · registry ' + r + ' · ' + __nk); }catch(_){} }, function(e){ mpSwallow(e, 'nick-ensure'); }); } /* r118-و: سجل اسمي يُكمَّل عند الدخول إن نقص — بلا انتظار */
   }catch(e){
     if (!mpSameUser(__who, __gen)) return; /* r120: فشل قراءةٍ لمستخدم لم يعد هو الداخل لا يُضيء علم الفشل ولا رسالته للداخل الآن (كان الزائر بعد الخروج يرى «Could not load your account») */
     userListData = { customCities: [], customCountries: [], nickname: null }; userListLoadFailed = true; userListLoadedFor = null;
@@ -479,7 +480,7 @@ async function saveUserListGeneral(){
   if (!mpAccountGate()) return false; /* r120: الحساب لم يُحمَّل (ما زال في الطريق أو فشل) — لا كتابة من البديل الفارغ، برسالته؛ false = لم يُحفظ */ /* r119 (المراجعة المستقلة · مهم): مستند الحساب لم يُقرأ — ما في الذاكرة بديل فارغ (اسم null · دول [])، وكتابته تمسح الاسم والدول على الخادم. كانت تُكتب بلا فعل من المستخدم (syncCitiesFromCityLists بعد الدخول) */
   if (currentUserSuspended){ showToast('Your account is suspended — you can\'t save changes'); return; }
   try{
-    await mpData.userLists.merge(currentUser.uid, { customCities: userListData.customCities || [], customCountries: userListData.customCountries || [], nickname: userListData.nickname || null });
+    await mpData.userLists.merge(currentUser.uid, { customCities: userListData.customCities || [], customCountries: userListData.customCountries || [] }); /* r121 (المراجعة المستقلة ١ — قيس): الاسم لا يُكتب هنا — يكتبه التسجيل وتبديل الاسم وحدهما. كان حفظ عام من جهاز بقي مفتوحًا يعيد اسمًا بُدّل من جهاز آخر */
   }catch(e){ mpSwallow(e, 'user-list'); mpErrToast('Could not save your list', e); } /* r100-هـ */
 }
 
@@ -518,13 +519,15 @@ function nickCheck(){ /* التوفر الحي بعد توقف الكتابة ٤
   if (!st) return; if (v.length < 3){ st.textContent = v ? 'At least 3 characters' : ''; st.className = 'errline'; return; }
   if (v === (userListData.nickname || '')){ st.textContent = 'Your current nickname'; st.className = 'errline ok'; return; }
   st.textContent = 'Checking…'; st.className = 'errline';
-  __nickTimer = setTimeout(async function(){ try{ const doc = await mpData.nicknames.get(v.toLowerCase()); const taken = doc.exists && doc.data().uid !== currentUser.uid; st.textContent = taken ? 'Taken — try another' : '✓ Available'; st.className = taken ? 'errline' : 'errline ok'; }catch(e){ st.textContent = ''; } }, 400);
+  __nickTimer = setTimeout(async function(){ try{ const doc = await mpData.nicknames.get(v.toLowerCase()); const taken = doc.exists && !mpData.nicknames.free(doc.data(), currentUser.uid); /* r121 (ب-٤): حجز لغيري انتهى = متاح · حجز لغيري قائم = مأخوذ */ st.textContent = taken ? 'Taken — try another' : '✓ Available'; st.className = taken ? 'errline' : 'errline ok'; }catch(e){ st.textContent = ''; } }, 400);
 }
+let __nickBusy = false; /* r121 (المراجعة المستقلة ٢ — قيس): Enter مرتين كان يرسل طلبين — الثاني يُرفض حجزه فيحذف ما حجزه الأول */
 async function nickSave(){
+  if (__nickBusy) return;
   const btn = document.getElementById('nickSaveBtn'); const v = String((document.getElementById('nickInput') || {}).value || '');
   if (!mpLenOk('nickInput', MP_LIMITS.nickname)) return; /* r100-ج */
   if (btn) btn.disabled = true;
-  const ok = await saveNickname(v);
+  let ok = false; __nickBusy = true; try{ ok = await saveNickname(v); } finally { __nickBusy = false; }
   if (btn) btn.disabled = false;
   if (ok){ const r = __nickResolve; __nickResolve = null; dashBack(); if (r) r(true); }
 }
@@ -540,12 +543,16 @@ async function saveNickname(name){ /* منطق الحفظ القائم كما ه
   const key = clean.toLowerCase();
   try{
     const doc = await mpData.nicknames.get(key);
-    if (doc.exists && doc.data().uid !== currentUser.uid){
+    if (doc.exists && !mpData.nicknames.free(doc.data(), currentUser.uid)){ /* r121 (ب-٤) */
       showToast('This nickname is already taken — try another');
       return false;
     }
-    { let __oldMine = ''; if (current && current.toLowerCase() !== key){ const oldDoc0 = await mpData.nicknames.get(current.toLowerCase()); /* r120 (المراجعة المستقلة ٥ — قيس: قراءة فاشلة كانت تُبتلع فيُحجز الجديد والقديم باقٍ): فشلها يوقف التبديل برسالته */ if (oldDoc0.exists && oldDoc0.data().uid === currentUser.uid) __oldMine = current.toLowerCase(); }
-      await mpData.nicknames.swap(key, { uid: currentUser.uid, nickname: clean }, __oldMine); } /* r120 (ق١١-١٤-٢٧): طلب واحد — الحجز والتحرير واسم الحساب معًا (كان الحجز يسبق الحفظ: حفظ يفشل يترك حجزًا بلا اسم) */
+    /* r121 (المراجعة المستقلة ٥ — قيس): الاسم الحالي ومؤشّر المحجوز يُقرآن من مستند الحساب على الخادم لحظة التبديل لا من الذاكرة — جهاز بقي مفتوحًا بعد تبديل من جهاز آخر كان يترك اسم ذلك الجهاز سجلًّا يتيمًا ويحجز بمؤشّر قديم */
+    const __acc = await mpData.userLists.getServer(currentUser.uid); const __ax = (__acc && __acc.exists) ? (__acc.data() || {}) : {}; const __cur = (typeof __ax.nickname === 'string' && __ax.nickname.trim()) ? __ax.nickname.trim() : current;
+    { let __oldMine = '', __oldName = '', __oldHeld = false; if (__cur && __cur.toLowerCase() !== key){ const oldDoc0 = await mpData.nicknames.get(__cur.toLowerCase()); /* r120 (المراجعة المستقلة ٥ — قيس: قراءة فاشلة كانت تُبتلع فيُحجز الجديد والقديم باقٍ): فشلها يوقف التبديل برسالته */ if (oldDoc0.exists && oldDoc0.data().uid === currentUser.uid){ __oldMine = __cur.toLowerCase(); if (mpData.nicknames.isHeld(oldDoc0.data())) __oldHeld = true; else __oldName = typeof oldDoc0.data().nickname === 'string' ? oldDoc0.data().nickname : ''; } /* r121 (ب-٤): اسم محجوز أصلًا (بُدّل من جهاز آخر) لا يُحجز ثانية ولا يُحذف — يبقى بوقته ويصير هو المؤشَّر إليه */ }
+      const __held = String(typeof __ax.heldNick === 'string' ? __ax.heldNick : (userListData.heldNick || '')).toLowerCase(); let __dropHeld = false; /* r121 (ب-٤): حجز واحد لكل حساب — من غيّر مرتين يُحذف أقدم أسمائه. المؤشّر يُتحقَّق منه بقراءة: حجز انتهى فأخذه غيري، أو زال، لا يُحذف (القاعدة ترفض الطلب كله) */
+      if ((__oldName || __oldHeld) && __held && __held !== key && __held !== __oldMine){ const hd = await mpData.nicknames.get(__held); __dropHeld = !!(hd.exists && (hd.data() || {}).uid === currentUser.uid && mpData.nicknames.isHeld(hd.data())); }
+      const __ptr = await mpData.nicknames.swap(key, { uid: currentUser.uid, nickname: clean }, __oldMine, { holdName: __oldName, oldHeld: __oldHeld, held: __held, dropHeld: __dropHeld }); if (__ptr !== null && __ptr !== undefined) userListData.heldNick = __ptr; } /* r120 (ق١١-١٤-٢٧): طلب واحد — الحجز والتحرير واسم الحساب معًا (كان الحجز يسبق الحفظ: حفظ يفشل يترك حجزًا بلا اسم) */
     userListData.nickname = clean;
     try{ await mpData.users.merge(currentUser.uid, { nickname: clean }); }catch(e){ mpSwallow(e, 'nickname-user'); } /* r100-هـ */
     // تحديث النسخة المكررة من الاسم بكل مستندات مدن المستخدم (تُستخدَم لاستعلام Community Lists بدون قراءات إضافية)
@@ -598,15 +605,15 @@ async function syncCommunityProfile(){
 }
 
 async function shareCityListWithSomeone(){
-  mpTrack.hit('share_link');
   if (!myCityListData) return;
+  if ((myCityListData.sharedWith || []).length >= MP_SHARE_MAX){ showToast(mpShareFullMsg('list')); return; } /* r121 (ب-٥): قبل سؤال الاسم */
   const name = await openInputModal("Share with (username)", "Enter their exact username", "");
   if (name === null) return;
   const key = name.trim().toLowerCase();
   if (!key) return;
   try{
     const doc = await mpData.nicknames.get(key); // خ٥/م٢-ب: عبر النواة
-    if (!doc.exists){ showToast('No user found with that username'); return; }
+    if (!doc.exists || mpData.nicknames.isHeld(doc.data())){ showToast('No user found with that username'); return; } /* r121 (ب-٤) */
     const data = doc.data();
     const targetUid = data.uid;
     if (targetUid === currentUser.uid){ showToast("You can't share with yourself"); return; }
@@ -617,7 +624,7 @@ async function shareCityListWithSomeone(){
     myCityListData.sharedWithNames[targetUid] = data.nickname || name.trim();
     const __c = cityListCityId; /* r120 (ق١١-١٧-٠٣ · المراجعة المستقلة ١٧ — قيس): خطط اليوم تتبع مدينة القائمة التي حُفظت — «المدينة المفتوحة» قد تكون تبدّلت والحفظ ينتظر، فتبقى الخطة عامة أو مشارَكة تحت قائمة صارت خاصة */ const __d = myCityListData; const __r = await plSaveAsk(); ensureCommunityNick(); /* r120 (ق١١-١٧-٠٣ · أ-٧ — قيس): «Shared ✓» كانت تُقال والحفظ فشل — وبعد «Discard» تبقى المشاركة على الشاشة ويكتبها الحفظ التالي */
     if (__r === 'none'){ const __i = (__d.sharedWith || []).indexOf(targetUid); if (__i >= 0) __d.sharedWith.splice(__i, 1); if (__d.sharedWithNames) delete __d.sharedWithNames[targetUid]; showToast('Could not save'); return; } /* لم يبدأ الحفظ: المشاركة تخرج من الشاشة — لا تبقى عليها بلا حفظ */
-    if (__r === 'saved'){ try{ if (typeof dpSyncWithList === 'function') await dpSyncWithList(__c); }catch(e){ mpSwallow(e, 'dayplans-sync'); } /* r103: خطط اليوم تتبع القائمة — بعد كتابة ناجحة فقط */ showToast('Shared ✓'); } /* «Keep»: باقية «Unsaved» · «Discard»: أُعيد التحميل · الشاشة صارت مدينة أخرى: لا شيء */
+    if (__r === 'saved'){ try{ if (typeof dpSyncWithList === 'function') await dpSyncWithList(__c); }catch(e){ mpSwallow(e, 'dayplans-sync'); } /* r103: خطط اليوم تتبع القائمة — بعد كتابة ناجحة فقط */ mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */ showToast('Shared ✓'); } /* «Keep»: باقية «Unsaved» · «Discard»: أُعيد التحميل · الشاشة صارت مدينة أخرى: لا شيء */
   }catch(e){ mpSwallow(e, 'share-list'); mpErrToast('Could not verify username', e); } /* r100-هـ */
 }
 async function removeCityListShare(uid){
@@ -758,17 +765,19 @@ async function cmOpen(){ const bd = document.getElementById('dashBackdrop'); con
 /* ═══ r107-ب (ق١١-١٠-٠٢): Far pins — ما سبق حفظه بعيدًا عن مدينته بلا وسم Outside. الرمز القصير الذي فُكّ حول بلدة خطأ يحمل الأحرف الستة نفسها، فقراءته حول المدينة تعيده إلى مربعه الصحيح (عكس الخلل تمامًا) —
    يُعرض الموضع المقترح وبُعده، والنقل بيد المستخدم (واحدًا أو الكل) مع تراجع للجلسة؛ مكان بعيد حقًّا يُترك أو يوسم Outside / يُنقل إلى مدينته من بطاقته. ═══ */
 let cmFarUndo = null;
+/* r121 (ب-١٠ · ق١٢-٠١-٣٠ — قيس: خانتا التراجع كانتا تبقيان بعد تبدّل الحساب، وشريحة «Undo last confirm» تُعرض لمن دخل بعده): الخانة تحمل حساب صاحبها — لا تُعرض ولا تُنفَّذ لغيره، ولا لمدينة أخرى؛ وتُمسح عند الخروج (resetSessionState) */
+function mpUndoMine(u){ return !!(u && currentUser && u.uid === currentUser.uid && u.city === cityListCityId); }
 function cmFarPins(){ const A = cmCityOf(cityListCityId); if (!A || typeof A.lat !== 'number' || !myCityListData) return []; const rr = tkCityR(A); const cats = myCityListData.categories || {}; const out = [];
   Object.keys(cats).forEach(function(k){ ((cats[k] || {}).places || []).forEach(function(p){ if (!p || !(p.geo && typeof p.geo.lat === 'number') || String(p.town || '').trim()) return; const d = plKm(A, p.geo); if (d - rr <= TK_NEAR_KM) return; const code = tkPlusOf(p.geo); const fromCode = p.geo.source === 'user_paste' && p.geo.via === 'code'; /* المراجعة المستقلة: النقل لدبوس جاء من رمز وحده — دبوس من رابط أو من الخريطة أو من الاستيراد بعيدٌ حقًّا */ const alt = fromCode ? tkPlusRecover(code, A.lat, A.lng) : null; out.push({ p: p, k: k, key: plSugKey(p), km: Math.round(d), code: code, ref: p.geo.ref || '', alt: alt ? { lat: +alt.lat.toFixed(5), lng: +alt.lng.toFixed(5), km: Math.round(plKm(A, alt)) } : null }); }); });
   return out.sort(function(a, b){ return b.km - a.km; }); }
-function cmFarOpen(){ const A = cmCityOf(cityListCityId); const list = cmFarPins(); const bd = document.getElementById('dashBackdrop'); const body = document.getElementById('dashBody'); if (!A || !bd || !body) return; if (!list.length && !(cmFarUndo && cmFarUndo.city === cityListCityId)){ showToast('No far pins in ' + A.name); return; } /* أ-١٤ (قيس): Undo نقلٍ في مدينة يظهر فيها وحدها — كان يظهر في لوحة أي مدينة، وضغطه هناك يمحوه بلا رسالة */ bd.classList.add('show'); dashSet('📍 Far pins · ' + list.length, cmOpen); const nm = escapeHtml(A.name);
+function cmFarOpen(){ const A = cmCityOf(cityListCityId); const list = cmFarPins(); const bd = document.getElementById('dashBackdrop'); const body = document.getElementById('dashBody'); if (!A || !bd || !body) return; if (!list.length && !mpUndoMine(cmFarUndo)){ showToast('No far pins in ' + A.name); return; } /* أ-١٤ (قيس): Undo نقلٍ في مدينة يظهر فيها وحدها — كان يظهر في لوحة أي مدينة، وضغطه هناك يمحوه بلا رسالة */ bd.classList.add('show'); dashSet('📍 Far pins · ' + list.length, cmOpen); const nm = escapeHtml(A.name);
   body.innerHTML = '<div id="cmFarBody"><div style="font-size:13px; line-height:1.5;">These pins are far from <b>' + nm + '</b> and not marked “outside”. The usual cause: a short Plus code (PXCR+2C) was read around the wrong town — the same six characters repeat about every 100 km. For pins that came from a code, the line says where the same code lands near ' + nm + '. Check one or two in Google Maps, then move them.</div>'
-    + ((cmFarUndo && cmFarUndo.city === cityListCityId) ? '<div class="chiprow" style="margin:8px 0 2px; flex-wrap:wrap; overflow:visible;"><button type="button" class="chip on" onclick="cmFarUndoGo()">↶ Undo · ' + cmFarUndo.items.length + ' moved</button></div>' : '')
+    + (mpUndoMine(cmFarUndo) ? '<div class="chiprow" style="margin:8px 0 2px; flex-wrap:wrap; overflow:visible;"><button type="button" class="chip on" onclick="cmFarUndoGo()">↶ Undo · ' + cmFarUndo.items.length + ' moved</button></div>' : '')
     + '<div style="max-height:46vh; overflow:auto; margin:8px -4px 0; padding:0 4px;">' + list.map(function(x){ return '<div style="display:flex; gap:8px; align-items:center; background:var(--surf); border:1px solid var(--line); border-radius:10px; padding:7px 9px; margin:5px 0;"><span style="flex:1; min-width:0;"><button type="button" class="linklike" style="background:none; border:0; padding:0; font:inherit; font-weight:700; text-align:left; color:inherit;" dir="auto" onclick="plBoxCardOpen(\'' + attrStr(x.key) + '\', \'far\')">' + escapeHtml(x.p.name || 'Place') + '</button><br><span class="dim" style="font-size:11.5px;">' + x.km.toLocaleString() + ' km away · ' + (x.alt ? escapeHtml(x.code) + (x.ref ? ' read around ' + escapeHtml(x.ref) : '') + ' · near ' + nm + ' it lands ' + x.alt.km + ' km from the centre' : 'pinned from a link, the map or an import — not a code: open it to check') + '</span></span>' + (x.alt ? '<button type="button" class="chip" style="flex:none;" onclick="cmFarFix(\'' + attrStr(x.key) + '\')">Move</button>' : '') + '</div>'; }).join('') + '</div>'
     + (list.filter(function(x){ return x.alt; }).length > 1 ? '<button type="button" class="cta" style="display:block; width:100%; margin-top:10px;" onclick="cmFarFix(\'*\')">Move all ' + list.filter(function(x){ return x.alt; }).length + ' near ' + nm + '</button>' : '')
     + '<div class="dim" style="font-size:11.5px; line-height:1.45; margin-top:8px;">A place that really is that far: open it → Edit → switch on “Outside the city”, or “To another city…”. It then leaves this list.</div>'
     + '<button type="button" class="btn btn-ghost" style="margin-top:10px; padding:7px 14px; font-size:12px;" onclick="cmOpen()">Back</button></div>'; }
-async function cmFarFix(key){ if (!currentUser || !myCityListData) return false; const __c = cityListCityId; /* ق١١-١٧-٠٣: قبل أي انتظار */ if (currentUserSuspended){ showToast('Your account is suspended — you can’t save changes'); return false; } const A = cmCityOf(cityListCityId); const todo = cmFarPins().filter(function(x){ return x.alt && (key === '*' || x.key === key); }); if (!A || !todo.length) return false;
+async function cmFarFix(key){ if (!currentUser || !myCityListData) return false; const __c = cityListCityId; const __u = (currentUser || {}).uid || ''; /* r121 (ب-١٠): وحساب صاحبه — قبل أي انتظار */ /* ق١١-١٧-٠٣: قبل أي انتظار */ if (currentUserSuspended){ showToast('Your account is suspended — you can’t save changes'); return false; } const A = cmCityOf(cityListCityId); const todo = cmFarPins().filter(function(x){ return x.alt && (key === '*' || x.key === key); }); if (!A || !todo.length) return false;
   if (key === '*' && !(await mpConfirm(todo.length + ' pins move to the same Plus code read near ' + A.name + '. Places that really are far away would move too — use Move on single rows if unsure. Undo stays here until you leave.', { title: 'Move ' + todo.length + ' pins near ' + A.name + '?', ok: 'Move all' }))) return false;
   const items = todo.map(function(x){ return { key: x.key, geo: Object.assign({}, x.p.geo), openId: x.p.openId, area: x.p.area, areaBy: x.p.areaBy }; }); /* بالمفتاح لا بالكائن: القائمة قد تُعاد قراءتها بين النقل والتراجع */
   todo.forEach(function(x){ x.p.geo = { lat: x.alt.lat, lng: x.alt.lng, source: 'user_paste', via: 'code-near-city' }; delete x.p.openId; x.p.updatedAt = Date.now(); try{ delete plSuggestCache[x.key]; }catch(_){} });
@@ -776,8 +785,8 @@ async function cmFarFix(key){ if (!currentUser || !myCityListData) return false;
   const back = function(){ let n = 0; items.forEach(function(it){ const q = tkPlaceByKey(it.key); if (!q) return; n++; q.geo = it.geo; if (it.openId) q.openId = it.openId; if (it.area === undefined) delete q.area; else q.area = it.area; if (it.areaBy === undefined) delete q.areaBy; else q.areaBy = it.areaBy; q.updatedAt = Date.now(); }); return n; };
   const __r = await plSaveAsk(); /* r120 (ق١١-١٧-٠٢): الورقة أجابت ⇒ لا تراجع هنا ولا رسالة ثانية */ if (__r === 'away'){ if (typeof tkAwayClose === 'function') tkAwayClose(); return false; } if (__r === 'none'){ back(); showToast('Could not save — nothing moved'); return false; }
   if (__r !== 'saved'){ try{ renderPlacesMine(); }catch(_){} if (cmFarPins().length) cmFarOpen(); else closeModalById('dashBackdrop'); return __r === 'kept'; } /* «Keep»: باقٍ حيث نُقل «Unsaved» وحده — لا Undo لنقل لم يُحفظ · «Discard»: عاد حيث كان — واللوحة تُرسم مما على الشاشة في الحالين (المراجعة المستقلة ١٦ — قيس: كانت تبقى على ما قبل الورقة) */
-  cmFarUndo = { city: __c, items: items, back: back }; if (cityListCityId !== __c){ if (typeof tkAwayClose === 'function') tkAwayClose(); return true; } /* ق١١-١٧-٠٣ */ cmLog('FAR PINS · ' + cityListCityId + ' · ' + todo.length + ' moved to their code near ' + A.name); showToast(todo.length + (todo.length === 1 ? ' pin' : ' pins') + ' moved near ' + A.name + ' ✓'); try{ renderPlacesMine(); }catch(_){} cmFarOpen(); return true; }
-async function cmFarUndoGo(){ const u = cmFarUndo; if (!u || u.city !== cityListCityId) return false; /* أ-١٤: ليس لهذه المدينة — يبقى لمدينته */ const n = u.back(); cmFarUndo = null; if (!n){ showToast('Nothing to undo — those places are no longer in this list'); cmFarOpen(); return false; } try{ if (!(await saveMyCityList())) throw Object.assign(new Error('not saved'), { code: 'not-saved' }); }catch(e){ mpSwallow(e, 'far-undo'); showToast('Could not save'); return false; } cmLog('FAR PINS · ' + cityListCityId + ' · undo · ' + n); showToast(n + (n === 1 ? ' pin' : ' pins') + ' back where ' + (n === 1 ? 'it was' : 'they were') + ' ✓'); try{ renderPlacesMine(); }catch(_){} cmFarOpen(); return true; }
+  cmFarUndo = { uid: __u, city: __c, items: items, back: back }; if (cityListCityId !== __c){ if (typeof tkAwayClose === 'function') tkAwayClose(); return true; } /* ق١١-١٧-٠٣ */ cmLog('FAR PINS · ' + cityListCityId + ' · ' + todo.length + ' moved to their code near ' + A.name); showToast(todo.length + (todo.length === 1 ? ' pin' : ' pins') + ' moved near ' + A.name + ' ✓'); try{ renderPlacesMine(); }catch(_){} cmFarOpen(); return true; }
+async function cmFarUndoGo(){ const u = cmFarUndo; if (!mpUndoMine(u)) return false; /* أ-١٤: ليس لهذه المدينة — يبقى لمدينته */ const n = u.back(); cmFarUndo = null; if (!n){ showToast('Nothing to undo — those places are no longer in this list'); cmFarOpen(); return false; } try{ if (!(await saveMyCityList())) throw Object.assign(new Error('not saved'), { code: 'not-saved' }); }catch(e){ mpSwallow(e, 'far-undo'); showToast('Could not save'); return false; } cmLog('FAR PINS · ' + cityListCityId + ' · undo · ' + n); showToast(n + (n === 1 ? ' pin' : ' pins') + ' back where ' + (n === 1 ? 'it was' : 'they were') + ' ✓'); try{ renderPlacesMine(); }catch(_){} cmFarOpen(); return true; }
 /* r120 (ق١١-٢٥-٠٤ — ملاحظة المالك: مطعمان داخل متجر واحد برمز Plus واحد يبقيان «مكرَّرين» إلى الأبد): «ليست مكرَّرة» علامة تُحفظ على المكان نفسه — مفاتيح البقعة/الهوية التي أكّد صاحبه أنه فيها مكان مستقل. المعلَّم لا يُدمج ولا يُعدّ مكرَّرًا في بقعته؛ والمجموعة تظهر ما دام فيها مكانان فأكثر وأحدها غير معلَّم (مكان جديد يهبط بجوار معلَّمين يُعرض معهما) */
 function cmDupKey(g){ return g.by === 'id' ? 'id:' + g.key : g.key; }
 function cmDupSame(g, ii, gk, pk){ /* المراجعة ٣٩ (قيس): زرّ رُسم قبل أن تتغيّر المجموعات يحمل فهرسًا صار لغيرها — الزر يحمل مفتاح مجموعته ومكانه، وما لا يطابق لا يُنفَّذ. نداء بلا مفتاح (من الكود) يمضي بالفهرس */ if (!g) return false; if (gk !== undefined && cmDupKey(g) !== gk) return false; if (pk !== undefined && ii !== null && !(g.items[ii] && plSugKey(g.items[ii].p) === pk)) return false; return true; }
