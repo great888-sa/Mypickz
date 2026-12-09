@@ -1,3 +1,13 @@
+// firestore rules v3.20 (مرشّح ج — ٨ ديسمبر ٢٠٢٦ · مواصفة r122 وملحق «المشاهدون» v1.1 · ق١٢-٠١-٣٨ … ق١٢-٠١-٥٠) — تُنشر بعد كود r122
+//   (١) الحفظ والنسخ خرجا من التطبيق. بنيتهما في القواعد — سجل لكل حساب مربوط بعدّاده في الاتجاهين — تبقى حرفيًّا وتخدم «المشاهدون» (ق١٢-٠١-٤٧) بأسماء جديدة:
+//       copies ⇒ seen (سجل: {الحساب}__{القائمة|الرحلة|p_بصمة المكان}) · copyCount ⇒ seenCount (على القائمة والرحلة) · placeFavoriteCounts ⇒ placeSeenCounts (عدّاد المكان باسمه ورابطه ومدينته).
+//       كل حساب يُعدّ مرة: +١ فقط مع إنشاء سجله بالطلب نفسه، و−١ فقط مع حذفه (حذف الحساب). المجموعات القديمة copies و placeFavoriteCounts تعود إلى الرفض الافتراضي.
+//   (٢) جديد: سجل النوع place لا يُنشأ إلا بصيغة p_<بصمة> (مربوطًا بعدّاده) · placeSeenCounts يقرؤه الموقّعون (كان عدّاد «saved by» مقروءًا للجميع).
+//   (٣) placeViews (مرات المشاهدة الخام — ق١١-١٤-٠٧) تبقى كما هي: الرقمان يُعرضان معًا (ق١٢-٠١-٥٠)، والترتيب بعدد الحسابات وحده.
+//   (٤) حُذفت مفاتيح القياس: copy_from (stats_lists) · save (stats_places) · save · copy_list · copy_trip (stats_curators — المجموع ١٨) · list_copy · trip_copy · place_save (مستند الأحداث — المجموع ٢٩).
+//       مستند قديم يحمل أحدها تُرفض كل كتابة لاحقة عليه — المستندات القديمة تُحذف من اللوحة مع النشر (ق١٢-٠١-٤٢).
+//   (٥) placeMarkCounts: السرد لكل موقّع (كان لمالك التطبيق وحده) — عدّاد التفضيل بجوار «viewed by» في «Popular in <المدينة>».
+//   ملف التراجع: firestore_rules_v3-19.txt
 // firestore rules v3.19 (مسودة — ٢٧ نوفمبر ٢٠٢٦ · جدول التصميم v1.3 · ق١١-٢٧-١٦ · ق١١-٢٧-١٧ · ق١١-٢٧-٢١ · ق١١-٣٠-٠١ · ق١١-٣٠-٠٢ · ق١١-٣٠-٠٣ · ق١١-٣٠-٠٥ · ق١١-٣٠-٠٦ · بعد المراجعة المستقلة — لم تُنشر):
 //   (١) المستند اليومي للحساب stats_curators: أربعة عشر مفتاحًا جديدًا (المجموع ٢١) — نموّ التمييز والنسخ بالنوع · «فُتح من» بأبوابه الثلاثة · أماكن فُتحت · مصادر المتابعين الثلاثة · تمييز الأماكن · زوّار اليوم (ق١١-٣٠-٠٢) · زيارات اليوم (ق١١-٣٠-٠٥).
 //       الكتابة الواحدة — إنشاءً أو تحديثًا — تحمل ستة مفاتيح على الأكثر (كمستند الأحداث في تحديثه). عدّادات مفتوحة للموقّعين كما كانت السبعة.
@@ -310,7 +320,7 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['TypeError', 'ReferenceError', 'SyntaxError', 'NetworkError', 'UnhandledRejection', 'Other', 'total']) && request.resource.data.keys().size() >= 1;
     }
     function eventKeysOk() {
-      return request.resource.data.keys().hasOnly(['visit_source', 'signup_start', 'signup_done', 'place_open', 'bookmark_add', 'mylist_open', 'mylist_save', 'trip_open', 'trip_save', 'community_open', 'share_link', 'share_card', 'import_run', 'import_place', 'import_suggest_kept', 'import_suggest_changed', 'personal_open', 'personal_save', 'personal_place_open', 'reserved_2', 'reserved_3', 'pub_list_open', 'pub_trip_open', 'acct_open', 'curator_open', 'list_bm', 'trip_bm', 'place_bm', 'list_copy', 'trip_copy', 'place_save', 'follow_add']) // v3.19 (٥): + أحد عشر
+      return request.resource.data.keys().hasOnly(['visit_source', 'signup_start', 'signup_done', 'place_open', 'bookmark_add', 'mylist_open', 'mylist_save', 'trip_open', 'trip_save', 'community_open', 'share_link', 'share_card', 'import_run', 'import_place', 'import_suggest_kept', 'import_suggest_changed', 'personal_open', 'personal_save', 'personal_place_open', 'reserved_2', 'reserved_3', 'pub_list_open', 'pub_trip_open', 'acct_open', 'curator_open', 'list_bm', 'trip_bm', 'place_bm', 'follow_add']) // v3.19 (٥): + أحد عشر
         && request.resource.data.keys().size() >= 1;
     }
     function errorsCreateOk() {
@@ -356,7 +366,7 @@ service cloud.firestore {
         && bumpC('personal_place_open')
         && bumpC('reserved_2')
         && bumpC('reserved_3')
-        && bumpC('pub_list_open') && bumpC('pub_trip_open') && bumpC('acct_open') && bumpC('curator_open') && bumpC('list_bm') && bumpC('trip_bm') && bumpC('place_bm') && bumpC('list_copy') && bumpC('trip_copy') && bumpC('place_save') && bumpC('follow_add'); // v3.19 (٥)
+        && bumpC('pub_list_open') && bumpC('pub_trip_open') && bumpC('acct_open') && bumpC('curator_open') && bumpC('list_bm') && bumpC('trip_bm') && bumpC('place_bm') && bumpC('follow_add'); // v3.19 (٥)
     }
     function eventsUpdateOk() { let aff = request.resource.data.diff(resource.data).affectedKeys(); return eventKeysOk()
         && aff.size() >= 1 && aff.size() <= 6
@@ -381,7 +391,7 @@ service cloud.firestore {
         && bu(aff, 'personal_place_open')
         && bu(aff, 'reserved_2')
         && bu(aff, 'reserved_3')
-        && bu(aff, 'pub_list_open') && bu(aff, 'pub_trip_open') && bu(aff, 'acct_open') && bu(aff, 'curator_open') && bu(aff, 'list_bm') && bu(aff, 'trip_bm') && bu(aff, 'place_bm') && bu(aff, 'list_copy') && bu(aff, 'trip_copy') && bu(aff, 'place_save') && bu(aff, 'follow_add'); // v3.19 (٥)
+        && bu(aff, 'pub_list_open') && bu(aff, 'pub_trip_open') && bu(aff, 'acct_open') && bu(aff, 'curator_open') && bu(aff, 'list_bm') && bu(aff, 'trip_bm') && bu(aff, 'place_bm') && bu(aff, 'follow_add'); // v3.19 (٥)
     }
 
     function sourcesKeysOk() { return request.resource.data.keys().hasOnly(['src_app', 'src_ulist', 'src_trip', 'src_community', 'src_curator', 'ref_ig', 'ref_tt', 'ref_sc', 'ref_card', 'ref_qr', 'ref_link', 'ref_direct']) && request.resource.data.keys().size() >= 1; }
@@ -500,13 +510,13 @@ service cloud.firestore {
 
     // ===== إصلاح ثغرة ٣ (ب) =====
     // v3.8 (السطر ٦ — توثيقي): هذا العدّاد يقيس فعل «الحفظ» على المكان بالنموذج الجديد (كان التفضيل) — البنية والقيود كما هي، لا ترحيل
-    match /placeFavoriteCounts/{docId} {
-      allow read: if true;
-      // v3.16 (r117-أ · ق١١-١١-١٥ · «نعم» ق١١-١١-١٧): العدّاد مربوط بسجل صاحبه copies/{uid}__p_{docId} — النمط نفسه في عدّادات المفكرة والحفظ والمتابعة والنسخ (v3.10 ٩):
+    match /placeSeenCounts/{docId} {
+      allow read: if isSignedIn(); // v3.20 (٦): «viewed by» يُعرض للموقّعين كعدّاد التفضيل
+      // v3.16 (r117-أ · ق١١-١١-١٥ · «نعم» ق١١-١١-١٧): العدّاد مربوط بسجل صاحبه seen/{uid}__p_{docId} — النمط نفسه في عدّادات المفكرة والحفظ والمتابعة والنسخ (v3.10 ٩):
       //   +١ (إنشاءً أو تحديثًا) فقط حين يُنشأ السجل بالطلب نفسه (!exists && existsAfter) · −١ فقط حين يُحذف بالطلب نفسه (exists && !existsAfter).
       //   يغلق مع قاعدة copies (١-ب: السجل لا يُنشأ ولا يُحذف إلا مع حركة عدّاده): تضخيم العدّاد بلا حفظ · تكرار العدّ لحافظ واحد · تصفير عدّاد الغير.
-      function savedRec() {
-        return /databases/$(database)/documents/copies/$(request.auth.uid + '__p_' + docId);
+      function seenRec() {
+        return /databases/$(database)/documents/seen/$(request.auth.uid + '__p_' + docId);
       }
       // v3.4 (M-P4): الإنشاء بالحقول الثلاثة كاملة إلزامًا — لا بطاقات ناقصة (hasAll + hasOnly)
       // v3.15 (r116-أ · ق١١-١١-٠٧ · ق١١-١١-١٢): حقل اختياري واحد عند الإنشاء — city بنمط معرّف المعجم أو الجزيرة («الرائج في المدينة»).
@@ -521,7 +531,7 @@ service cloud.firestore {
         && request.resource.data.url is string && request.resource.data.url.size() <= 400
         && request.resource.data.url.matches('https?://.*')
         && request.resource.data.count == 1
-        && !exists(savedRec()) && existsAfter(savedRec());
+        && !exists(seenRec()) && existsAfter(seenRec());
       // v3.4 (M-P3): الاسم والرابط يتجمدان بعد الإنشاء — التحديث يمس حقل العدّاد حصرًا؛
       //   تصحيحهما لمالك التطبيق وحده (فرع isOwner). يغلق إعادة التسمية واختطاف الرابط.
       // v3.6 (١٢): النقص لا ينزل تحت الصفر
@@ -531,10 +541,10 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
           && ((!isSuspended()
                && request.resource.data.count == resource.data.count + 1
-               && !exists(savedRec()) && existsAfter(savedRec()))
+               && !exists(seenRec()) && existsAfter(seenRec()))
               || (request.resource.data.count == resource.data.count - 1
                   && request.resource.data.count >= 0
-                  && exists(savedRec()) && !existsAfter(savedRec()))));
+                  && exists(seenRec()) && !existsAfter(seenRec()))));
       allow delete: if isOwner();
     }
 
@@ -566,7 +576,7 @@ service cloud.firestore {
     match /placeMarkCounts/{docId} { // العدّاد: شخص واحد = مرة واحدة، وينقص عند الإلغاء
       function markRec() { return /databases/$(database)/documents/placeMarks/$(request.auth.uid + '__' + docId); }
       allow get: if isSignedIn(); // المميِّز يقرأ العدّاد على مسار الفشل ليكتب القيمة الصريحة (كما في «saved by»)
-      allow list: if isOwner(); // «الأكثر تمييزًا» للوحة مالك التطبيق وحدها
+      allow list: if isSignedIn(); // v3.20 (٣ · ق١٢-٠١-٤١): عدّاد التفضيل في المدينة للموقّعين — المستند يحمل الاسم والرابط والمدينة والعدد، لا مَن ميّز
       allow create: if isSignedIn() && !isSuspended()
         && docId.matches('[a-f0-9]{16}')
         && request.resource.data.keys().hasAll(['name','url','count'])
@@ -624,7 +634,7 @@ service cloud.firestore {
         && tripShownOk()
         && request.resource.data.get('favoriteCount', 0) == 0
         && request.resource.data.get('saveCount', 0) == 0
-        && request.resource.data.get('copyCount', 0) == 0 // M4.25 (٤)
+        && request.resource.data.get('seenCount', 0) == 0 // M4.25 (٤)
         && request.resource.data.get('viewCount', 0) == 0 // M4.26 (٣)
         && legSourcesOk() && noGoogleCoords(); // M4.25 (٢)(٣): plan/dayRoutes مقبولة لصاحبها بلا قيد إضافي
       // v3.7 (الفجوة ١٦) + v3.8: صاحب الرحلة لا يمس favoriteCount ولا saveCount
@@ -633,11 +643,11 @@ service cloud.firestore {
       allow update: if isOwner()
         || (isSignedIn() && !isSuspended() && resource.data.ownerId == request.auth.uid
             && request.resource.data.ownerId == resource.data.ownerId // v3.17 (١): المالك لا يُنقل
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['favoriteCount', 'saveCount', 'copyCount', 'viewCount'])
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['favoriteCount', 'saveCount', 'seenCount', 'viewCount'])
             && tripShownOk()
             && legSourcesOk() && noGoogleCoords()) // M4.25 (٢)(٣)(٤) · M4.26 (٣)
         || (isSignedIn() && !isSuspended() && (resource.data.public == true || request.auth.uid in resource.data.get('sharedWith', [])) && resource.data.ownerId != request.auth.uid && // M4.24.1 بند ١٨
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saveCount', 'copyCount', 'viewCount']) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saveCount', 'seenCount', 'viewCount']) &&
             (request.resource.data.get('viewCount', 0) == resource.data.get('viewCount', 0)
              || request.resource.data.get('viewCount', 0) == resource.data.get('viewCount', 0) + 1) && // M4.26 (٣)
             request.resource.data.get('saveCount', 0) >= 0 &&
@@ -646,14 +656,14 @@ service cloud.firestore {
               && !exists(/databases/$(database)/documents/tripSaves/$(request.auth.uid + '__' + tripId)) && existsAfter(/databases/$(database)/documents/tripSaves/$(request.auth.uid + '__' + tripId)))
              || (request.resource.data.get('saveCount', 0) == resource.data.get('saveCount', 0) - 1
               && exists(/databases/$(database)/documents/tripSaves/$(request.auth.uid + '__' + tripId)) && !existsAfter(/databases/$(database)/documents/tripSaves/$(request.auth.uid + '__' + tripId)))) && // v3.10: بالطلب نفسه
-            request.resource.data.get('copyCount', 0) >= 0 &&
-            (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0)
-             || (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) + 1
-                 && !exists(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId)) && existsAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId))
-                 && getAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId)).data.kind == 'trip') // v3.17 (١٥): سجل من نوع العدّاد — وإلا حرّكه سجل من نوع آخر في المسار نفسه
-             || (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) - 1
-                 && exists(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId)) && !existsAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId))
-                 && get(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId)).data.kind == 'trip'))) // M4.25 (٤) · M4.26 (١) لحظي · v3.10: بالطلب نفسه
+            request.resource.data.get('seenCount', 0) >= 0 &&
+            (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0)
+             || (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) + 1
+                 && !exists(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId)) && existsAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId))
+                 && getAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId)).data.kind == 'trip') // v3.17 (١٥): سجل من نوع العدّاد — وإلا حرّكه سجل من نوع آخر في المسار نفسه
+             || (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) - 1
+                 && exists(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId)) && !existsAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId))
+                 && get(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId)).data.kind == 'trip'))) // M4.25 (٤) · M4.26 (١) لحظي · v3.10: بالطلب نفسه
         || (isSignedIn() && resource.data.ownerId != request.auth.uid // v3.18 (٩): المشارَك يُخرج نفسه — لا يمسّ غير اسمه
             && request.auth.uid in resource.data.get('sharedWith', [])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sharedWith', 'sharedWithNames'])
@@ -661,20 +671,20 @@ service cloud.firestore {
             && request.resource.data.get('sharedWithNames', {}).diff(resource.data.get('sharedWithNames', {})).affectedKeys().hasOnly([request.auth.uid])
             && !(request.auth.uid in request.resource.data.get('sharedWithNames', {})))
         || (isSignedIn() && resource.data.ownerId != request.auth.uid // v3.18 (١)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saveCount', 'copyCount'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saveCount', 'seenCount'])
             && request.resource.data.get('saveCount', 0) >= 0
-            && request.resource.data.get('copyCount', 0) >= 0
+            && request.resource.data.get('seenCount', 0) >= 0
             && (request.resource.data.get('saveCount', 0) == resource.data.get('saveCount', 0) - 1
-                || request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) - 1) // v3.18 (١-ب)
+                || request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) - 1) // v3.18 (١-ب)
             && (request.resource.data.get('saveCount', 0) == resource.data.get('saveCount', 0)
                 || (request.resource.data.get('saveCount', 0) == resource.data.get('saveCount', 0) - 1
                     && exists(/databases/$(database)/documents/tripSaves/$(request.auth.uid + '__' + tripId))
                     && !existsAfter(/databases/$(database)/documents/tripSaves/$(request.auth.uid + '__' + tripId))))
-            && (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0)
-                || (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) - 1
-                    && exists(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId))
-                    && !existsAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId))
-                    && get(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + tripId)).data.kind == 'trip')));
+            && (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0)
+                || (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) - 1
+                    && exists(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId))
+                    && !existsAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId))
+                    && get(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + tripId)).data.kind == 'trip')));
       // ⚠️ delete بلا !isSuspended() عمدًا — حق حذف البيانات لا يسقط بالإيقاف (قرار المالك ١٦ أغسطس).
       allow delete: if isOwner()
         || (isSignedIn() && resource.data.ownerId == request.auth.uid);
@@ -716,7 +726,7 @@ service cloud.firestore {
         && request.resource.data.get('favoriteCount', 0) == 0
         && request.resource.data.get('bookmarkCount', 0) == 0
         && request.resource.data.get('viewCount', 0) == 0
-        && request.resource.data.get('copyCount', 0) == 0 // M4.25 (٤)
+        && request.resource.data.get('seenCount', 0) == 0 // M4.25 (٤)
         && hasTopOk(request.auth.uid) && geoSourcesOk() && noGoogleCoords() && flagsUsedOk() && catsVOk() && indexOk(); // M4.25 (١)(٢)(٣) · M4.26 (أ)
       // v3.7 (الفجوة ١٦) + v3.8: التعديل الذاتي لا يمس favoriteCount ولا bookmarkCount ولا viewCount (الحفظ يرسلها غير متغيّرة — لا تُحتسب متأثرة)
       // v3.8 (السطر ٥): فرع ±١ على favoriteCount من الآخرين سُحب — مجمَّد
@@ -725,19 +735,19 @@ service cloud.firestore {
       allow update: if privateKeysOkOnUpdate() && indexOk() && (isOwner()
         || (isSignedIn() && !isSuspended() && resource.data.ownerId == request.auth.uid
             && request.resource.data.ownerId == resource.data.ownerId // v3.17 (١): المالك لا يُنقل
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['favoriteCount', 'bookmarkCount', 'viewCount', 'copyCount'])
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['favoriteCount', 'bookmarkCount', 'viewCount', 'seenCount'])
             && shownFieldsOk()
             && hasTopOk(request.auth.uid) && geoSourcesOk() && noGoogleCoords() && flagsUsedOk() && catsVOk()) // M4.25 (١)(٢)(٣)(٤)
         || (isSignedIn() && !isSuspended() && (resource.data.public == true || request.auth.uid in resource.data.get('sharedWith', [])) && resource.data.ownerId != request.auth.uid && // M4.24.1 بند ١٨
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookmarkCount', 'viewCount', 'copyCount']) &&
-            request.resource.data.get('copyCount', 0) >= 0 &&
-            (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0)
-             || (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) + 1
-                 && !exists(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId)) && existsAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId))
-                 && getAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId)).data.kind == 'list') // v3.17 (١٥): سجل من نوع العدّاد — وإلا حرّكه سجل من نوع آخر في المسار نفسه
-             || (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) - 1
-                 && exists(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId)) && !existsAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId))
-                 && get(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId)).data.kind == 'list')) && // M4.25 (٤) · M4.26 (١) لحظي · v3.10: السجل يُنشأ/يُحذف بالطلب نفسه (لا تضخيم ولا تصفير)
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookmarkCount', 'viewCount', 'seenCount']) &&
+            request.resource.data.get('seenCount', 0) >= 0 &&
+            (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0)
+             || (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) + 1
+                 && !exists(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId)) && existsAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId))
+                 && getAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId)).data.kind == 'list') // v3.17 (١٥): سجل من نوع العدّاد — وإلا حرّكه سجل من نوع آخر في المسار نفسه
+             || (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) - 1
+                 && exists(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId)) && !existsAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId))
+                 && get(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId)).data.kind == 'list')) && // M4.25 (٤) · M4.26 (١) لحظي · v3.10: السجل يُنشأ/يُحذف بالطلب نفسه (لا تضخيم ولا تصفير)
             (request.resource.data.get('viewCount', 0) == resource.data.get('viewCount', 0)
              || request.resource.data.get('viewCount', 0) == resource.data.get('viewCount', 0) + 1) &&
             request.resource.data.get('bookmarkCount', 0) >= 0 &&
@@ -753,20 +763,20 @@ service cloud.firestore {
             && request.resource.data.get('sharedWithNames', {}).diff(resource.data.get('sharedWithNames', {})).affectedKeys().hasOnly([request.auth.uid])
             && !(request.auth.uid in request.resource.data.get('sharedWithNames', {})))
         || (isSignedIn() && resource.data.ownerId != request.auth.uid // v3.18 (١): حق الانسحاب — سحب سجلي يُنقص عدّاده واحدًا ولو لم تعد القائمة عامة ولا مشارَكة معي، ولو كنتُ موقوفًا
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookmarkCount', 'copyCount'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookmarkCount', 'seenCount'])
             && request.resource.data.get('bookmarkCount', 0) >= 0
-            && request.resource.data.get('copyCount', 0) >= 0
+            && request.resource.data.get('seenCount', 0) >= 0
             && (request.resource.data.get('bookmarkCount', 0) == resource.data.get('bookmarkCount', 0) - 1
-                || request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) - 1) // v3.18 (١-ب): الفرع للسحب وحده — كتابة لا تُنقص شيئًا لا تمرّ به
+                || request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) - 1) // v3.18 (١-ب): الفرع للسحب وحده — كتابة لا تُنقص شيئًا لا تمرّ به
             && (request.resource.data.get('bookmarkCount', 0) == resource.data.get('bookmarkCount', 0)
                 || (request.resource.data.get('bookmarkCount', 0) == resource.data.get('bookmarkCount', 0) - 1
                     && exists(/databases/$(database)/documents/listBookmarks/$(request.auth.uid + '__' + docId))
                     && !existsAfter(/databases/$(database)/documents/listBookmarks/$(request.auth.uid + '__' + docId))))
-            && (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0)
-                || (request.resource.data.get('copyCount', 0) == resource.data.get('copyCount', 0) - 1
-                    && exists(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId))
-                    && !existsAfter(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId))
-                    && get(/databases/$(database)/documents/copies/$(request.auth.uid + '__' + docId)).data.kind == 'list'))));
+            && (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0)
+                || (request.resource.data.get('seenCount', 0) == resource.data.get('seenCount', 0) - 1
+                    && exists(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId))
+                    && !existsAfter(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId))
+                    && get(/databases/$(database)/documents/seen/$(request.auth.uid + '__' + docId)).data.kind == 'list'))));
       // ⚠️ delete بلا !isSuspended() عمدًا — نفس مبرر trips أعلاه
       allow delete: if isOwner()
         || (isSignedIn() && resource.data.ownerId == request.auth.uid);
@@ -900,30 +910,30 @@ service cloud.firestore {
     }
 
     // M4.25 (٤): سجل النسخ بإسناد — copies/{uid}__{docKey} · ينشئه صاحبه فقط · لا تعديل ولا حذف (النسخة قد تبقى عنده) · القراءة لصاحبه والمالك
-    match /copies/{docId} {
+    match /seen/{docId} {
       // v3.16 (١-ب · r117-أ · المراجعة المستقلة): سجل حفظ المكان (docKey = p_<معرّف العدّاد>) مربوط بعدّاده في الاتجاهين —
       //   يُنشأ فقط مع +١ على عدّاده بالطلب نفسه (أو إنشائه بواحد) · ويُحذف فقط مع −١ بالطلب نفسه، أو حين لا عدّاد يُنقص (غائب أو عند الصفر).
       //   بربط العدّاد وحده كان يكفي طلبان: سجل يُنشأ وحده ثم يُحذف مع −١ (تصفير عدّاد الغير) · أو يُحذف وحده بعد +١ ثم يُعاد (تضخيم).
-      function isSaveRec() { return docId.split('__')[1].matches('p_[a-f0-9]{16}'); }
-      function saveCounter() { return /databases/$(database)/documents/placeFavoriteCounts/$(docId.split('__p_')[1]); }
-      function saveCounted() {
-        return existsAfter(saveCounter())
-          && ((!exists(saveCounter()) && getAfter(saveCounter()).data.count == 1)
-              || (exists(saveCounter()) && getAfter(saveCounter()).data.count == get(saveCounter()).data.count + 1));
+      function isPlaceRec() { return docId.split('__')[1].matches('p_[a-f0-9]{16}'); }
+      function placeCounter() { return /databases/$(database)/documents/placeSeenCounts/$(docId.split('__p_')[1]); }
+      function placeCounted() {
+        return existsAfter(placeCounter())
+          && ((!exists(placeCounter()) && getAfter(placeCounter()).data.count == 1)
+              || (exists(placeCounter()) && getAfter(placeCounter()).data.count == get(placeCounter()).data.count + 1));
       }
-      function saveReleased() {
-        return !exists(saveCounter())
-          || get(saveCounter()).data.count <= 0
-          || (existsAfter(saveCounter()) && getAfter(saveCounter()).data.count == get(saveCounter()).data.count - 1);
+      function placeReleased() {
+        return !exists(placeCounter())
+          || get(placeCounter()).data.count <= 0
+          || (existsAfter(placeCounter()) && getAfter(placeCounter()).data.count == get(placeCounter()).data.count - 1);
       }
-      // v3.17 (١١): سجل نسخ القائمة والرحلة مربوط بعدّاد copyCount على مصدره في الاتجاهين (النمط نفسه) — سجل نسخ المكان المفرد (place بغير بصمة) إسناد بلا عدّاد فيبقى حرًّا
-      function copyList() { return /databases/$(database)/documents/userCityLists/$(docId.split('__')[1]); }
-      function copyTrip() { return /databases/$(database)/documents/trips/$(docId.split('__')[1]); }
-      function cntUp(p) { return getAfter(p).data.get('copyCount', 0) == get(p).data.get('copyCount', 0) + 1; }
+      // v3.17 (١١): سجل نسخ القائمة والرحلة مربوط بعدّاد seenCount على مصدره في الاتجاهين (النمط نفسه) — سجل نسخ المكان المفرد (place بغير بصمة) إسناد بلا عدّاد فيبقى حرًّا
+      function seenList() { return /databases/$(database)/documents/userCityLists/$(docId.split('__')[1]); }
+      function seenTrip() { return /databases/$(database)/documents/trips/$(docId.split('__')[1]); }
+      function cntUp(p) { return getAfter(p).data.get('seenCount', 0) == get(p).data.get('seenCount', 0) + 1; }
       function cntFree(p) { // v3.18 (١)
         return !exists(p)
-          || get(p).data.get('copyCount', 0) <= 0
-          || (existsAfter(p) && getAfter(p).data.get('copyCount', 0) == get(p).data.get('copyCount', 0) - 1);
+          || get(p).data.get('seenCount', 0) <= 0
+          || (existsAfter(p) && getAfter(p).data.get('seenCount', 0) == get(p).data.get('seenCount', 0) - 1);
       }
       // v3.16 (١-ج): القراءة لصاحب الحقل uid أيضًا — الاستعلام where('uid','==',uid) (حذف الحساب) يُثبت هذا الشرط؛ شرط المعرّف وحده لا يُثبته استعلام
       allow read: if isOwner() || (isSignedIn() && ((resource != null && resource.data.uid == request.auth.uid) || docId.split('__')[0] == request.auth.uid));
@@ -934,15 +944,16 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.kind in ['trip', 'list', 'place']
         && request.resource.data.docKey is string && request.resource.data.docKey == docId.split('__')[1]
-        && (!isSaveRec() || saveCounted())
+        && (!isPlaceRec() || placeCounted())
+        && (request.resource.data.kind != 'place' || isPlaceRec()) // v3.20 (٦): مشاهدة المكان تُعدّ دائمًا — لا سجل «place» بلا عدّاده
         && (!('at' in request.resource.data) || request.resource.data.at is timestamp || request.resource.data.at is number) // v3.17 (١٠)
-        && (request.resource.data.kind != 'list' || cntUp(copyList())) // v3.17 (١١)
-        && (request.resource.data.kind != 'trip' || cntUp(copyTrip()));
+        && (request.resource.data.kind != 'list' || cntUp(seenList())) // v3.17 (١١)
+        && (request.resource.data.kind != 'trip' || cntUp(seenTrip()));
       allow update: if false;
       allow delete: if isOwner() || (isSignedIn() && docId.split('__')[0] == request.auth.uid
-        && (!isSaveRec() || saveReleased())
-        && (resource == null || resource.data.get('kind', '') != 'list' || cntFree(copyList())) // v3.17 (١١) · (١٥): سجل غير موجود يُحذف بلا شرط كما كان
-        && (resource == null || resource.data.get('kind', '') != 'trip' || cntFree(copyTrip()))); // M4.26 (١)(٢): لصاحبه — العدّاد اللحظي وحذف الحساب
+        && (!isPlaceRec() || placeReleased())
+        && (resource == null || resource.data.get('kind', '') != 'list' || cntFree(seenList())) // v3.17 (١١) · (١٥): سجل غير موجود يُحذف بلا شرط كما كان
+        && (resource == null || resource.data.get('kind', '') != 'trip' || cntFree(seenTrip()))); // M4.26 (١)(٢): لصاحبه — العدّاد اللحظي وحذف الحساب
     }
 
     // M4.25 (٦): رأي المنتقي بالمدينة — curatorCityNotes/{uid}__{cityId}
@@ -1158,9 +1169,9 @@ service cloud.firestore {
 
     // ===== v3.3 (أ) عدّادات الكيانات — stats_lists =====
     match /stats_lists/{docId} {
-      function keysOk() { return request.resource.data.keys().hasOnly(['open_app', 'open_community', 'open_curator', 'copy_from', 'place_open_w']) && request.resource.data.keys().size() >= 1; }
-      function createOk() { return keysOk() && bumpC('open_app') && bumpC('open_community') && bumpC('open_curator') && bumpC('copy_from') && bumpC('place_open_w'); }
-      function updateOk() { return keysOk() && request.resource.data.diff(resource.data).affectedKeys().size() >= 1 && bumpU('open_app') && bumpU('open_community') && bumpU('open_curator') && bumpU('copy_from') && bumpU('place_open_w'); } // M4.25 (٩) §١٧-ج · v3.19 (١٠)
+      function keysOk() { return request.resource.data.keys().hasOnly(['open_app', 'open_community', 'open_curator', 'place_open_w']) && request.resource.data.keys().size() >= 1; }
+      function createOk() { return keysOk() && bumpC('open_app') && bumpC('open_community') && bumpC('open_curator') && bumpC('place_open_w'); }
+      function updateOk() { return keysOk() && request.resource.data.diff(resource.data).affectedKeys().size() >= 1 && bumpU('open_app') && bumpU('open_community') && bumpU('open_curator') && bumpU('place_open_w'); } // M4.25 (٩) §١٧-ج · v3.19 (١٠)
       allow read: if isOwner() || (isSignedIn() && exists(/databases/$(database)/documents/userCityLists/$(docId.split('__')[0])) && get(/databases/$(database)/documents/userCityLists/$(docId.split('__')[0])).data.ownerId == request.auth.uid);
       function listStatId() { return (docId.matches('[A-Za-z0-9_-]{1,60}(__[0-9]{4}-[0-9]{2}-[0-9]{2})?') && entId(docId)) || (docId.matches('[A-Za-z0-9_-]{1,60}__w_[0-9]{4}-[0-9]{2}-[0-9]{2}') && docId.split('__').size() == 2 && weekNear(docId.split('__')[1].split('_')[1])); } // v3.19 (١٠) (ق١٢-٠١-٠٩): تراكمي أو يومي كما كان — أو أسبوعي «القائمة__w_تاريخ الأحد» ضمن نافذة الأسبوع
       allow create: if isSignedIn() && listStatId() && listOpenToMe(docId.split('__')[0]) && createOk(); // v3.18 (٢) · v3.19 (١٠)
@@ -1179,9 +1190,9 @@ service cloud.firestore {
     }
     // ===== v3.3 (أ) عدّادات الكيانات — stats_places =====
     match /stats_places/{docId} {
-      function keysOk() { return request.resource.data.keys().hasOnly(['open_total', 'trip_add', 'save', 'bm']) && request.resource.data.keys().size() >= 1; }
-      function createOk() { return keysOk() && bumpC('open_total') && bumpC('trip_add') && bumpC('save') && bumpC('bm'); } // v3.19 (٣)
-      function updateOk() { return keysOk() && request.resource.data.diff(resource.data).affectedKeys().size() >= 1 && bumpU('open_total') && bumpU('trip_add') && bumpU('save') && bumpU('bm'); } // v3.19 (٣) // M4.25 (٩) §١٧-ج
+      function keysOk() { return request.resource.data.keys().hasOnly(['open_total', 'trip_add', 'bm']) && request.resource.data.keys().size() >= 1; }
+      function createOk() { return keysOk() && bumpC('open_total') && bumpC('trip_add') && bumpC('bm'); } // v3.19 (٣)
+      function updateOk() { return keysOk() && request.resource.data.diff(resource.data).affectedKeys().size() >= 1 && bumpU('open_total') && bumpU('trip_add') && bumpU('bm'); } // v3.19 (٣) // M4.25 (٩) §١٧-ج
       allow read: if isOwner() || (isSignedIn() && !docId.matches('owner_.*') && exists(/databases/$(database)/documents/userCityLists/$(docId.split('__')[0])) && get(/databases/$(database)/documents/userCityLists/$(docId.split('__')[0])).data.ownerId == request.auth.uid);
       function userPlaceOk() { // v3.13: أماكن المستخدمين فقط (أماكن الدليل owner_… أُلغيت — الدليل مهاجَر إلى قوائم المالك)
         return docId.split('__').size() == 2 && docId.matches('[A-Za-z0-9_-]{1,60}__[a-f0-9]{16}') // v3.17 (٥)
@@ -1204,14 +1215,14 @@ service cloud.firestore {
     }
 
     match /stats_curators/{docId} {
-      function keysOk() { return request.resource.data.keys().hasOnly(['page_view', 'follow', 'contact_click', 'ref_social', 'ref_card', 'export', 'save', 'bm_list', 'bm_trip', 'copy_list', 'copy_trip', 'from_community', 'from_link', 'from_curator', 'place_open', 'fol_community', 'fol_link', 'fol_curator', 'place_bm', 'visitor_day', 'visit_day']) && request.resource.data.keys().size() >= 1; } // v3.14: + save (ب-٢) · v3.19 (١): + أربعة عشر
+      function keysOk() { return request.resource.data.keys().hasOnly(['page_view', 'follow', 'contact_click', 'ref_social', 'ref_card', 'export', 'bm_list', 'bm_trip', 'from_community', 'from_link', 'from_curator', 'place_open', 'fol_community', 'fol_link', 'fol_curator', 'place_bm', 'visitor_day', 'visit_day']) && request.resource.data.keys().size() >= 1; } // v3.14: + save (ب-٢) · v3.19 (١): + أربعة عشر
       function createOk() { return keysOk() && request.resource.data.keys().size() <= 6 // v3.19 (١): ستة مفاتيح على الأكثر في الإنشاء أيضًا — التطبيق لا يرسل أكثر (المراجعة المستقلة ٢: سقف التعبيرات)
-        && bumpC('page_view') && bumpC('follow') && bumpC('contact_click') && bumpC('ref_social') && bumpC('ref_card') && bumpC('export') && bumpC('save') && bumpC('bm_list') && bumpC('bm_trip') && bumpC('copy_list') && bumpC('copy_trip') && bumpC('from_community') && bumpC('from_link') && bumpC('from_curator') && bumpC('place_open') && bumpC('fol_community') && bumpC('fol_link') && bumpC('fol_curator') && bumpC('place_bm') && bumpC('visitor_day') && bumpC('visit_day'); }
+        && bumpC('page_view') && bumpC('follow') && bumpC('contact_click') && bumpC('ref_social') && bumpC('ref_card') && bumpC('export') && bumpC('bm_list') && bumpC('bm_trip') && bumpC('from_community') && bumpC('from_link') && bumpC('from_curator') && bumpC('place_open') && bumpC('fol_community') && bumpC('fol_link') && bumpC('fol_curator') && bumpC('place_bm') && bumpC('visitor_day') && bumpC('visit_day'); }
       function updateOk() { let aff = request.resource.data.diff(resource.data).affectedKeys(); return keysOk() && aff.size() >= 1 && aff.size() <= 6 // v3.19 (١): ستة مفاتيح على الأكثر في الكتابة — نمط مستند الأحداث (v3.13)
-        && bu(aff, 'page_view') && bu(aff, 'follow') && bu(aff, 'contact_click') && bu(aff, 'ref_social') && bu(aff, 'ref_card') && bu(aff, 'export') && bu(aff, 'save') && bu(aff, 'bm_list') && bu(aff, 'bm_trip') && bu(aff, 'copy_list') && bu(aff, 'copy_trip') && bu(aff, 'from_community') && bu(aff, 'from_link') && bu(aff, 'from_curator') && bu(aff, 'place_open') && bu(aff, 'fol_community') && bu(aff, 'fol_link') && bu(aff, 'fol_curator') && bu(aff, 'place_bm') && bu(aff, 'visitor_day') && bu(aff, 'visit_day'); }
+        && bu(aff, 'page_view') && bu(aff, 'follow') && bu(aff, 'contact_click') && bu(aff, 'ref_social') && bu(aff, 'ref_card') && bu(aff, 'export') && bu(aff, 'bm_list') && bu(aff, 'bm_trip') && bu(aff, 'from_community') && bu(aff, 'from_link') && bu(aff, 'from_curator') && bu(aff, 'place_open') && bu(aff, 'fol_community') && bu(aff, 'fol_link') && bu(aff, 'fol_curator') && bu(aff, 'place_bm') && bu(aff, 'visitor_day') && bu(aff, 'visit_day'); }
       allow read: if isOwner() || (isSignedIn() && docId.split('__')[0] == request.auth.uid);
-      allow create: if isSignedIn() && docId.matches('[A-Za-z0-9]{20,40}(__[0-9]{4}-[0-9]{2}-[0-9]{2})?') && entId(docId) && exists(/databases/$(database)/documents/communityProfiles/$(docId.split('__')[0])) && createOk(); // v3.18 (٢)
-      allow update: if isSignedIn() && docId.matches('[A-Za-z0-9]{20,40}(__[0-9]{4}-[0-9]{2}-[0-9]{2})?') && entId(docId) && exists(/databases/$(database)/documents/communityProfiles/$(docId.split('__')[0])) && updateOk(); // v3.18 (٢)
+      allow create: if isSignedIn() && docId.matches('[A-Za-z0-9]{20,40}(__[0-9]{4}-[0-9]{2}-[0-9]{2})?') && entId(docId) && (exists(/databases/$(database)/documents/communityProfiles/$(docId.split('__')[0])) || exists(/databases/$(database)/documents/users/$(docId.split('__')[0]))) && createOk(); // v3.18 (٢) · v3.20 (٧ · ق١٢-٠١-٦٩ · ٧٢): لأي حساب قائم — بملف عام أو بلا
+      allow update: if isSignedIn() && docId.matches('[A-Za-z0-9]{20,40}(__[0-9]{4}-[0-9]{2}-[0-9]{2})?') && entId(docId) && (exists(/databases/$(database)/documents/communityProfiles/$(docId.split('__')[0])) || exists(/databases/$(database)/documents/users/$(docId.split('__')[0]))) && updateOk(); // v3.18 (٢) · v3.20 (٧)
       allow delete: if isOwner();
     }
     // ===== v3.3 (أ) عدّادات الكيانات — stats_cards =====
