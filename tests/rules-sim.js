@@ -1,4 +1,6 @@
 // MyPickz — tests/rules-sim.js
+// v3.20 (٨ ديسمبر ٢٠٢٦ — r122 · ق١٢-٠١-٥٢): الحفظ والنسخ خرجا وبنيتهما تخدم «المشاهدون» بأسماء جديدة (copies⇒seen · copyCount⇒seenCount · placeFavoriteCounts⇒placeSeenCounts) — حالات الربط كما هي بالأسماء الجديدة،
+//   وتغيّر حكم: مفاتيح القياس الثمانية المحذوفة (تُرفض) · قراءة placeSeenCounts (للموقّعين) · سجل النوع place بلا صيغة p_ (يُرفض) · سرد placeMarkCounts (للموقّعين). كُتبت بلا محرّك؛ أول تشغيل لها في فحص GitHub.
 // v3.19 (٣٠ نوفمبر ٢٠٢٦ — ق١١-٢٧-٢١ · ق١١-٣٠-٠١ … ق١١-٣٠-٠٦): + القسم ٣٤ (حالات النصوص الثمانية) — كُتبت بلا محرّك؛ أول تشغيل لها في فحص GitHub.
 // يختبر firestore.rules على محرك Firebase الرسمي (المحاكي) — لا تفسير خاص لدلالات القواعد.
 // v3.16 (١١ نوفمبر ٢٠٢٦ — r117): + القسم ٢٩ (٢٤ حالة — ٩ للربط و١٥ للاتجاه الثاني ومعرّف العدّاد واسمه ورابطه) وقياسات INFO لا تدخل الحصيلة: placeFavoriteCounts مربوط بسجل صاحبه copies/<uid>__p_<docId> (+١ بإنشائه بالطلب نفسه · −١ بحذفه) — حالات العدّاد الأقدم (٦ · ١٧ · ١٩ · ٢٨) صارت بالدفعة نفسها؛
@@ -115,8 +117,8 @@ const no = (label, f) => expect(false, label, f);
     await db.doc(`users/${S}`).set({ email: 's@x', nickname: 's' });
     await db.doc('analytics/visits').set({ count: 10 });
     await db.doc('stats/users').set({ count: 4 });
-    await db.doc('placeFavoriteCounts/' + pf('p1')).set({ name: 'Holybelly', url: 'https://maps.app.goo.gl/x', count: 2 });
-    await db.doc(`copies/${S}__p_${pf('p1')}`).set({ uid: S, kind: 'place', docKey: 'p_' + pf('p1') }); /* v3.16: سجل الموقوف القائم — به يسحب حفظه (−١) */
+    await db.doc('placeSeenCounts/' + pf('p1')).set({ name: 'Holybelly', url: 'https://maps.app.goo.gl/x', count: 2 });
+    await db.doc(`seen/${S}__p_${pf('p1')}`).set({ uid: S, kind: 'place', docKey: 'p_' + pf('p1') }); /* v3.16: سجل الموقوف القائم — به يسحب حفظه (−١) */
     await db.doc(`dailyStats/${TODAY}`).set({ newSignupsToday: 2, activeToday: 5 });
   });
 
@@ -281,7 +283,8 @@ const no = (label, f) => expect(false, label, f);
   await no('stats_lists create unknown list', () => a.doc('stats_lists/zzz').set({ open_app: 1 }));
   await ok('stats_lists create daily doc', () => a.doc('stats_lists/cA__2026-08-19').set({ open_community: 1, open_app: 1 }));
   await no('stats_lists create unknown key', () => a.doc('stats_lists/cBpub').set({ hack: 1 }));
-  await ok('stats_lists update +1', () => a.doc('stats_lists/cA').update({ open_app: 2, copy_from: 1 }));
+  await ok('stats_lists update +1', () => a.doc('stats_lists/cA').update({ open_app: 2 }));
+  await no('v3.20 (4) stats_lists copy_from deny (the key left with Save)', () => a.doc('stats_lists/cA').update({ copy_from: 1 }));
   await no('stats_lists update +51', () => a.doc('stats_lists/cA').update({ open_app: 53 }));
   await no('stats_lists update decrease', () => a.doc('stats_lists/cA').update({ open_app: 1 }));
   await ok('stats_lists read by list owner (A)', () => a.doc('stats_lists/cA').get());
@@ -332,6 +335,15 @@ const no = (label, f) => expect(false, label, f);
   await ok('stats_curators read by curator', () => cur.doc('stats_curators/' + CUR).get());
   await no('stats_curators read by other user', () => a.doc('stats_curators/' + CUR).get());
   await ok('stats_curators read app owner', () => owner.doc('stats_curators/' + CUR).get());
+  // v3.20 (٧ · ق١٢-٠١-٦٩ · ٧٢): عدّاد المنتقي لحساب قائم بلا ملف عام — exists(communityProfiles) || exists(users). معرّف بلا ملف ولا حساب يبقى مرفوضًا.
+  { const NOPROF = 'noprofileaccount0000000001', NOBODY = 'nobodynoaccount00000000001';
+    await seedDoc('users/' + NOPROF, { nickname: 'np' });
+    await ok('v3.20 (7) stats_curators create for an account with NO public profile (its users doc exists) allow', () => a.doc('stats_curators/' + NOPROF + '__2026-08-19').set({ place_open: 1 }));
+    await ok('v3.20 (7) stats_curators update for that account by another visitor allow', () => b.doc('stats_curators/' + NOPROF + '__2026-08-19').update({ place_open: 2 }));
+    await no('v3.20 (7) stats_curators create for an id with no profile and no account deny', () => a.doc('stats_curators/' + NOBODY + '__2026-08-19').set({ place_open: 1 }));
+    await seedDoc('stats_curators/' + NOBODY + '__2026-08-19', { place_open: 1 });
+    await no('v3.20 (7) stats_curators update for an id with no profile and no account deny', () => a.doc('stats_curators/' + NOBODY + '__2026-08-19').update({ place_open: 2 }));
+    await ok('v3.20 (7) control: an account with a public profile is still counted', () => a.doc('stats_curators/' + CUR + '__2026-08-20').set({ place_open: 1 })); }
   await ok('stats_cards create guest (uid__cardId)', () => guest.doc('stats_cards/' + CUR + '__card_0001').set({ view_social: 1, view_total: 1 }));
   await no('stats_cards create bad id', () => guest.doc('stats_cards/card1').set({ view_total: 1 }));
   await ok('stats_cards update +1', () => guest.doc('stats_cards/' + CUR + '__card_0001').update({ view_total: 2, view_social: 2 })); // M4.25: مفاتيح §١٧-ج
@@ -348,13 +360,14 @@ const no = (label, f) => expect(false, label, f);
   await no('stats delete user', () => a.doc('stats/users').delete());
   await ok('stats delete owner', () => owner.doc('stats/new').delete());
 
-  // ================= ٦) placeFavoriteCounts (v3.8: عدّاد حفظ المكان — البنية كما هي) =================
+  // ================= ٦) placeSeenCounts (v3.8: عدّاد حفظ المكان — البنية كما هي) =================
   const pfc = { name: 'X', url: 'https://maps.app.goo.gl/y', count: 1 };
   /* v3.16 (r117-أ): الزيادة والنقص بدفعة واحدة مع سجل صاحبها copies/<uid>__p_<docId> */
-  const pfcUp = (ctx, uid, name, data, create) => { const id = pf(name); const btch = ctx.batch(); btch.set(ctx.doc(`copies/${uid}__p_${id}`), { uid, kind: 'place', docKey: 'p_' + id }); if (create) btch.set(ctx.doc('placeFavoriteCounts/' + id), data); else btch.update(ctx.doc('placeFavoriteCounts/' + id), data); return btch.commit(); };
-  const pfcDown = (ctx, uid, name, data) => { const id = pf(name); const btch = ctx.batch(); btch.delete(ctx.doc(`copies/${uid}__p_${id}`)); btch.update(ctx.doc('placeFavoriteCounts/' + id), data); return btch.commit(); };
-  await ok('pfc read guest', () => guest.doc('placeFavoriteCounts/' + pf('p1')).get());
-  await no('pfc create guest', () => guest.doc('placeFavoriteCounts/' + pf('p2')).set(pfc));
+  const pfcUp = (ctx, uid, name, data, create) => { const id = pf(name); const btch = ctx.batch(); btch.set(ctx.doc(`seen/${uid}__p_${id}`), { uid, kind: 'place', docKey: 'p_' + id }); if (create) btch.set(ctx.doc('placeSeenCounts/' + id), data); else btch.update(ctx.doc('placeSeenCounts/' + id), data); return btch.commit(); };
+  const pfcDown = (ctx, uid, name, data) => { const id = pf(name); const btch = ctx.batch(); btch.delete(ctx.doc(`seen/${uid}__p_${id}`)); btch.update(ctx.doc('placeSeenCounts/' + id), data); return btch.commit(); };
+  await no('v3.20 (2) place viewers counter read by a guest deny (signed-in only)', () => guest.doc('placeSeenCounts/' + pf('p1')).get());
+  await ok('v3.20 (2) place viewers counter read by a signed-in user allow', () => a.doc('placeSeenCounts/' + pf('p1')).get());
+  await no('pfc create guest', () => guest.doc('placeSeenCounts/' + pf('p2')).set(pfc));
   await ok('pfc create user (with own record, one batch)', () => pfcUp(a, A, 'p2', pfc, true));
   await no('pfc create suspended', () => pfcUp(s, S, 'p3', pfc, true));
   await no('pfc create count:5', () => pfcUp(a, A, 'p4', { ...pfc, count: 5 }, true));
@@ -363,8 +376,8 @@ const no = (label, f) => expect(false, label, f);
   await no('pfc update +1 suspended (on a counter he has no record for)', () => pfcUp(s, S, 'p2', { count: 2 }));
   await ok('pfc update -1 suspended (may withdraw a save: deletes own record in the same batch)', () => pfcDown(s, S, 'p1', { count: 2 }));
   await no('pfc update +5', () => pfcUp(b, B, 'p1', { count: 7 }));
-  await no('pfc delete user', () => a.doc('placeFavoriteCounts/' + pf('p1')).delete());
-  await ok('pfc delete owner', () => owner.doc('placeFavoriteCounts/' + pf('p2')).delete());
+  await no('pfc delete user', () => a.doc('placeSeenCounts/' + pf('p1')).delete());
+  await ok('pfc delete owner', () => owner.doc('placeSeenCounts/' + pf('p2')).delete());
 
   // ================= ٧) favorites — المجموعة مجتثة (نشرة التنظيف ٤ سبتمبر) =================
   // نشرة التنظيف ٤ سبتمبر: الكتلة اجتُثت — الرفض الافتراضي يحكم الجميع (حراسة الاجتثاث)
@@ -535,7 +548,7 @@ const no = (label, f) => expect(false, label, f);
   await no('stats update by guest', () => guest.doc('stats/users').update({ count: 6 }));
   await ok('[ACK P2] stats create by suspended (anonymous counters uniform policy — owner-approved)', () => s.doc('stats/new2').set({ count: 1 }));
 
-  await no('pfc update by guest', () => guest.doc('placeFavoriteCounts/' + pf('p1')).update({ count: 3 }));
+  await no('pfc update by guest', () => guest.doc('placeSeenCounts/' + pf('p1')).update({ count: 3 }));
   await no('pfc P3 CLOSED: rename attempt (name+count) rejected — name/url frozen after create', () => pfcUp(b, B, 'p1', { name: 'Renamed', count: 3 }));
   await no('pfc P4 CLOSED: partial create (count only) rejected — all three fields required', () => pfcUp(a, A, 'p9', { count: 1 }, true));
 
@@ -587,8 +600,8 @@ const no = (label, f) => expect(false, label, f);
   // ================= ١٩) v3.6: القرارات الثلاثة =================
   await env.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore();
-    await db.doc('placeFavoriteCounts/' + pf('p0')).set({ name: 'Zero', url: 'https://maps.app.goo.gl/z', count: 0 });
-    await db.doc(`copies/${A}__p_${pf('p0')}`).set({ uid: A, kind: 'place', docKey: 'p_' + pf('p0') }); /* v3.16: بسجل قائم — الرفض للأرضية لا لغياب السجل */
+    await db.doc('placeSeenCounts/' + pf('p0')).set({ name: 'Zero', url: 'https://maps.app.goo.gl/z', count: 0 });
+    await db.doc(`seen/${A}__p_${pf('p0')}`).set({ uid: A, kind: 'place', docKey: 'p_' + pf('p0') }); /* v3.16: بسجل قائم — الرفض للأرضية لا لغياب السجل */
     await db.doc(`communityProfiles/${B}`).set({ hasAnyPublicContent: true, viewCount: 5, totalFavoriteCount: 0 });
     await db.doc('userCityLists/cBpub').set({ ownerId: B, public: true, sharedWith: [], favoriteCount: 0 });
     await db.doc(`userLists/${B}`).set({ public: true, nickname: 'b', favoriteCount: 0 });
@@ -836,10 +849,10 @@ const no = (label, f) => expect(false, label, f);
     await db.doc('communityProfiles/userV').set({ nickname: 'v', verified: true, hasAnyPublicContent: false, followerCount: 0, viewCount: 0 }); // موثَّق بلا محتوى عام
     await db.doc('communityProfiles/pB').set({ nickname: 'b', uid: B, verified: true, hasAnyPublicContent: true, followerCount: 0, viewCount: 0 }, { merge: true });
     await db.doc(`communityProfiles/${B}`).set({ verified: true }, { merge: true }); // isVerifiedUser(B) يقرأ ملف B بمعرّفه
-    await db.doc('userCityLists/cBpub3').set({ ownerId: B, public: true, sharedWith: [], bookmarkCount: 0, viewCount: 0, copyCount: 0, categories: {} });
+    await db.doc('userCityLists/cBpub3').set({ ownerId: B, public: true, sharedWith: [], bookmarkCount: 0, viewCount: 0, seenCount: 0, categories: {} });
     await db.doc('userCityLists/cApub').set({ ownerId: A, public: true, sharedWith: [], categories: {} });
-    await db.doc('trips/tBpub3').set({ ownerId: B, public: true, sharedWith: [], saveCount: 0, copyCount: 0, name: 'B public 3' });
-    await db.doc('trips/tBpriv3').set({ ownerId: B, public: false, sharedWith: [], saveCount: 0, copyCount: 0, name: 'B private 3' });
+    await db.doc('trips/tBpub3').set({ ownerId: B, public: true, sharedWith: [], saveCount: 0, seenCount: 0, name: 'B public 3' });
+    await db.doc('trips/tBpriv3').set({ ownerId: B, public: false, sharedWith: [], saveCount: 0, seenCount: 0, name: 'B private 3' });
     await db.doc('curatorRequests/userB').set({ uid: B, text: 'x', at: 1, status: 'pending' });
   });
   const v = env.authenticatedContext('userV').firestore();
@@ -862,30 +875,30 @@ const no = (label, f) => expect(false, label, f);
   await ok('[v3.13 split shape] M4.25 flagsUsed fine_dining allow', () => a.doc('userCityLists/userA_fl1').set({ ownerId: A, public: false, sharedWith: [], flagsUsed: ['fine_dining']}));
   await no('M4.25 flagsUsed unknown flag deny', () => a.doc('userCityLists/userA_fl2').set({ ownerId: A, public: false, sharedWith: [], flagsUsed: ['michelin'], categories: {} }));
   await ok('M4.25 trip plan/dayRoutes by owner update allow', () => a.doc('trips/tA').set({ plan: { coffee: [] }, dayRoutes: [{ day: 1, variant: 'shortest', stops: [], legs: [] }] }, { merge: true }));
-  await no('M4.25 trip owner touching copyCount deny', () => a.doc('trips/tA').set({ copyCount: 3 }, { merge: true }));
-  // (٤) copies + copyCount
+  await no('M4.25 trip owner touching seenCount deny', () => a.doc('trips/tA').set({ seenCount: 3 }, { merge: true }));
+  // (٤) copies + seenCount
   const cpBatch = (who, uid, kind, key, coll, count) => () => { const btch = who.batch();
-    btch.set(who.doc(`copies/${uid}__${key}`), { uid: uid, kind: kind, docKey: key, at: 1 });
-    btch.set(who.doc(`${coll}/${key}`), { copyCount: count }, { merge: true });
+    btch.set(who.doc(`seen/${uid}__${key}`), { uid: uid, kind: kind, docKey: key, at: 1 });
+    btch.set(who.doc(`${coll}/${key}`), { seenCount: count }, { merge: true });
     return btch.commit(); };
-  await no('v3.17 copies trip record created ALONE deny (two-way binding — was allow)', () => a.doc('copies/userA__tBpub3').set({ uid: A, kind: 'trip', docKey: 'tBpub3', at: 1 }));
-  await seedDoc('copies/userA__tBpub3', { uid: A, kind: 'trip', docKey: 'tBpub3', at: 1 });
-  await no('M4.25 copies record create for other uid deny', () => a.doc('copies/userB__tBpub3').set({ uid: B, kind: 'trip', docKey: 'tBpub3', at: 1 }));
-  await no('M4.25 copies record bad kind deny', () => a.doc('copies/userA__cBpub3').set({ uid: A, kind: 'card', docKey: 'cBpub3', at: 1 }));
-  await no('M4.25 copies record docKey mismatch deny', () => a.doc('copies/userA__cBpub3').set({ uid: A, kind: 'list', docKey: 'other', at: 1 }));
-  await no('M4.25 copies record update deny', () => a.doc('copies/userA__tBpub3').set({ at: 2 }, { merge: true }));
-  await no('v3.17 copies trip record for a MISSING trip deny (was allow)', () => a.doc('copies/userA__scratch22').set({ uid: A, kind: 'trip', docKey: 'scratch22', at: 1 }));
-  await ok('M4.25 copies read by self allow', () => a.doc('copies/userA__tBpub3').get());
-  await no('M4.25 copies read by other deny', () => b.doc('copies/userA__tBpub3').get());
-  await no('M4.25→v3.10 copyCount +1 with a PRE-EXISTING record deny', () => a.doc('trips/tBpub3').set({ copyCount: 1 }, { merge: true }));
-  await ok('v3.10 copyCount +1 BATCH (new record + counter) on public trip allow', () => { const btch = c.batch(); btch.set(c.doc(`copies/${C}__tBpub3`), { uid: C, kind: 'trip', docKey: 'tBpub3', at: 1 }); btch.set(c.doc('trips/tBpub3'), { copyCount: 1 }, { merge: true }); return btch.commit(); });
-  await no('M4.25 copyCount +1 on public list WITHOUT record deny', () => a.doc('userCityLists/cBpub3').set({ copyCount: 1 }, { merge: true }));
-  await ok('M4.25 copyCount BATCH (record + counter) on public list allow — existsAfter', cpBatch(a, A, 'list', 'cBpub3', 'userCityLists', 1));
-  await no('M4.25 copyCount +2 deny', () => a.doc('trips/tBpub3').set({ copyCount: 3 }, { merge: true }));
-  await no('M4.25 copyCount -1 deny (لا تناقص)', () => a.doc('trips/tBpub3').set({ copyCount: 0 }, { merge: true }));
-  await no('M4.25 copyCount on PRIVATE trip deny', cpBatch(a, A, 'trip', 'tBpriv3', 'trips', 1));
-  await no('M4.25 list create with copyCount 5 deny', () => a.doc('userCityLists/userA_cc1').set({ ownerId: A, public: false, sharedWith: [], copyCount: 5, categories: {} }));
-  await no('M4.25 list owner touching copyCount deny', () => b.doc('userCityLists/cBpub3').set({ copyCount: 9 }, { merge: true }));
+  await no('v3.17 copies trip record created ALONE deny (two-way binding — was allow)', () => a.doc('seen/userA__tBpub3').set({ uid: A, kind: 'trip', docKey: 'tBpub3', at: 1 }));
+  await seedDoc('seen/userA__tBpub3', { uid: A, kind: 'trip', docKey: 'tBpub3', at: 1 });
+  await no('M4.25 copies record create for other uid deny', () => a.doc('seen/userB__tBpub3').set({ uid: B, kind: 'trip', docKey: 'tBpub3', at: 1 }));
+  await no('M4.25 copies record bad kind deny', () => a.doc('seen/userA__cBpub3').set({ uid: A, kind: 'card', docKey: 'cBpub3', at: 1 }));
+  await no('M4.25 copies record docKey mismatch deny', () => a.doc('seen/userA__cBpub3').set({ uid: A, kind: 'list', docKey: 'other', at: 1 }));
+  await no('M4.25 copies record update deny', () => a.doc('seen/userA__tBpub3').set({ at: 2 }, { merge: true }));
+  await no('v3.17 copies trip record for a MISSING trip deny (was allow)', () => a.doc('seen/userA__scratch22').set({ uid: A, kind: 'trip', docKey: 'scratch22', at: 1 }));
+  await ok('M4.25 copies read by self allow', () => a.doc('seen/userA__tBpub3').get());
+  await no('M4.25 copies read by other deny', () => b.doc('seen/userA__tBpub3').get());
+  await no('M4.25→v3.10 seenCount +1 with a PRE-EXISTING record deny', () => a.doc('trips/tBpub3').set({ seenCount: 1 }, { merge: true }));
+  await ok('v3.10 seenCount +1 BATCH (new record + counter) on public trip allow', () => { const btch = c.batch(); btch.set(c.doc(`seen/${C}__tBpub3`), { uid: C, kind: 'trip', docKey: 'tBpub3', at: 1 }); btch.set(c.doc('trips/tBpub3'), { seenCount: 1 }, { merge: true }); return btch.commit(); });
+  await no('M4.25 seenCount +1 on public list WITHOUT record deny', () => a.doc('userCityLists/cBpub3').set({ seenCount: 1 }, { merge: true }));
+  await ok('M4.25 seenCount BATCH (record + counter) on public list allow — existsAfter', cpBatch(a, A, 'list', 'cBpub3', 'userCityLists', 1));
+  await no('M4.25 seenCount +2 deny', () => a.doc('trips/tBpub3').set({ seenCount: 3 }, { merge: true }));
+  await no('M4.25 seenCount -1 deny (لا تناقص)', () => a.doc('trips/tBpub3').set({ seenCount: 0 }, { merge: true }));
+  await no('M4.25 seenCount on PRIVATE trip deny', cpBatch(a, A, 'trip', 'tBpriv3', 'trips', 1));
+  await no('M4.25 list create with seenCount 5 deny', () => a.doc('userCityLists/userA_cc1').set({ ownerId: A, public: false, sharedWith: [], seenCount: 5, categories: {} }));
+  await no('M4.25 list owner touching seenCount deny', () => b.doc('userCityLists/cBpub3').set({ seenCount: 9 }, { merge: true }));
   // (٥) المتابعة: موثَّق بلا محتوى عام · الدفعة الواحدة
   const flBatch = (who, uid, cur, on, count) => () => { const btch = who.batch();
     if (on) btch.set(who.doc(`follows/${uid}_${cur}`), { followerUid: uid, curatorUid: cur, at: 1 }); else btch.delete(who.doc(`follows/${uid}_${cur}`));
@@ -945,13 +958,13 @@ const no = (label, f) => expect(false, label, f);
   // ================= ٢٣) M4.26 + أ-١٤ — التقسيم والأسطر الثمانية (٢٢ سبتمبر ٢٠٢٦) =================
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await db.doc('userCityLists/userB_split').set({ ownerId: B, cityId: 'split', cityName: 'Split', public: true, sharedWith: [], index: [{ id: 'p1', name: 'P1', catId: 'coffee' }], splitV: 1, bookmarkCount: 0, viewCount: 0, copyCount: 1 });
+    await db.doc('userCityLists/userB_split').set({ ownerId: B, cityId: 'split', cityName: 'Split', public: true, sharedWith: [], index: [{ id: 'p1', name: 'P1', catId: 'coffee' }], splitV: 1, bookmarkCount: 0, viewCount: 0, seenCount: 1 });
     await db.doc('userCityListCats/userB_split_coffee').set({ ownerId: B, cityId: 'split', catId: 'coffee', public: true, sharedWith: [], places: [{ id: 'p1', name: 'P1', url: 'u' }] });
     await db.doc('userCityListCats/userB_split_pizza').set({ ownerId: B, cityId: 'split', catId: 'pizza', public: false, sharedWith: [A], places: [] });
     await db.doc('userCityListCats/userB_priv_bar').set({ ownerId: B, cityId: 'priv', catId: 'bar', public: false, sharedWith: [], places: [] });
-    await db.doc('copies/userA__userB_split').set({ uid: A, kind: 'list', docKey: 'userB_split', at: 1 });
-    await db.doc('trips/tB_v').set({ ownerId: B, public: true, sharedWith: [], saveCount: 0, copyCount: 1, viewCount: 0, name: 'v' });
-    await db.doc('copies/userA__tB_v').set({ uid: A, kind: 'trip', docKey: 'tB_v', at: 1 });
+    await db.doc('seen/userA__userB_split').set({ uid: A, kind: 'list', docKey: 'userB_split', at: 1 });
+    await db.doc('trips/tB_v').set({ ownerId: B, public: true, sharedWith: [], saveCount: 0, seenCount: 1, viewCount: 0, name: 'v' });
+    await db.doc('seen/userA__tB_v').set({ uid: A, kind: 'trip', docKey: 'tB_v', at: 1 });
     await db.doc('curatorRequests/userA').set({ uid: A, text: 'x', at: 1, status: 'pending' });
     await db.doc('reports/rA1').set({ by: A, kind: 'place', docKey: 'x', at: 1 });
     await db.doc('follows/userA_pB').set({ followerUid: A, curatorUid: 'pB', at: 1 });
@@ -977,22 +990,22 @@ const no = (label, f) => expect(false, label, f);
   await ok('M4.26 cat delete by owner allow', () => a.doc('userCityListCats/userA_ix1_coffee').delete());
   await no('M4.26 cat delete by other deny', () => a.doc('userCityListCats/userB_split_coffee').delete());
   // (١) العدّاد اللحظي: حذف السجل و −١ بالدفعة
-  const unBatch = (who, uid, key, coll, count) => () => { const btch = who.batch(); btch.delete(who.doc(`copies/${uid}__${key}`)); btch.set(who.doc(`${coll}/${key}`), { copyCount: count }, { merge: true }); return btch.commit(); };
-  await no('v3.17 copies trip record for a MISSING trip deny (second form — was allow)', () => a.doc('copies/userA__scratch23').set({ uid: A, kind: 'trip', docKey: 'scratch23', at: 1 }));
-  await no('M4.26 copies delete by other deny', () => b.doc('copies/userA__userB_split').delete());
-  await ok('M4.26 copyCount -1 BATCH (delete record + counter) on list allow', unBatch(a, A, 'userB_split', 'userCityLists', 0));
-  await ok('M4.26 copyCount -1 BATCH on trip allow', unBatch(a, A, 'tB_v', 'trips', 0));
-  await no('M4.26 copyCount -1 WITH record still present deny', () => a.doc('trips/tBpub3').set({ copyCount: 0 }, { merge: true }));
-  await no('M4.26 copyCount below zero deny', () => a.doc('trips/tB_v').set({ copyCount: -1 }, { merge: true }));
+  const unBatch = (who, uid, key, coll, count) => () => { const btch = who.batch(); btch.delete(who.doc(`seen/${uid}__${key}`)); btch.set(who.doc(`${coll}/${key}`), { seenCount: count }, { merge: true }); return btch.commit(); };
+  await no('v3.17 copies trip record for a MISSING trip deny (second form — was allow)', () => a.doc('seen/userA__scratch23').set({ uid: A, kind: 'trip', docKey: 'scratch23', at: 1 }));
+  await no('M4.26 copies delete by other deny', () => b.doc('seen/userA__userB_split').delete());
+  await ok('M4.26 seenCount -1 BATCH (delete record + counter) on list allow', unBatch(a, A, 'userB_split', 'userCityLists', 0));
+  await ok('M4.26 seenCount -1 BATCH on trip allow', unBatch(a, A, 'tB_v', 'trips', 0));
+  await no('M4.26 seenCount -1 WITH record still present deny', () => a.doc('trips/tBpub3').set({ seenCount: 0 }, { merge: true }));
+  await no('M4.26 seenCount below zero deny', () => a.doc('trips/tB_v').set({ seenCount: -1 }, { merge: true }));
   // (٩) إغلاق ثغرة العدّادات: لا تضخيم بسجل قائم ولا تصفير بلا سجل — بالأربعة
-  await no('v3.10 inflate: copyCount +1 again with my record already there deny', () => c.doc('trips/tBpub3').set({ copyCount: 2 }, { merge: true }));
-  await no('v3.10 zero: copyCount -1 without any record deny', () => v.doc('trips/tBpub3').set({ copyCount: 0 }, { merge: true })); // userV بلا سجل
+  await no('v3.10 inflate: seenCount +1 again with my record already there deny', () => c.doc('trips/tBpub3').set({ seenCount: 2 }, { merge: true }));
+  await no('v3.10 zero: seenCount -1 without any record deny', () => v.doc('trips/tBpub3').set({ seenCount: 0 }, { merge: true })); // userV بلا سجل
   await no('v3.10 inflate: bookmarkCount +1 with pre-existing record deny', () => a.doc('userCityLists/cBpub3').set({ bookmarkCount: 1 }, { merge: true }));
   await no('v3.10 zero: bookmarkCount -1 without record deny', () => v.doc('userCityLists/cBpub3').set({ bookmarkCount: -1 }, { merge: true }));
   await no('v3.10 inflate: saveCount +1 without creating a record deny', () => a.doc('trips/tB_v').set({ saveCount: 1 }, { merge: true }));
   await no('v3.10 inflate: followerCount +1 without a new record deny', () => v.doc('communityProfiles/pB').set({ followerCount: 9 }, { merge: true }));
-  await no('v3.10 batch that creates a record but bumps by +2 deny', () => { const btch = a.batch(); btch.set(a.doc('copies/userA__tB_v'), { uid: A, kind: 'trip', docKey: 'tB_v', at: 1 }); btch.set(a.doc('trips/tB_v'), { copyCount: 2 }, { merge: true }); return btch.commit(); });
-  await ok('v3.10 batch that creates a record and bumps by +1 allow', () => { const btch = a.batch(); btch.set(a.doc('copies/userA__tB_v'), { uid: A, kind: 'trip', docKey: 'tB_v', at: 1 }); btch.set(a.doc('trips/tB_v'), { copyCount: 1 }, { merge: true }); return btch.commit(); });
+  await no('v3.10 batch that creates a record but bumps by +2 deny', () => { const btch = a.batch(); btch.set(a.doc('seen/userA__tB_v'), { uid: A, kind: 'trip', docKey: 'tB_v', at: 1 }); btch.set(a.doc('trips/tB_v'), { seenCount: 2 }, { merge: true }); return btch.commit(); });
+  await ok('v3.10 batch that creates a record and bumps by +1 allow', () => { const btch = a.batch(); btch.set(a.doc('seen/userA__tB_v'), { uid: A, kind: 'trip', docKey: 'tB_v', at: 1 }); btch.set(a.doc('trips/tB_v'), { seenCount: 1 }, { merge: true }); return btch.commit(); });
   // (٢) حذف الحساب: كل سجل يحذفه صاحبه
   await ok('M4.26 curatorRequests delete by self allow', () => a.doc('curatorRequests/userA').delete());
   await ok('M4.26 reports delete by reporter allow', () => a.doc('reports/rA1').delete());
@@ -1062,10 +1075,10 @@ const no = (label, f) => expect(false, label, f);
   await ok('v3.13 analytics events with gazetteer city id allow', () => guest.doc('analytics/events_2026-10-01__2988507__coffee').set({ place_open: 1 }));
   await ok('v3.13 analytics events with island id allow', () => guest.doc('analytics/events_2026-10-01__i_mallorca__all').set({ place_open: 1 }));
   await no('v3.13 analytics events with a non-id city denied', () => guest.doc('analytics/events_2026-10-01__paris__coffee').set({ place_open: 1 }));
-  await env.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('userCityLists/' + A + '_h13old').set({ ownerId: A, cityId: '2988507', cityName: 'Paris', public: true, sharedWith: [], catsV: 3, categories: { coffee: { active: true, places: [] } }, bookmarkCount: 0, viewCount: 0, copyCount: 0 }); });
+  await env.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('userCityLists/' + A + '_h13old').set({ ownerId: A, cityId: '2988507', cityName: 'Paris', public: true, sharedWith: [], catsV: 3, categories: { coffee: { active: true, places: [] } }, bookmarkCount: 0, viewCount: 0, seenCount: 0 }); });
   await ok('v3.13 legacy parent still holding categories: owner update of another field allow (untouched categories)', () => a.doc('userCityLists/' + A + '_h13old').update({ cityName: 'Paris FR' }));
   await ok('v3.13 legacy parent: others bump viewCount allow (untouched categories)', () => b.doc('userCityLists/' + A + '_h13old').update({ viewCount: 1 }));
-  await ok('v3.13 legacy parent: rewriting the doc without categories (migration write) allow', () => a.doc('userCityLists/' + A + '_h13old').set({ ownerId: A, cityId: '2988507', cityName: 'Paris FR', public: true, sharedWith: [], catsV: 3, splitV: 1, index: [], bookmarkCount: 0, viewCount: 1, copyCount: 0 }));
+  await ok('v3.13 legacy parent: rewriting the doc without categories (migration write) allow', () => a.doc('userCityLists/' + A + '_h13old').set({ ownerId: A, cityId: '2988507', cityName: 'Paris FR', public: true, sharedWith: [], catsV: 3, splitV: 1, index: [], bookmarkCount: 0, viewCount: 1, seenCount: 0 }));
   await no('v3.13 cities collection: owner write denied (collection removed)', () => owner.doc('cities/paris').set({ links: {} }));
   await env.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('analytics/events_2026-10-01__all__all').set({ place_open: 1 }); });
   await ok('v3.13 analytics update touching 4 keys allow (within cap)', () => guest.doc('analytics/events_2026-10-01__all__all').update({ place_open: 2, bookmark_add: 1, mylist_open: 1, mylist_save: 1 }));
@@ -1074,15 +1087,16 @@ const no = (label, f) => expect(false, label, f);
 
   // ================= ٢٧) v3.14 — المفتاح اليومي save بـstats_curators (٩ أكتوبر ٢٠٢٦ · ب-٢) =================
   const SV = 'stats_curators/' + CUR + '__2026-10-09';
-  await ok('v3.14 stats_curators daily create {save:1} by a signed user (A)', () => a.doc(SV).set({ save: 1 }));
-  await ok('v3.14 stats_curators daily update save +1 by another user (B)', () => b.doc(SV).update({ save: 2 }));
-  await ok('v3.14 stats_curators daily update save together with page_view', () => a.doc(SV).update({ save: 3, page_view: 1 }));
-  await no('v3.14 stats_curators update save +51 denied (cap)', () => a.doc(SV).update({ save: 54 }));
-  await no('v3.14 stats_curators update save decrease denied', () => a.doc(SV).update({ save: 2 }));
+  await no('v3.20 (4) stats_curators daily create {save:1} deny (the key left with Save)', () => a.doc(SV).set({ save: 1 }));
+  await ok('v3.14 stats_curators daily create {page_view:1} by a signed user (A)', () => a.doc(SV).set({ page_view: 1 }));
+  await ok('v3.14 stats_curators daily update page_view +1 by another user (B)', () => b.doc(SV).update({ page_view: 2 }));
+  await no('v3.20 (4) stats_curators update adding save deny', () => a.doc(SV).update({ save: 1 }));
+  await no('v3.14 stats_curators update page_view +51 denied (cap)', () => a.doc(SV).update({ page_view: 53 }));
+  await no('v3.14 stats_curators update page_view decrease denied', () => a.doc(SV).update({ page_view: 1 }));
   await no('v3.14 stats_curators unknown key still denied (saves)', () => a.doc(SV).set({ saves: 1 }));
   await ok('v3.14 stats_curators daily read by its curator', () => cur.doc(SV).get());
 
-  // ================= ٢٨) v3.15 — placeFavoriteCounts: حقل city الاختياري عند الإنشاء (١١ نوفمبر ٢٠٢٦ · r116-أ) =================
+  // ================= ٢٨) v3.15 — placeSeenCounts: حقل city الاختياري عند الإنشاء (١١ نوفمبر ٢٠٢٦ · r116-أ) =================
   const PC = { name: 'Pastéis de Belém', url: 'https://maps.app.goo.gl/pc28', count: 1 };
   await ok('v3.15 pfc create with a gazetteer city id allow', () => pfcUp(a, A, 'c28a', { ...PC, city: '2267057' }, true));
   await ok('v3.15 pfc create without city still allow', () => pfcUp(a, A, 'c28b', PC, true));
@@ -1090,36 +1104,36 @@ const no = (label, f) => expect(false, label, f);
   await no('v3.15 pfc create with city plus an unknown field denied', () => pfcUp(a, A, 'c28d', { ...PC, city: '2267057', by: A }, true));
   await no('v3.15 pfc update changing city denied (frozen after create)', () => pfcUp(b, B, 'c28a', { count: 2, city: 'i_madeira' }));
 
-  // ================= ٢٩) v3.16 — placeFavoriteCounts مربوط بسجل صاحبه copies/<uid>__p_<docId> (١١ نوفمبر ٢٠٢٦ · r117-أ) =================
-  await no('v3.16 pfc bare create without a record denied (forged first save)', () => a.doc('placeFavoriteCounts/' + pf('c29x')).set(PC));
-  await no('v3.16 pfc bare +1 without a record denied (forged save)', () => b.doc('placeFavoriteCounts/' + pf('c28a')).update({ count: 2 }));
+  // ================= ٢٩) v3.16 — placeSeenCounts مربوط بسجل صاحبه copies/<uid>__p_<docId> (١١ نوفمبر ٢٠٢٦ · r117-أ) =================
+  await no('v3.16 pfc bare create without a record denied (forged first save)', () => a.doc('placeSeenCounts/' + pf('c29x')).set(PC));
+  await no('v3.16 pfc bare +1 without a record denied (forged save)', () => b.doc('placeSeenCounts/' + pf('c28a')).update({ count: 2 }));
   await ok('v3.16 pfc +1 with own new record in one batch allow', () => pfcUp(b, B, 'c28a', { count: 2 }));
   await no('v3.16 pfc second +1 by the same saver denied (record already exists)', () => pfcUp(b, B, 'c28a', { count: 3 }));
-  await no('v3.16 pfc +1 carried by a record of another counter denied', () => { const btch = c.batch(); btch.set(c.doc(`copies/${C}__p_${pf('c28b')}`), { uid: C, kind: 'place', docKey: 'p_' + pf('c28b') }); btch.update(c.doc('placeFavoriteCounts/' + pf('c28a')), { count: 3 }); return btch.commit(); });
-  await no('v3.16 pfc bare -1 keeping the record denied', () => b.doc('placeFavoriteCounts/' + pf('c28a')).update({ count: 1 }));
+  await no('v3.16 pfc +1 carried by a record of another counter denied', () => { const btch = c.batch(); btch.set(c.doc(`seen/${C}__p_${pf('c28b')}`), { uid: C, kind: 'place', docKey: 'p_' + pf('c28b') }); btch.update(c.doc('placeSeenCounts/' + pf('c28a')), { count: 3 }); return btch.commit(); });
+  await no('v3.16 pfc bare -1 keeping the record denied', () => b.doc('placeSeenCounts/' + pf('c28a')).update({ count: 1 }));
   await no('v3.16 pfc -1 by a user who never saved denied (zeroing others closed)', () => pfcDown(c, C, 'c28a', { count: 1 }));
   await ok('v3.16 pfc -1 deleting own record in one batch allow', () => pfcDown(b, B, 'c28a', { count: 1 }));
-  await no('v3.16 copies: a save record under another uid denied (no borrowing)', () => b.doc(`copies/${A}__p_${pf('c29z')}`).set({ uid: A, kind: 'place', docKey: 'p_' + pf('c29z') })); /* معرّف لم يوجد قط — الرفض لشرط الصاحب لا لـupdate: false */
+  await no('v3.16 copies: a save record under another uid denied (no borrowing)', () => b.doc(`seen/${A}__p_${pf('c29z')}`).set({ uid: A, kind: 'place', docKey: 'p_' + pf('c29z') })); /* معرّف لم يوجد قط — الرفض لشرط الصاحب لا لـupdate: false */
 
   // v3.16 (١-ب): الربط في الاتجاهين — السجل لا يُنشأ ولا يُحذف إلا مع حركة عدّاده · معرّف العدّاد الجديد ١٦ خانة ست-عشرية
-  const rec29 = (uid, name) => `copies/${uid}__p_${pf(name)}`; const recData = (uid, name) => ({ uid, kind: 'place', docKey: 'p_' + pf(name) });
+  const rec29 = (uid, name) => `seen/${uid}__p_${pf(name)}`; const recData = (uid, name) => ({ uid, kind: 'place', docKey: 'p_' + pf(name) });
   await no('v3.16 save record created alone (no counter move) denied — first half of a two-step zeroing', () => b.doc(rec29(B, 'c28b')).set(recData(B, 'c28b')));
   await ok('v3.16 +1 on c28b with own record (count 2) allow', () => pfcUp(b, B, 'c28b', { count: 2 }));
   await no('v3.16 save record deleted alone while its counter is above zero denied — first half of a two-step inflation', () => b.doc(rec29(B, 'c28b')).delete());
   await env.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc(rec29(B, 'gone29')).set(recData(B, 'gone29')); });
   await ok('v3.16 save record of a missing counter may be deleted alone', () => b.doc(rec29(B, 'gone29')).delete());
   await ok('v3.16 save record of a counter at zero may be deleted alone', () => a.doc(rec29(A, 'p0')).delete());
-  await no('v3.16 counter created under a free (non-hex) id denied', () => { const btch = a.batch(); btch.set(a.doc(`copies/${A}__p_plainid29`), { uid: A, kind: 'place', docKey: 'p_plainid29' }); btch.set(a.doc('placeFavoriteCounts/plainid29'), PC); return btch.commit(); });
+  await no('v3.16 counter created under a free (non-hex) id denied', () => { const btch = a.batch(); btch.set(a.doc(`seen/${A}__p_plainid29`), { uid: A, kind: 'place', docKey: 'p_plainid29' }); btch.set(a.doc('placeSeenCounts/plainid29'), PC); return btch.commit(); });
   await ok('v3.16 second counter for the same saver (c29y, count 1) allow', () => pfcUp(b, B, 'c29y', PC, true));
-  await ok('v3.16 two pairs in one batch (account deletion shape): both records deleted, both counters -1 allow', () => { const btch = b.batch(); ['c28b', 'c29y'].forEach((n, i) => { btch.delete(b.doc(rec29(B, n))); btch.update(b.doc('placeFavoriteCounts/' + pf(n)), { count: i === 0 ? 1 : 0 }); }); return btch.commit(); });
-  await ok('v3.16 app owner may correct a counter without a record', () => owner.doc('placeFavoriteCounts/' + pf('c28b')).update({ count: 7 }));
+  await ok('v3.16 two pairs in one batch (account deletion shape): both records deleted, both counters -1 allow', () => { const btch = b.batch(); ['c28b', 'c29y'].forEach((n, i) => { btch.delete(b.doc(rec29(B, n))); btch.update(b.doc('placeSeenCounts/' + pf(n)), { count: i === 0 ? 1 : 0 }); }); return btch.commit(); });
+  await ok('v3.16 app owner may correct a counter without a record', () => owner.doc('placeSeenCounts/' + pf('c28b')).update({ count: 7 }));
   await no('v3.16 counter created with a non-http link denied', () => pfcUp(a, A, 'c29j', { name: 'J', url: 'javascript://maps.google.com/%0aalert(1)', count: 1 }, true));
   await no('v3.16 counter created with a non-string name denied', () => pfcUp(a, A, 'c29n', { name: { x: 1 }, url: 'https://maps.app.goo.gl/n29', count: 1 }, true));
-  await env.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('placeFavoriteCounts/legacy29').set({ name: 'Legacy', url: 'https://maps.app.goo.gl/l29', count: 3 }); });
-  await no('v3.16 counter with a free (pre-v3.16) id cannot be moved by a non-owner', () => { const btch = b.batch(); btch.set(b.doc(`copies/${B}__p_legacy29`), { uid: B, kind: 'place', docKey: 'p_legacy29' }); btch.update(b.doc('placeFavoriteCounts/legacy29'), { count: 4 }); return btch.commit(); });
+  await env.withSecurityRulesDisabled(async (ctx) => { await ctx.firestore().doc('placeSeenCounts/legacy29').set({ name: 'Legacy', url: 'https://maps.app.goo.gl/l29', count: 3 }); });
+  await no('v3.16 counter with a free (pre-v3.16) id cannot be moved by a non-owner', () => { const btch = b.batch(); btch.set(b.doc(`seen/${B}__p_legacy29`), { uid: B, kind: 'place', docKey: 'p_legacy29' }); btch.update(b.doc('placeSeenCounts/legacy29'), { count: 4 }); return btch.commit(); });
   await ok('v3.16 my own missing save record is readable by id (the app checks it before unsaving)', () => a.doc(rec29(A, 'c29q')).get());
   await no('v3.16 another saver’s record is not readable by id', () => b.doc(rec29(A, 'c28a')).get());
-  await no('v3.17 an ordinary copy record (list) is no longer created alone (was allow in v3.16)', () => a.doc(`copies/${A}__someList29`).set({ uid: A, kind: 'list', docKey: 'someList29' }));
+  await no('v3.17 an ordinary copy record (list) is no longer created alone (was allow in v3.16)', () => a.doc(`seen/${A}__someList29`).set({ uid: A, kind: 'list', docKey: 'someList29' }));
 
   /* قياسات لا أحكام (لا تدخل الحصيلة — تُقرأ من سجل CI): سلوك للمحرّك الرسمي لم يُقَس في بيئة الكتابة، والتطبيق مبنيّ ليعمل على الوجهين.
      (١) هل ترى قاعدة السجل (getAfter للعدّاد) حركة increment على العدّاد في الدفعة نفسها؟ التطبيق يكتب increment أولًا ثم يعيد بقيمة صريحة إن رُفض.
@@ -1128,9 +1142,9 @@ const no = (label, f) => expect(false, label, f);
   { let FV = null; try{ const fb = require('firebase/compat/app'); require('firebase/compat/firestore'); FV = (fb.default || fb).firestore.FieldValue; }catch(_){ }
     if (!FV) console.log('INFO  v3.16 increment probes: not measured (FieldValue not available in this runner)');
     else { const probe = async (label, fn) => { try{ await fn(); console.log('INFO  v3.16 ' + label + ': ALLOWED'); return true; }catch(e){ console.log('INFO  v3.16 ' + label + ': DENIED · ' + (e && e.code)); return false; } };
-      const up = await probe('save as the app writes it (record with serverTimestamp + counter increment(1), one batch)', () => { const btch = b.batch(); btch.set(b.doc(rec29(B, 'c29y')), Object.assign(recData(B, 'c29y'), { at: FV.serverTimestamp() })); btch.update(b.doc('placeFavoriteCounts/' + pf('c29y')), { count: FV.increment(1) }); return btch.commit(); });
-      if (up) await probe('unsave as the app writes it (record delete + counter increment(-1), one batch)', () => { const btch = b.batch(); btch.delete(b.doc(rec29(B, 'c29y'))); btch.update(b.doc('placeFavoriteCounts/' + pf('c29y')), { count: FV.increment(-1) }); return btch.commit(); }); } }
-  try{ const q29 = await b.collection('copies').where('uid', '==', B).get(); console.log('INFO  v3.16 copies list by uid (account deletion query): ALLOWED · ' + q29.size + ' docs'); }catch(e){ console.log('INFO  v3.16 copies list by uid (account deletion query): DENIED · ' + (e && e.code)); }
+      const up = await probe('save as the app writes it (record with serverTimestamp + counter increment(1), one batch)', () => { const btch = b.batch(); btch.set(b.doc(rec29(B, 'c29y')), Object.assign(recData(B, 'c29y'), { at: FV.serverTimestamp() })); btch.update(b.doc('placeSeenCounts/' + pf('c29y')), { count: FV.increment(1) }); return btch.commit(); });
+      if (up) await probe('unsave as the app writes it (record delete + counter increment(-1), one batch)', () => { const btch = b.batch(); btch.delete(b.doc(rec29(B, 'c29y'))); btch.update(b.doc('placeSeenCounts/' + pf('c29y')), { count: FV.increment(-1) }); return btch.commit(); }); } }
+  try{ const q29 = await b.collection('seen').where('uid', '==', B).get(); console.log('INFO  v3.16 copies list by uid (account deletion query): ALLOWED · ' + q29.size + ' docs'); }catch(e){ console.log('INFO  v3.16 copies list by uid (account deletion query): DENIED · ' + (e && e.code)); }
 
   // ================= ٣٠) v3.16 — مفاتيح الأحداث الأربعة المحذوفة (١١ نوفمبر ٢٠٢٦ · r117-ب) =================
   await no('v3.16 events create with curator_view denied (key removed)', () => guest.doc('analytics/events_2026-11-11__2988507__all').set({ curator_view: 1 }));
@@ -1204,17 +1218,17 @@ const no = (label, f) => expect(false, label, f);
     const R1BIG = 'x'.repeat(200000);
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await db.doc('userCityLists/userB_r1').set({ ownerId: B, cityId: 'r1', public: true, sharedWith: [], bookmarkCount: 3, copyCount: 3, viewCount: 0, splitV: 1, index: [] });
-      await db.doc('userCityLists/userB_r2').set({ ownerId: B, cityId: 'r2', public: true, sharedWith: [], bookmarkCount: 0, copyCount: 0, viewCount: 0, splitV: 1, index: [] });
-      await db.doc('trips/tR1').set({ ownerId: B, public: true, sharedWith: [], saveCount: 3, copyCount: 3, viewCount: 0, name: 'r1' });
-      await db.doc('trips/tR2').set({ ownerId: B, public: true, sharedWith: [], saveCount: 5, copyCount: 0, viewCount: 0, name: 'r2' });
+      await db.doc('userCityLists/userB_r1').set({ ownerId: B, cityId: 'r1', public: true, sharedWith: [], bookmarkCount: 3, seenCount: 3, viewCount: 0, splitV: 1, index: [] });
+      await db.doc('userCityLists/userB_r2').set({ ownerId: B, cityId: 'r2', public: true, sharedWith: [], bookmarkCount: 0, seenCount: 0, viewCount: 0, splitV: 1, index: [] });
+      await db.doc('trips/tR1').set({ ownerId: B, public: true, sharedWith: [], saveCount: 3, seenCount: 3, viewCount: 0, name: 'r1' });
+      await db.doc('trips/tR2').set({ ownerId: B, public: true, sharedWith: [], saveCount: 5, seenCount: 0, viewCount: 0, name: 'r2' });
       await db.doc(`tripSaves/${A}__tR2`).set({ at: 1 });
       await db.doc('communityProfiles/curR1').set({ nickname: 'r1', hasAnyPublicContent: true, followerCount: 3, viewCount: 0 });
       await db.doc('communityProfiles/curR2').set({ nickname: 'r2', hasAnyPublicContent: true, followerCount: 0, viewCount: 0 });
       await db.doc(`follows/${A}_curR2`).set({ followerUid: A, curatorUid: 'curR2', at: 1 });
       await db.doc(`communityProfiles/${C}`).set({ nickname: 'c', hasAnyPublicContent: true, viewCount: 10, followerCount: 0 });
       await db.doc(`communityProfiles/${A}`).set({ nickname: 'a', displayName: 'Old Name', hasAnyPublicContent: false });
-      await db.doc('placeFavoriteCounts/' + pf('r1x')).set({ name: 'R1', url: 'https://maps.app.goo.gl/r1x', count: 1 });
+      await db.doc('placeSeenCounts/' + pf('r1x')).set({ name: 'R1', url: 'https://maps.app.goo.gl/r1x', count: 1 });
       await db.doc('trips/tR3').set({ ownerId: A, public: false, sharedWith: [], name: 'r3' });
       await db.doc('trips/tR3b').set({ ownerId: A, public: false, sharedWith: [], name: 'r3b' });
       await db.doc(`userCityLists/${A}_r3`).set({ ownerId: A, cityId: 'r3', cityName: 'R3', public: false, sharedWith: [], splitV: 1, index: [] });
@@ -1257,17 +1271,17 @@ const no = (label, f) => expect(false, label, f);
     await r1drain('P2 saveCount', c, `tripSaves/${C}__tR1`, { at: 1 }, 'trips/tR1', 'saveCount');
     await r1inflate('P1 followerCount', a, `follows/${A}_curR1`, { followerUid: A, curatorUid: 'curR1', at: 1 }, 'communityProfiles/curR1', 'followerCount');
     await r1drain('P2 followerCount', c, `follows/${C}_curR1`, { followerUid: C, curatorUid: 'curR1', at: 1 }, 'communityProfiles/curR1', 'followerCount');
-    await r1inflate('P1 copyCount(list)', a, `copies/${A}__userB_r1`, { uid: A, kind: 'list', docKey: 'userB_r1', at: 1 }, 'userCityLists/userB_r1', 'copyCount');
-    await r1drain('P2 copyCount(list)', c, `copies/${C}__userB_r1`, { uid: C, kind: 'list', docKey: 'userB_r1', at: 1 }, 'userCityLists/userB_r1', 'copyCount');
-    await r1inflate('P1 copyCount(trip)', a, `copies/${A}__tR1`, { uid: A, kind: 'trip', docKey: 'tR1', at: 1 }, 'trips/tR1', 'copyCount');
-    await r1drain('P2 copyCount(trip)', c, `copies/${C}__tR1`, { uid: C, kind: 'trip', docKey: 'tR1', at: 1 }, 'trips/tR1', 'copyCount');
+    await r1inflate('P1 seenCount(list)', a, `seen/${A}__userB_r1`, { uid: A, kind: 'list', docKey: 'userB_r1', at: 1 }, 'userCityLists/userB_r1', 'seenCount');
+    await r1drain('P2 seenCount(list)', c, `seen/${C}__userB_r1`, { uid: C, kind: 'list', docKey: 'userB_r1', at: 1 }, 'userCityLists/userB_r1', 'seenCount');
+    await r1inflate('P1 seenCount(trip)', a, `seen/${A}__tR1`, { uid: A, kind: 'trip', docKey: 'tR1', at: 1 }, 'trips/tR1', 'seenCount');
+    await r1drain('P2 seenCount(trip)', c, `seen/${C}__tR1`, { uid: C, kind: 'trip', docKey: 'tR1', at: 1 }, 'trips/tR1', 'seenCount');
 
     // --- P3 · finding 4: the same counter written twice in ONE batch (engine semantics of `resource` on the second write) ---
     await r1('P3a ONE batch: new bookmark record + bookmarkCount written twice (0→1, then →2) — ALLOWED = +2 for one record in one request', () => { const w = a.batch(); w.set(a.doc(`listBookmarks/${A}__userB_r2`), { at: 1 }); w.update(a.doc('userCityLists/userB_r2'), { bookmarkCount: 1 }); w.update(a.doc('userCityLists/userB_r2'), { bookmarkCount: 2 }); return w.commit(); });
     console.log('INFO  R1 P3a final bookmarkCount = ' + await r1val('userCityLists/userB_r2', 'bookmarkCount') + ' (2 = hole confirmed)');
     await r1('P3b ONE batch: save record deleted + saveCount written twice (5→4, then →3) — ALLOWED = -2 for one record in one request', () => { const w = a.batch(); w.delete(a.doc(`tripSaves/${A}__tR2`)); w.update(a.doc('trips/tR2'), { saveCount: 4 }); w.update(a.doc('trips/tR2'), { saveCount: 3 }); return w.commit(); });
     console.log('INFO  R1 P3b final saveCount = ' + await r1val('trips/tR2', 'saveCount') + ' (3 = hole confirmed)');
-    await r1('P3c control on placeFavoriteCounts (expected DENIED: the record rule compares final state, getAfter == get + 1): record + count 1→2→3', () => { const id = pf('r1x'); const w = a.batch(); w.set(a.doc(`copies/${A}__p_${id}`), { uid: A, kind: 'place', docKey: 'p_' + id }); w.update(a.doc('placeFavoriteCounts/' + id), { count: 2 }); w.update(a.doc('placeFavoriteCounts/' + id), { count: 3 }); return w.commit(); });
+    await r1('P3c control on placeSeenCounts (expected DENIED: the record rule compares final state, getAfter == get + 1): record + count 1→2→3', () => { const id = pf('r1x'); const w = a.batch(); w.set(a.doc(`seen/${A}__p_${id}`), { uid: A, kind: 'place', docKey: 'p_' + id }); w.update(a.doc('placeSeenCounts/' + id), { count: 2 }); w.update(a.doc('placeSeenCounts/' + id), { count: 3 }); return w.commit(); });
 
     // --- P4 · finding 1: ownerId is not pinned on the owner's own update (trips, userCityLists) ---
     await r1('P4a trip owner rewrites ownerId to ANOTHER user and publishes it — ALLOWED = a document planted in B\'s account', () => a.doc('trips/tR3').update({ ownerId: B, public: true, ownerName: 'b', nickname: 'b' }));
@@ -1288,14 +1302,14 @@ const no = (label, f) => expect(false, label, f);
     // --- P7 · finding 6: anonymous counters — document ids the app never produces ---
     await r1('P7a events doc for an impossible date and a made-up city number', () => guest.doc('analytics/events_9999-99-99__999__zz').set({ place_open: 50, trip_open: 50 }));
     await r1('P7b sessions doc with a junk suffix after the city', () => guest.doc('analytics/sessions_2026-11-11__all__junk1').set({ count: 50, seconds: 7200 }));
-    await r1('P7c stats_lists doc with a non-date suffix on an existing list', () => a.doc('stats_lists/userB_r1__junk1').set({ open_app: 50, copy_from: 50 }));
+    await r1('P7c stats_lists doc with a non-date suffix on an existing list', () => a.doc('stats_lists/userB_r1__junk1').set({ open_app: 50 }));
     await r1('P7d stats_places doc with an extra segment before the hash', () => a.doc('stats_places/userB_r1__x__0123456789abcdef').set({ open_total: 50 }));
-    await r1('P7e stats_curators doc for an id that is no account', () => a.doc('stats_curators/' + 'Z'.repeat(28)).set({ page_view: 50, follow: 50, save: 50 }));
+    await r1('P7e stats_curators doc for an id that is no account', () => a.doc('stats_curators/' + 'Z'.repeat(28)).set({ page_view: 50, follow: 50 }));
 
     // --- P8/P9 · finding 16: record ids and untyped fields ---
     await r1('P8a a second follow record for the same pair under a suffixed id', () => a.doc(`follows/${A}_curR1_x`).set({ followerUid: A, curatorUid: 'curR1' }));
     await r1('P8b a second bookmark record for the same list under a suffixed id', () => a.doc(`listBookmarks/${A}__userB_r1__x`).set({ at: 1 }));
-    await r1('P8c a copy record for a target that does not exist', () => a.doc(`copies/${A}__nothing_r1`).set({ uid: A, kind: 'list', docKey: 'nothing_r1' }));
+    await r1('P8c a copy record for a target that does not exist', () => a.doc(`seen/${A}__nothing_r1`).set({ uid: A, kind: 'list', docKey: 'nothing_r1' }));
     await r1('P9a 200 KB string in listBookmarks.at', () => a.doc(`listBookmarks/${A}__userB_r1__big`).set({ at: R1BIG }));
     await r1('P9b report kind app with a map as docKey and a 200 KB at (the owner inbox loads every report)', () => a.doc('reports/rR1big').set({ by: A, kind: 'app', docKey: { blob: R1BIG }, at: R1BIG }));
     await r1('P9c 200 KB at in a follow record (delivered to the curator\'s followers query)', () => a.doc(`follows/${A}_curR1_big`).set({ followerUid: A, curatorUid: 'curR1', at: R1BIG }));
@@ -1349,9 +1363,9 @@ const no = (label, f) => expect(false, label, f);
     await r1('P20b [DENIED = list save breaks above ~19 categories] user batch: parent + 25 category docs (isSuspended() for each write)', () => { const w = a.batch(); w.set(a.doc(`userCityLists/${A}_r5`), { ownerId: A, cityId: 'r5', public: false, sharedWith: [], splitV: 1, index: [] }, { merge: true }); for (let i = 0; i < 25; i++) w.set(a.doc(`userCityListCats/${A}_r5_c${i}`), { ownerId: A, cityId: 'r5', catId: 'c' + i, public: false, sharedWith: [], active: true, places: [], updatedAt: 1 }); return w.commit(); });
     await r1('P20c [DENIED = tracker batch falls back to single writes] signed-in batch on the stats of 21 DIFFERENT lists (one exists() each)', () => { const w = a.batch(); for (let i = 0; i < 21; i++) w.set(a.doc('stats_lists/userB_q' + i), { open_app: 1 }, { merge: true }); return w.commit(); });
 
-    // --- P21 · finding 8: placeFavoriteCounts — id unrelated to its url, chosen city, count-0 leftover ---
+    // --- P21 · finding 8: placeSeenCounts — id unrelated to its url, chosen city, count-0 leftover ---
     await r1('P21 counter created under an id unrelated to its url, for a chosen city, then released — ALLOWED = a count-0 document with that city stays for good', async () => { await pfcUp(a, A, 'r1flood', { name: 'Looks like a real place', url: 'https://example.org/not-the-hashed-url', count: 1, city: '2988507' }, true); await pfcDown(a, A, 'r1flood', { count: 0 }); });
-    console.log('INFO  R1 P21 leftover count = ' + await r1val('placeFavoriteCounts/' + pf('r1flood'), 'count') + ' (0 with the doc still present = occupies a slot of the 100-doc in-city sample)');
+    console.log('INFO  R1 P21 leftover count = ' + await r1val('placeSeenCounts/' + pf('r1flood'), 'count') + ' (0 with the doc still present = occupies a slot of the 100-doc in-city sample)');
     } catch (e) { console.log('INFO  R1 ABORTED · ' + String(e && (e.code || e.message) || e).slice(0, 120)); }
     try {
       const ok = (label, f) => info(label, f), no = ok; // داخل القسم فقط: توقّع المراجع يُقاس ولا يُحتسب
@@ -1379,7 +1393,7 @@ const no = (label, f) => expect(false, label, f);
       await db.doc(`userCityLists/${C}_r2top`).set({ ownerId: C, cityId: 'r2top', public: true, sharedWith: [], splitV: 1, index: [], hasTop: true, bookmarkCount: 0, catsV: 3 });
       await db.doc(`userCityLists/${A}_r2top`).set({ ownerId: A, cityId: 'r2top', public: false, sharedWith: [], splitV: 1, index: [], hasTop: false, bookmarkCount: 0, catsV: 3 });
       await db.doc(`userCityLists/${A}_r2top2`).set({ ownerId: A, cityId: 'r2top2', public: true, sharedWith: [], splitV: 1, index: [], hasTop: false, bookmarkCount: 0, catsV: 3 });
-      await db.doc('trips/r2trip').set({ ownerId: A, public: true, sharedWith: [], title: 'T', viewCount: 3, saveCount: 0, copyCount: 0 });
+      await db.doc('trips/r2trip').set({ ownerId: A, public: true, sharedWith: [], title: 'T', viewCount: 3, saveCount: 0, seenCount: 0 });
       await db.doc(`userCityLists/${A}_r2bm`).set({ ownerId: A, cityId: 'r2bm', public: true, sharedWith: [], splitV: 1, index: [], bookmarkCount: 0, catsV: 3 });
       await db.doc(`userCityLists/${A}_r2nobm`).set({ ownerId: A, cityId: 'r2nobm', public: false, sharedWith: [], splitV: 1, index: [], catsV: 3 }); // legacy: never had bookmarkCount
       await db.doc(`userCityLists/${B}_r2gone`).set({ ownerId: B, cityId: 'r2gone', public: false, sharedWith: [], bookmarkCount: 1 });        // was public when A bookmarked it
@@ -1397,8 +1411,8 @@ const no = (label, f) => expect(false, label, f);
       await db.doc(`userCityLists/${A}_r2leg`).set({ ownerId: A, cityId: 'r2leg', public: true, sharedWith: [], bookmarkCount: 0, categories: { coffee: { active: true, places: [P] }, personal_home: { active: true, places: [{ name: 'Home' }] } } });
       await db.doc(`follows/${A}_${C}`).set({ followerUid: A, curatorUid: C, at: 1 });                                                        // followed while C had no counter
       await db.doc(`follows/${S}_${C}`).set({ followerUid: S, curatorUid: C, at: 1 });
-      await db.doc('trips/r2tc').set({ ownerId: B, public: true, sharedWith: [], copyCount: 1 });
-      await db.doc(`copies/${A}__r2tc`).set({ uid: A, kind: 'trip', docKey: 'r2tc', at: 1 });
+      await db.doc('trips/r2tc').set({ ownerId: B, public: true, sharedWith: [], seenCount: 1 });
+      await db.doc(`seen/${A}__r2tc`).set({ uid: A, kind: 'trip', docKey: 'r2tc', at: 1 });
       await db.doc(`curatorRequests/${A}`).set({ uid: A, text: 'x', at: 1, status: 'declined' });
       await db.doc(`userPrivatePlaces/${A}_r2addr`).set({ categories: { personal_home: { active: true, places: [{ name: 'Home' }] }, personal_work: { active: true, places: [{ name: 'Work' }] } } });
       for (let i = 0; i < 12; i++) await db.doc(`userCityLists/${A}_r2n${i}`).set({ ownerId: A, cityId: 'r2n' + i, public: false, sharedWith: [], splitV: 1, index: [], bookmarkCount: 0 });
@@ -1412,15 +1426,15 @@ const no = (label, f) => expect(false, label, f);
 
     // --- F2 · owner saves re-send counters as loaded ---
     await ok('R2-2a visitor view bump as the app writes it (trips.bumpView)', () => b.doc('trips/r2trip').set({ viewCount: r2inc(1, 4) }, { merge: true }));
-    await no('R2-2b owner saves the trip object loaded BEFORE that view (viewCount 3) deny', () => a.doc('trips/r2trip').set({ id: 'r2trip', __saved: true, ownerId: A, public: true, sharedWith: [], title: 'T edited', viewCount: 3, saveCount: 0, copyCount: 0 }, { merge: true }));
-    await no('R2-2c owner makes that trip PRIVATE with the same stale object deny (toast still says private)', () => a.doc('trips/r2trip').set({ id: 'r2trip', __saved: true, ownerId: A, public: false, sharedWith: [], title: 'T', viewCount: 3, saveCount: 0, copyCount: 0 }, { merge: true }));
-    await ok('R2-2d control: same save carrying the current viewCount allow', () => a.doc('trips/r2trip').set({ id: 'r2trip', __saved: true, ownerId: A, public: true, sharedWith: [], title: 'T edited', viewCount: 4, saveCount: 0, copyCount: 0 }, { merge: true }));
+    await no('R2-2b owner saves the trip object loaded BEFORE that view (viewCount 3) deny', () => a.doc('trips/r2trip').set({ id: 'r2trip', __saved: true, ownerId: A, public: true, sharedWith: [], title: 'T edited', viewCount: 3, saveCount: 0, seenCount: 0 }, { merge: true }));
+    await no('R2-2c owner makes that trip PRIVATE with the same stale object deny (toast still says private)', () => a.doc('trips/r2trip').set({ id: 'r2trip', __saved: true, ownerId: A, public: false, sharedWith: [], title: 'T', viewCount: 3, saveCount: 0, seenCount: 0 }, { merge: true }));
+    await ok('R2-2d control: same save carrying the current viewCount allow', () => a.doc('trips/r2trip').set({ id: 'r2trip', __saved: true, ownerId: A, public: true, sharedWith: [], title: 'T edited', viewCount: 4, saveCount: 0, seenCount: 0 }, { merge: true }));
     await ok('R2-2e another user bookmarks the list (record + counter + mirror)', () => { const bt = c.batch(); bt.set(c.doc(`listBookmarks/${C}__${A}_r2bm`), { at: 1 }); bt.set(c.doc(`userCityLists/${A}_r2bm`), { bookmarkCount: r2inc(1, 1) }, { merge: true }); bt.set(c.doc(`userLists/${C}`), { listBookmarkIds: { [`${A}_r2bm`]: true } }, { merge: true }); return bt.commit(); });
     await no('R2-2f list owner saves with bookmarkCount as loaded (0) deny', r2Save(a, A, 'r2bm', { public: true, sharedWith: [], bookmarkCount: 0 }, { coffee: [P] }));
     await no('R2-2g list owner save ADDS bookmarkCount:0 to a doc that never had the field deny (affectedKeys counts an added key)', r2Save(a, A, 'r2nobm', { public: false, sharedWith: [], bookmarkCount: 0 }, { coffee: [P] }));
 
     // --- F3 · cmUndoLast re-creates a deleted list from its old document (cmMetaOf keeps counters) ---
-    await no('R2-3a undo-merge re-create with the old viewCount (2) deny ⇒ merged city is not restored', r2Save(a, A, 'r2undo', { public: true, sharedWith: [], bookmarkCount: 0, viewCount: 2, copyCount: 0, index: [{ id: 'p1', name: 'P', catId: 'coffee' }] }, { coffee: [P] }));
+    await no('R2-3a undo-merge re-create with the old viewCount (2) deny ⇒ merged city is not restored', r2Save(a, A, 'r2undo', { public: true, sharedWith: [], bookmarkCount: 0, viewCount: 2, seenCount: 0, index: [{ id: 'p1', name: 'P', catId: 'coffee' }] }, { coffee: [P] }));
     await ok('R2-3b control: same re-create without counters allow', r2Save(a, A, 'r2undo', { public: true, sharedWith: [], bookmarkCount: 0, index: [{ id: 'p1', name: 'P', catId: 'coffee' }] }, { coffee: [P] }));
 
     // --- F5 · un-bookmark / un-save when the source is private or gone, or the user is suspended ---
@@ -1454,7 +1468,7 @@ const no = (label, f) => expect(false, label, f);
     await info('R2-7n curators directory (profiles.curators)', () => a.collection('communityProfiles').where('verified', '==', true).limit(200).get());
     await no('R2-7o GUEST opens Community: profiles with public content deny', () => guest.collection('communityProfiles').where('hasAnyPublicContent', '==', true).get());
     await no('R2-7p GUEST opens Community: public lists deny', () => guest.collection('userCityLists').where('public', '==', true).limit(100).get());
-    await info('R2-7q GUEST: Popular-in-city counters (placeCounts.inCity)', () => guest.collection('placeFavoriteCounts').where('city', '==', '2988507').limit(100).get());
+    await info('R2-7q GUEST: Popular-in-city counters (placeCounts.inCity)', () => guest.collection('placeSeenCounts').where('city', '==', '2988507').limit(100).get());
     await info('R2-7r app owner: analytics range on document id (analytics.range)', () => owner.collection('analytics').orderBy(r2id).startAt('events_2026-10-01').endAt('events_2026-10-31').limit(200).get());
     await info('R2-7s ordinary user: the same analytics range (expected DENIED)', () => a.collection('analytics').orderBy(r2id).startAt('events_2026-10-01').endAt('events_2026-10-31').limit(200).get());
     await info('R2-7t app owner: dailyStats range (dailyStats.range)', () => owner.collection('dailyStats').orderBy(r2id).startAt('2026-08-01').endAt('2026-08-31').limit(40).get());
@@ -1484,7 +1498,7 @@ const no = (label, f) => expect(false, label, f);
     if (!R2FB) console.log('INFO  R2 R2-13a: not measured (FieldValue not available in this runner)'); else await no('R2-13a unfollow batch by a SUSPENDED user deny (userLists write) — rules allow only the bare record delete', () => { const bt = s.batch(); bt.delete(s.doc(`follows/${S}_${C}`)); bt.set(s.doc(`userLists/${S}`), { following: R2FV.arrayRemove(C) }, { merge: true }); return bt.commit(); });
 
     // --- F15 · copies.record on a record that already exists ---
-    await no('R2-15 copy a trip again after deleting my copy the ordinary way (record still there ⇒ update:false) deny', () => { const bt = a.batch(); bt.set(a.doc(`copies/${A}__r2tc`), { uid: A, kind: 'trip', docKey: 'r2tc', at: 2 }); bt.set(a.doc('trips/r2tc'), { copyCount: r2inc(1, 2) }, { merge: true }); return bt.commit(); });
+    await no('R2-15 copy a trip again after deleting my copy the ordinary way (record still there ⇒ update:false) deny', () => { const bt = a.batch(); bt.set(a.doc(`seen/${A}__r2tc`), { uid: A, kind: 'trip', docKey: 'r2tc', at: 2 }); bt.set(a.doc('trips/r2tc'), { seenCount: r2inc(1, 2) }, { merge: true }); return bt.commit(); });
 
     // --- F17 · curator request after a decline ---
     await no('R2-17 second curator request while the declined one exists (set = update, owner-only) deny', () => a.doc(`curatorRequests/${A}`).set({ uid: A, text: 'again', at: 2, status: 'pending' }));
@@ -1518,24 +1532,24 @@ const no = (label, f) => expect(false, label, f);
     const NOW = Date.now(), DAYMS = 86400000;
     const LQ = `${Y}_q17`, LP = `${Y}_p17`, LG = `${Y}_g17`, LZ = `${Y}_z17`;
     await env.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore();
-      await db.doc(`userCityLists/${LP}`).set({ ownerId: Y, cityId: 'p17', public: true, sharedWith: [], bookmarkCount: 0, copyCount: 0, viewCount: 0, splitV: 1, index: [] });
-      await db.doc(`userCityLists/${LQ}`).set({ ownerId: Y, cityId: 'q17', public: true, sharedWith: [], bookmarkCount: 2, copyCount: 2, viewCount: 0, splitV: 1, index: [] });
-      await db.doc(`userCityLists/${LG}`).set({ ownerId: Y, cityId: 'g17', public: false, sharedWith: [], bookmarkCount: 1, copyCount: 1, splitV: 1, index: [] }); // كانت عامة حين وُضعت المفكرة والنسخة
-      await db.doc(`copies/${X}__${LG}`).set({ uid: X, kind: 'list', docKey: LG, at: 1 }); /* v3.18 */
-      await db.doc(`copies/${W}__${LG}`).set({ uid: W, kind: 'trip', docKey: LG, at: 1 }); /* v3.18 (المراجعة المستقلة ١٨): سجل نسخ من نوع آخر عند معرّف القائمة — لا يسحب عدّاد نسخ القائمة */
-      await db.doc('trips/t18z').set({ ownerId: Y, public: true, sharedWith: [], saveCount: 1, copyCount: 1, viewCount: 0, title: 'Z' }); await db.doc(`tripSaves/${Z}__t18z`).set({ at: 1 }); await db.doc(`copies/${Z}__t18z`).set({ uid: Z, kind: 'trip', docKey: 't18z', at: 1 }); /* v3.18: سجلّا الموقوف على رحلة عامة */
+      await db.doc(`userCityLists/${LP}`).set({ ownerId: Y, cityId: 'p17', public: true, sharedWith: [], bookmarkCount: 0, seenCount: 0, viewCount: 0, splitV: 1, index: [] });
+      await db.doc(`userCityLists/${LQ}`).set({ ownerId: Y, cityId: 'q17', public: true, sharedWith: [], bookmarkCount: 2, seenCount: 2, viewCount: 0, splitV: 1, index: [] });
+      await db.doc(`userCityLists/${LG}`).set({ ownerId: Y, cityId: 'g17', public: false, sharedWith: [], bookmarkCount: 1, seenCount: 1, splitV: 1, index: [] }); // كانت عامة حين وُضعت المفكرة والنسخة
+      await db.doc(`seen/${X}__${LG}`).set({ uid: X, kind: 'list', docKey: LG, at: 1 }); /* v3.18 */
+      await db.doc(`seen/${W}__${LG}`).set({ uid: W, kind: 'trip', docKey: LG, at: 1 }); /* v3.18 (المراجعة المستقلة ١٨): سجل نسخ من نوع آخر عند معرّف القائمة — لا يسحب عدّاد نسخ القائمة */
+      await db.doc('trips/t18z').set({ ownerId: Y, public: true, sharedWith: [], saveCount: 1, seenCount: 1, viewCount: 0, title: 'Z' }); await db.doc(`tripSaves/${Z}__t18z`).set({ at: 1 }); await db.doc(`seen/${Z}__t18z`).set({ uid: Z, kind: 'trip', docKey: 't18z', at: 1 }); /* v3.18: سجلّا الموقوف على رحلة عامة */
       await db.doc('communityProfiles/curatorZ18').set({ hasAnyPublicContent: true, followerCount: 1 }); await db.doc(`follows/${Z}_curatorZ18`).set({ followerUid: Z, curatorUid: 'curatorZ18', at: 1 }); /* v3.18: متابعة الموقوف */
       await db.doc(`userCityLists/${LZ}`).set({ ownerId: Y, cityId: 'z17', public: true, sharedWith: [], bookmarkCount: 0, splitV: 1, index: [] });
       await db.doc(`listBookmarks/${X}__${LQ}`).set({ at: 1 }); await db.doc(`listBookmarks/${X}__${LG}`).set({ at: 1 }); await db.doc(`listBookmarks/${X}__${Y}_gone17`).set({ at: 1 }); await db.doc(`listBookmarks/${X}__${LZ}`).set({ at: 1 });
-      await db.doc(`copies/${X}__${LQ}`).set({ uid: X, kind: 'list', docKey: LQ, at: 1 });
-      await db.doc('trips/t17').set({ ownerId: Y, public: true, sharedWith: [], saveCount: 2, copyCount: 2, viewCount: 0, title: 'T' });
-      await db.doc(`tripSaves/${X}__t17`).set({ at: 1 }); await db.doc(`copies/${X}__t17`).set({ uid: X, kind: 'trip', docKey: 't17', at: 1 });
+      await db.doc(`seen/${X}__${LQ}`).set({ uid: X, kind: 'list', docKey: LQ, at: 1 });
+      await db.doc('trips/t17').set({ ownerId: Y, public: true, sharedWith: [], saveCount: 2, seenCount: 2, viewCount: 0, title: 'T' });
+      await db.doc(`tripSaves/${X}__t17`).set({ at: 1 }); await db.doc(`seen/${X}__t17`).set({ uid: X, kind: 'trip', docKey: 't17', at: 1 });
       await db.doc(`communityProfiles/${Y}`).set({ hasAnyPublicContent: true, followerCount: 2, viewCount: 0 });
       await db.doc(`communityProfiles/${X}`).set({ hasAnyPublicContent: false });
       await db.doc(`communityProfiles/${NN}`).set({ hasAnyPublicContent: false, followerCount: 1 }); // لا محتوى عامًّا ولا توثيق — لا عدّاد له يُزاد (v3.18: وله متابع واحد من أيام كان معدودًا)
       await db.doc(`follows/${X}_${NN}`).set({ followerUid: X, curatorUid: NN, at: 1 }); /* v3.18 */
       await db.doc('communityProfiles/measureCurator0000018').set({ hasAnyPublicContent: true, followerCount: 0, viewCount: 0 }); /* v3.18 (قياس): معرّف بطول ما تشترطه قاعدة stats_curators */
-      await db.doc('trips/t18g').set({ ownerId: Y, public: false, sharedWith: [], saveCount: 1, copyCount: 1, viewCount: 0, title: 'G' }); await db.doc(`tripSaves/${X}__t18g`).set({ at: 1 }); await db.doc(`copies/${X}__t18g`).set({ uid: X, kind: 'trip', docKey: 't18g', at: 1 }); /* v3.18: رحلة صارت خاصة */
+      await db.doc('trips/t18g').set({ ownerId: Y, public: false, sharedWith: [], saveCount: 1, seenCount: 1, viewCount: 0, title: 'G' }); await db.doc(`tripSaves/${X}__t18g`).set({ at: 1 }); await db.doc(`seen/${X}__t18g`).set({ uid: X, kind: 'trip', docKey: 't18g', at: 1 }); /* v3.18: رحلة صارت خاصة */
       await db.doc(`follows/${X}_${Y}`).set({ followerUid: X, curatorUid: Y, at: 1 });
       await db.doc('nicknames/x17name').set({ uid: X, nickname: 'X17name' }); await db.doc('nicknames/y17name').set({ uid: Y, nickname: 'Y17name' });
       await db.doc(`curatorRequests/${X}`).set({ uid: X, text: 'x', at: NOW - 8 * DAYMS, status: 'declined' });
@@ -1570,14 +1584,14 @@ const no = (label, f) => expect(false, label, f);
     await ok('v3.18 (1-b) control: EMPTY write by a non-suspended stranger on a PUBLIC list allow (the one no-op that remains — he can read that list anyway)', () => w.doc(`userCityLists/${LP}`).set({}, { merge: true }));
     await no('v3.18 bookmark (+1 with a new record) on a PRIVATE list still deny', () => { const bt = w.batch(); bt.set(w.doc(`listBookmarks/${W}__${LG}`), { at: 1 }); bt.set(w.doc(`userCityLists/${LG}`), { bookmarkCount: inc17(1, 2) }, { merge: true }); return bt.commit(); });
     await no('v3.18 withdrawal branch does not carry another field (title) deny', () => { const bt = x.batch(); bt.delete(x.doc(`listBookmarks/${X}__${LG}`)); bt.set(x.doc(`userCityLists/${LG}`), { bookmarkCount: inc17(-1, 0), cityName: 'x' }, { merge: true }); return bt.commit(); });
-    await no('v3.18 BOTH counters -1 with only ONE record deleted (the copy record stays) deny', () => { const bt = x.batch(); bt.delete(x.doc(`listBookmarks/${X}__${LG}`)); bt.set(x.doc(`userCityLists/${LG}`), { bookmarkCount: inc17(-1, 0), copyCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
-    await no('v3.18 copyCount -1 on a list with a copy record of ANOTHER kind (trip) at that id deny', () => { const bt = w.batch(); bt.delete(w.doc(`copies/${W}__${LG}`)); bt.set(w.doc(`userCityLists/${LG}`), { copyCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
+    await no('v3.18 BOTH counters -1 with only ONE record deleted (the copy record stays) deny', () => { const bt = x.batch(); bt.delete(x.doc(`listBookmarks/${X}__${LG}`)); bt.set(x.doc(`userCityLists/${LG}`), { bookmarkCount: inc17(-1, 0), seenCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
+    await no('v3.18 seenCount -1 on a list with a copy record of ANOTHER kind (trip) at that id deny', () => { const bt = w.batch(); bt.delete(w.doc(`seen/${W}__${LG}`)); bt.set(w.doc(`userCityLists/${LG}`), { seenCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
     await ok('v3.18 un-bookmark on a list that went private (record delete + increment(-1) + mirror) allow', bm17(x, X, LG, false, 0));
-    await no('v3.18 list-copy record deleted ALONE on a private list deny', () => x.doc(`copies/${X}__${LG}`).delete());
-    await ok('v3.18 list-copy withdrawn on a private list (record delete + copyCount -1) allow', () => { const bt = x.batch(); bt.delete(x.doc(`copies/${X}__${LG}`)); bt.set(x.doc(`userCityLists/${LG}`), { copyCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
+    await no('v3.18 list-copy record deleted ALONE on a private list deny', () => x.doc(`seen/${X}__${LG}`).delete());
+    await ok('v3.18 list-copy withdrawn on a private list (record delete + seenCount -1) allow', () => { const bt = x.batch(); bt.delete(x.doc(`seen/${X}__${LG}`)); bt.set(x.doc(`userCityLists/${LG}`), { seenCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
     await no('v3.18 trip-save record deleted ALONE on a private trip deny', () => x.doc(`tripSaves/${X}__t18g`).delete());
     await ok('v3.18 trip un-save on a private trip (record delete + saveCount -1) allow', () => { const bt = x.batch(); bt.delete(x.doc(`tripSaves/${X}__t18g`)); bt.set(x.doc('trips/t18g'), { saveCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
-    await ok('v3.18 trip-copy withdrawn on a private trip (record delete + copyCount -1) allow', () => { const bt = x.batch(); bt.delete(x.doc(`copies/${X}__t18g`)); bt.set(x.doc('trips/t18g'), { copyCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
+    await ok('v3.18 trip-copy withdrawn on a private trip (record delete + seenCount -1) allow', () => { const bt = x.batch(); bt.delete(x.doc(`seen/${X}__t18g`)); bt.set(x.doc('trips/t18g'), { seenCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
     /* v3.18 — قياسات تقرير المحور الثاني (ق١١-١٤-٠٢ البند ٧): ما قرأتُه من النص يُثبَّت على المحرّك. (مشاهدة مكرَّرة +١ ونشاط اليوم مقيسان من قبل: PS1 057 و060) */
     await no('v3.18 (2) stats_curators moved with NO sign-in deny (ق١١-١٤-٠٥ — was allow)', () => guest.doc('stats_curators/measureCurator0000018').set({ page_view: 50 }));
     await ok('v3.18 (2) stats_curators moved by a signed-in visitor allow (still an open counter for accounts)', () => w.doc('stats_curators/measureCurator0000018').set({ page_view: 50 }));
@@ -1588,13 +1602,13 @@ const no = (label, f) => expect(false, label, f);
     await ok('v3.18 measure: a list owner moves the stats of his OWN list allow (no self check on open counters)', () => y.doc(`stats_lists/${LQ}`).set({ open_app: 5 }));
     await ok('v3.18 measure: userLists accepts new per-city count maps from its owner (ع-٦ needs no rule change) allow', () => x.doc(`userLists/${X}`).set({ cityPinCounts: { p17: 1 }, cityFromCounts: { p17: 0 } }, { merge: true }));
     await ok('v3.18 SUSPENDED user un-saves a trip (record delete + saveCount -1, no mirror) allow', () => { const bt = z.batch(); bt.delete(z.doc(`tripSaves/${Z}__t18z`)); bt.set(z.doc('trips/t18z'), { saveCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
-    await ok('v3.18 SUSPENDED user withdraws a trip copy (record delete + copyCount -1) allow', () => { const bt = z.batch(); bt.delete(z.doc(`copies/${Z}__t18z`)); bt.set(z.doc('trips/t18z'), { copyCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
+    await ok('v3.18 SUSPENDED user withdraws a trip copy (record delete + seenCount -1) allow', () => { const bt = z.batch(); bt.delete(z.doc(`seen/${Z}__t18z`)); bt.set(z.doc('trips/t18z'), { seenCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
     await no('v3.18 a profile owner lowers his OWN followerCount (1 → 0) deny', () => env.authenticatedContext('curatorZ18').firestore().doc('communityProfiles/curatorZ18').update({ followerCount: 0 }));
     await no('v3.18 follow record deleted ALONE by a SUSPENDED user while counted deny', () => z.doc(`follows/${Z}_curatorZ18`).delete());
     await ok('v3.18 SUSPENDED user unfollows (record delete + followerCount -1, no mirror) allow', () => { const bt = z.batch(); bt.delete(z.doc(`follows/${Z}_curatorZ18`)); bt.set(z.doc('communityProfiles/curatorZ18'), { followerCount: inc17(-1, 0) }, { merge: true }); return bt.commit(); });
     /* ===== v3.18 (٣) (ق١١-١٤-٠٩ · ق١١-١٤-١١): المشاهدون أسبوعيًّا — سجل لكل حساب لكل مصدر لكل أسبوع؛ n لا يتحرّك إلا بسجله، و v مشاهدات مفتوحة للموقّعين ===== */
     { const wkOf = (t) => { const d = new Date(t); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - d.getUTCDay() * 86400000).toISOString().slice(0, 10); }; const W18 = wkOf(Date.now()); /* كما تحسبه القاعدة (ق١١-١٤-١٤): أسبوع التقويم من الأحد، ومعرّفه تاريخ أحده */ const MON18 = new Date(Date.parse(W18 + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10); /* اثنين هذا الأسبوع */
-      const LS18 = `${Y}_s18`; await seedDoc(`userCityLists/${LS18}`, { ownerId: Y, cityId: 's18', public: false, sharedWith: [W], bookmarkCount: 0, copyCount: 0, viewCount: 0, splitV: 1, index: [] }); /* قائمة خاصة مشارَكة مع W */
+      const LS18 = `${Y}_s18`; await seedDoc(`userCityLists/${LS18}`, { ownerId: Y, cityId: 's18', public: false, sharedWith: [W], bookmarkCount: 0, seenCount: 0, viewCount: 0, splitV: 1, index: [] }); /* قائمة خاصة مشارَكة مع W */
       const vRec = (u, k, id, m) => `viewers/${u}__${k}__${id}__${m || W18}`, vCnt = (k, id, m) => `viewerCounts/${k}__${id}__${m || W18}`;
       const view = (ctx, u, k, id, n, v, extra) => () => { const bt = ctx.batch(); bt.set(ctx.doc(vRec(u, k, id)), Object.assign({ uid: u, at: ts17() }, extra || {})); bt.set(ctx.doc(vCnt(k, id)), { n: inc17(1, n), v: inc17(1, v) }, { merge: true }); return bt.commit(); };
       await ok('v3.18 (3) first view of a public list this week: my record + the week document (n = 1, v = 1) allow', view(w, W, 'l', LP, 1, 1));
@@ -1723,10 +1737,10 @@ const no = (label, f) => expect(false, label, f);
       { let n5 = null; await env.withSecurityRulesDisabled(async (ctx) => { const d = await ctx.firestore().doc(vCnt('l', LP, WK(5))).get(); n5 = d.exists ? d.data() : null; }); if (n5 && n5.n === 1 && n5.v === 3) { pass++; console.log('PASS  v3.18 (7) the old week\'s counter is unchanged after its record was deleted (n 1 · v 3)'); } else { fail++; console.log('FAIL  v3.18 (7) the old week\'s counter is unchanged after its record was deleted  →  ' + JSON.stringify(n5)); } }
       /* ===== v3.18 (٩) (ق١١-١٤-٢١): المشارَك يُخرج نفسه — قائمة · مستند تصنيف · رحلة ===== */
       const L19 = `${Y}_s19`, C19 = `${Y}_s19_coffee`; const NM = {}; NM[W] = 'Wn'; NM[X] = 'Xn';
-      await seedDoc(`userCityLists/${L19}`, { ownerId: Y, cityId: 's19', public: false, sharedWith: [W, X], sharedWithNames: NM, bookmarkCount: 0, copyCount: 0, viewCount: 0, splitV: 1, index: [] });
+      await seedDoc(`userCityLists/${L19}`, { ownerId: Y, cityId: 's19', public: false, sharedWith: [W, X], sharedWithNames: NM, bookmarkCount: 0, seenCount: 0, viewCount: 0, splitV: 1, index: [] });
       await seedDoc(`userCityListCats/${C19}`, { ownerId: Y, cityId: 's19', catId: 'coffee', public: false, sharedWith: [W, X], active: true, places: [] });
       await seedDoc('trips/t19', { ownerId: Y, public: false, sharedWith: [W, X], sharedWithNames: NM, title: 'T19' }); await seedDoc('trips/t19z', { ownerId: Y, public: false, sharedWith: [Z], title: 'T19z' });
-      await seedDoc(`userCityLists/${Y}_s19b`, { ownerId: Y, cityId: 's19b', public: false, sharedWith: [W], bookmarkCount: 0, copyCount: 0, viewCount: 0, splitV: 1, index: [] });
+      await seedDoc(`userCityLists/${Y}_s19b`, { ownerId: Y, cityId: 's19b', public: false, sharedWith: [W], bookmarkCount: 0, seenCount: 0, viewCount: 0, splitV: 1, index: [] });
       if (!FVP) console.log('INFO  v3.18 (9): not measured (FieldValue not available in this runner)');
       else { const leave = (ctx, path, u, extra) => () => { const p = Object.assign({ sharedWith: FVP.arrayRemove(u) }, extra || {}); p['sharedWithNames.' + u] = FVP.delete(); return ctx.doc(path).update(p); };
         await no('v3.18 (9) a member removes ANOTHER member deny', () => w.doc(`userCityLists/${L19}`).update({ sharedWith: FVP.arrayRemove(X) }));
@@ -1773,15 +1787,15 @@ const no = (label, f) => expect(false, label, f);
     await no('v3.17 a seeded trip-save record deleted ALONE while counted deny', () => x.doc(`tripSaves/${X}__t17`).delete());
 
     // --- (١١) النسخ: قائمة ورحلة مربوطتان · سجل نسخ المكان المفرد حرّ ---
-    const cp17 = (who, uid, on, explicit) => () => { const bt = who.batch(); const rec = who.doc(`copies/${uid}__${LQ}`); if (on) bt.set(rec, { uid: uid, kind: 'list', docKey: LQ, at: ts17() }); else bt.delete(rec);
-      bt.set(who.doc(`userCityLists/${LQ}`), { copyCount: inc17(on ? 1 : -1, explicit) }, { merge: true }); return bt.commit(); };
+    const cp17 = (who, uid, on, explicit) => () => { const bt = who.batch(); const rec = who.doc(`seen/${uid}__${LQ}`); if (on) bt.set(rec, { uid: uid, kind: 'list', docKey: LQ, at: ts17() }); else bt.delete(rec);
+      bt.set(who.doc(`userCityLists/${LQ}`), { seenCount: inc17(on ? 1 : -1, explicit) }, { merge: true }); return bt.commit(); };
     await ok('v3.17 list copy (record + increment(1)) allow', cp17(c, C, true, 3));
-    await no('v3.17 list-copy record deleted ALONE while counted deny', () => c.doc(`copies/${C}__${LQ}`).delete());
+    await no('v3.17 list-copy record deleted ALONE while counted deny', () => c.doc(`seen/${C}__${LQ}`).delete());
     await ok('v3.17 list copy removed (record delete + increment(-1)) allow', cp17(c, C, false, 2));
-    await no('v3.17 trip-copy record created ALONE deny', () => c.doc(`copies/${C}__t17`).set({ uid: C, kind: 'trip', docKey: 't17' }));
-    await no('v3.17 a seeded list-copy record deleted ALONE while counted deny', () => x.doc(`copies/${X}__${LQ}`).delete());
-    await ok('v3.17 single-place attribution record (kind place, no counter) created alone allow', () => c.doc(`copies/${C}__${LQ}:coffee:p1`).set({ uid: C, kind: 'place', docKey: `${LQ}:coffee:p1`, at: ts17() }));
-    await ok('v3.17 single-place attribution record deleted alone allow', () => c.doc(`copies/${C}__${LQ}:coffee:p1`).delete());
+    await no('v3.17 trip-copy record created ALONE deny', () => c.doc(`seen/${C}__t17`).set({ uid: C, kind: 'trip', docKey: 't17' }));
+    await no('v3.17 a seeded list-copy record deleted ALONE while counted deny', () => x.doc(`seen/${X}__${LQ}`).delete());
+    await no('v3.20 (2) a place record outside the counter form p_<hash> deny (a place view always counts)', () => c.doc(`seen/${C}__${LQ}:coffee:p1`).set({ uid: C, kind: 'place', docKey: `${LQ}:coffee:p1`, at: ts17() }));
+    await ok('v3.17 a record that does not exist deleted alone allow', () => c.doc(`seen/${C}__${LQ}:coffee:p1`).delete());
 
     // --- (١١ · ق٣-١) المتابعة ---
     const fl17 = (who, uid, cur, on, explicit, counter) => () => { const bt = who.batch(); const rec = who.doc(`follows/${uid}_${cur}`); if (on) bt.set(rec, { followerUid: uid, curatorUid: cur, at: ts17() }); else bt.delete(rec);
@@ -1883,13 +1897,13 @@ const no = (label, f) => expect(false, label, f);
 
     // --- (١٥ · ق١١-١٢-٠٦) إضافات المراجعة المستقلة ---
     await env.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore();
-      await db.doc(`copies/${W}__${LQ}`).set({ uid: W, kind: 'place', docKey: LQ }); // سجل من نوع آخر في مسار سجل نسخ القائمة
+      await db.doc(`seen/${W}__${LQ}`).set({ uid: W, kind: 'place', docKey: LQ }); // سجل من نوع آخر في مسار سجل نسخ القائمة
       await db.doc('analytics/sessions_2026-08-18__all__junk17').set({ count: 1 }); });
-    await no('v3.17 copyCount +1 on a list with a record of ANOTHER kind (place) in the record path deny', () => { const bt = c.batch(); bt.set(c.doc(`copies/${C}__${LQ}`), { uid: C, kind: 'place', docKey: LQ }); bt.set(c.doc(`userCityLists/${LQ}`), { copyCount: inc17(1, 3) }, { merge: true }); return bt.commit(); });
-    await no('v3.17 copyCount -1 on a list by deleting a record of ANOTHER kind deny (the drain)', () => { const bt = w.batch(); bt.delete(w.doc(`copies/${W}__${LQ}`)); bt.set(w.doc(`userCityLists/${LQ}`), { copyCount: inc17(-1, 1) }, { merge: true }); return bt.commit(); });
-    await no('v3.17 copyCount +1 on a trip with a record of ANOTHER kind (place) deny', () => { const bt = c.batch(); bt.set(c.doc(`copies/${C}__t17`), { uid: C, kind: 'place', docKey: 't17' }); bt.set(c.doc('trips/t17'), { copyCount: inc17(1, 3) }, { merge: true }); return bt.commit(); });
-    await no('v3.17 copyCount +1 on a list with a record of kind TRIP in the record path deny', () => { const bt = c.batch(); bt.set(c.doc(`copies/${C}__${LQ}`), { uid: C, kind: 'trip', docKey: LQ }); bt.set(c.doc(`userCityLists/${LQ}`), { copyCount: inc17(1, 3) }, { merge: true }); return bt.commit(); });
-    await ok('v3.17 delete of an ordinary copy record that does not exist allow (as before)', () => x.doc(`copies/${X}__ghost17`).delete());
+    await no('v3.17 seenCount +1 on a list with a record of ANOTHER kind (place) in the record path deny', () => { const bt = c.batch(); bt.set(c.doc(`seen/${C}__${LQ}`), { uid: C, kind: 'place', docKey: LQ }); bt.set(c.doc(`userCityLists/${LQ}`), { seenCount: inc17(1, 3) }, { merge: true }); return bt.commit(); });
+    await no('v3.17 seenCount -1 on a list by deleting a record of ANOTHER kind deny (the drain)', () => { const bt = w.batch(); bt.delete(w.doc(`seen/${W}__${LQ}`)); bt.set(w.doc(`userCityLists/${LQ}`), { seenCount: inc17(-1, 1) }, { merge: true }); return bt.commit(); });
+    await no('v3.17 seenCount +1 on a trip with a record of ANOTHER kind (place) deny', () => { const bt = c.batch(); bt.set(c.doc(`seen/${C}__t17`), { uid: C, kind: 'place', docKey: 't17' }); bt.set(c.doc('trips/t17'), { seenCount: inc17(1, 3) }, { merge: true }); return bt.commit(); });
+    await no('v3.17 seenCount +1 on a list with a record of kind TRIP in the record path deny', () => { const bt = c.batch(); bt.set(c.doc(`seen/${C}__${LQ}`), { uid: C, kind: 'trip', docKey: LQ }); bt.set(c.doc(`userCityLists/${LQ}`), { seenCount: inc17(1, 3) }, { merge: true }); return bt.commit(); });
+    await ok('v3.17 delete of an ordinary copy record that does not exist allow (as before)', () => x.doc(`seen/${X}__ghost17`).delete());
     await no('v3.17 analytics doc with a junk id is not readable by a guest', () => guest.doc('analytics/sessions_2026-08-18__all__junk17').get());
     await ok('v3.17 analytics doc with a junk id is readable by the app owner', () => owner.doc('analytics/sessions_2026-08-18__all__junk17').get());
     await no('v3.17 curator request filed with time zero deny', () => env.authenticatedContext('userQ17').firestore().doc('curatorRequests/userQ17').set({ uid: 'userQ17', text: 'x', at: 0, status: 'pending' }));
@@ -1908,9 +1922,9 @@ const no = (label, f) => expect(false, label, f);
     const ids19 = (n) => Array.from({ length: n }, (_, i) => 'shareduser19x' + ('000' + i).slice(-3));
     await env.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore();
       await db.doc('communityProfiles/' + CU).set({ hasAnyPublicContent: true, followerCount: 0, viewCount: 0 });
-      await db.doc('trips/t19pub').set({ ownerId: Q, public: true, sharedWith: [], saveCount: 0, copyCount: 0, viewCount: 0, title: 'Q public' });
-      await db.doc('trips/t19priv').set({ ownerId: Q, public: false, sharedWith: [], saveCount: 0, copyCount: 0, viewCount: 0, title: 'Q private' });
-      await db.doc('trips/t19sh').set({ ownerId: Q, public: false, sharedWith: [P], saveCount: 0, copyCount: 0, viewCount: 0, title: 'Q shared with P' });
+      await db.doc('trips/t19pub').set({ ownerId: Q, public: true, sharedWith: [], saveCount: 0, seenCount: 0, viewCount: 0, title: 'Q public' });
+      await db.doc('trips/t19priv').set({ ownerId: Q, public: false, sharedWith: [], saveCount: 0, seenCount: 0, viewCount: 0, title: 'Q private' });
+      await db.doc('trips/t19sh').set({ ownerId: Q, public: false, sharedWith: [P], saveCount: 0, seenCount: 0, viewCount: 0, title: 'Q shared with P' });
       await db.doc(`userCityLists/${Q}_c19`).set({ ownerId: Q, public: true, sharedWith: [], favoriteCount: 0 });
       await db.doc(`userCityLists/${P}_cap19`).set({ ownerId: P, public: false, sharedWith: [], favoriteCount: 0 });
       await db.doc('nicknames/n19p').set({ uid: P, nickname: 'N19p' });
@@ -1922,17 +1936,18 @@ const no = (label, f) => expect(false, label, f);
 
     // --- (١) المستند اليومي للحساب: ثلاثة عشر مفتاحًا جديدًا · ستة مفاتيح على الأكثر في التحديث
     const SC = 'stats_curators/' + CU + '__' + D0, SC2 = 'stats_curators/' + CU + '__' + DP;
-    const ALL19 = ['page_view', 'follow', 'contact_click', 'ref_social', 'ref_card', 'export', 'save', 'bm_list', 'bm_trip', 'copy_list', 'copy_trip', 'from_community', 'from_link', 'from_curator', 'place_open', 'fol_community', 'fol_link', 'fol_curator', 'place_bm', 'visitor_day', 'visit_day'];
+    const ALL19 = /* v3.20 (4): eighteen — save · copy_list · copy_trip left */ ['page_view', 'follow', 'contact_click', 'ref_social', 'ref_card', 'export', 'bm_list', 'bm_trip', 'from_community', 'from_link', 'from_curator', 'place_open', 'fol_community', 'fol_link', 'fol_curator', 'place_bm', 'visitor_day', 'visit_day'];
     await ok('v3.19 (1) stats_curators create with new keys (bm_list · from_community · visitor_day)', () => p.doc(SC).set({ bm_list: 1, from_community: 1, visitor_day: 1 }));
-    await ok('v3.19 (1) stats_curators update SIX keys in one write allow', () => q.doc(SC).update({ bm_trip: 1, copy_list: 1, copy_trip: 1, from_link: 1, from_curator: 1, place_open: 1 }));
-    await no('v3.19 (1) stats_curators update SEVEN keys in one write deny (cap as the events doc)', () => q.doc(SC).update({ fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, page_view: 1, follow: 1, save: 1 }));
+    await ok('v3.19 (1) stats_curators update SIX keys in one write allow', () => q.doc(SC).update({ bm_trip: 1, contact_click: 1, ref_social: 1, from_link: 1, from_curator: 1, place_open: 1 }));
+    for (const k of ['save', 'copy_list', 'copy_trip']) await no('v3.20 (4) stats_curators ' + k + ' deny (the key left with Save and Copy)', () => q.doc(SC).update({ [k]: 1 }));
+    await no('v3.19 (1) stats_curators update SEVEN keys in one write deny (cap as the events doc)', () => q.doc(SC).update({ fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, page_view: 1, follow: 1, export: 1 }));
     await ok('v3.19 (1) stats_curators update the remaining new keys allow', () => q.doc(SC).update({ fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, visit_day: 1 }));
     await no('v3.19 (1) stats_curators new key decrease deny', () => p.doc(SC).update({ bm_list: 0 }));
     await no('v3.19 (1) stats_curators new key +51 deny (cap)', () => p.doc(SC).update({ visitor_day: 52 }));
     await no('v3.19 (1) stats_curators unknown key deny', () => p.doc(SC).update({ visitors: 1 }));
     await no('v3.19 (1) stats_curators new key with NO sign-in deny', () => guest.doc(SC2).set({ bm_list: 1 }));
     await no('v3.19 (1) stats_curators create with SEVEN keys deny (six per write, create included)', () => p.doc(SC2).set(ALL19.slice(0, 7).reduce((o, k) => { o[k] = 1; return o; }, {})));
-    await ok('v3.19 (1) stats_curators create with SIX keys on tomorrow\'s doc allow (the longest date path)', () => p.doc(SC2).set(ALL19.slice(15).reduce((o, k) => { o[k] = 1; return o; }, {})));
+    await ok('v3.19 (1) stats_curators create with SIX keys on tomorrow\'s doc allow (the longest date path)', () => p.doc(SC2).set(ALL19.slice(12).reduce((o, k) => { o[k] = 1; return o; }, {})));
     await ok('v3.19 (1) stats_curators daily doc read by its account', () => cu.doc(SC).get());
 
     // --- (٢) إحصاء الرحلة: الأبواب الثلاثة · لا يعدّ إلا من يراها
@@ -1945,11 +1960,12 @@ const no = (label, f) => expect(false, label, f);
     await no('v3.19 (2) stats_trips unknown key deny', () => p.doc('stats_trips/t19pub').update({ open_total: 1 }));
     await ok('v3.19 (2) stats_trips daily doc with a door key allow', () => p.doc('stats_trips/t19pub__' + D0).set({ open_community: 1 }));
 
-    // --- (٣) مستند المكان في قائمته: save · bm
+    // --- (٣) مستند المكان في قائمته: bm (v3.20: save خرج)
     const SP = `stats_places/${Q}_c19__aaaaaaaaaaaa1901`;
-    await ok('v3.19 (3) stats_places create with save and bm allow', () => p.doc(SP).set({ save: 1, bm: 1 }));
-    await ok('v3.19 (3) stats_places update save +1 with open_total allow', () => r.doc(SP).update({ save: 2, open_total: 1 }));
-    await no('v3.19 (3) stats_places bm decrease deny', () => p.doc(SP).update({ bm: 0 }));
+    await ok('v3.19 (3) stats_places create with bm allow', () => p.doc(SP).set({ bm: 1 }));
+    await no('v3.20 (4) stats_places save deny (the key left with Save)', () => r.doc(SP).update({ save: 1 }));
+    await ok('v3.19 (3) stats_places update bm +1 with open_total allow', () => r.doc(SP).update({ bm: 2, open_total: 1 }));
+    await no('v3.19 (3) stats_places bm decrease deny', () => p.doc(SP).update({ bm: 1 }));
     await no('v3.19 (3) stats_places unknown key deny', () => p.doc(SP).update({ saves: 1 }));
 
     // --- (١٠) أسبوع القائمة: place_open_w على «القائمة__w_تاريخ الأحد» (ق١٢-٠١-٠٨ · نص المعرّف الأسبوعي معتمد حرفيًّا بـق١٢-٠١-٠٩ بعد المراجعة المستقلة). لم تُشغَّل على محرّك بعد — أول تشغيل لها في GitHub
@@ -1978,7 +1994,8 @@ const no = (label, f) => expect(false, label, f);
     // --- (٥) أحداث التطبيق: ثمانية مفاتيح جديدة
     const EV = 'analytics/events_' + D0 + '__all__c19';
     await ok('v3.19 (5) events create with six of the ELEVEN new keys allow', () => p.doc(EV).set({ pub_list_open: 1, pub_trip_open: 1, acct_open: 1, curator_open: 1, list_bm: 1, trip_bm: 1 }));
-    await ok('v3.19 (5) events update the five other new keys allow', () => p.doc(EV).update({ place_bm: 1, list_copy: 1, trip_copy: 1, place_save: 1, follow_add: 1 }));
+    await ok('v3.19 (5) events update the two other new keys allow', () => p.doc(EV).update({ place_bm: 1, follow_add: 1 }));
+    for (const k of ['list_copy', 'trip_copy', 'place_save']) await no('v3.20 (4) events ' + k + ' deny (the key left with Save and Copy)', () => p.doc(EV).update({ [k]: 1 }));
     await no('v3.19 (5) events update seven keys deny (the standing cap)', () => p.doc(EV).update({ pub_list_open: 2, pub_trip_open: 2, acct_open: 2, curator_open: 2, list_bm: 2, trip_bm: 2, place_bm: 2 }));
     await no('v3.19 (5) events unknown key deny (the unsplit copy key is not accepted)', () => p.doc(EV).update({ copy_add: 1 }));
 
@@ -2034,7 +2051,8 @@ const no = (label, f) => expect(false, label, f);
     await ok('v3.19 (9) unmark: record deleted + counter 2→1 allow', () => unmark(p, P, H, 1));
     await ok('v3.19 (9) counter read (single doc) by a signed-in account allow', () => r.doc(CT).get());
     await no('v3.19 (9) counter read by a guest deny', () => guest.doc(CT).get());
-    await no('v3.19 (9) counters LISTED by a user deny (the ranking is the app owner\'s)', () => r.collection('placeMarkCounts').get());
+    await ok('v3.20 (5) counters listed by a signed-in user allow (bookmarks beside viewers in Popular)', () => r.collection('placeMarkCounts').get());
+    await no('v3.20 (5) counters listed by a guest deny', () => guest.collection('placeMarkCounts').get());
     await ok('v3.19 (9) counters listed by the app owner allow', () => owner.collection('placeMarkCounts').get());
     await ok('v3.19 (9) own record read allow', () => q.doc(PM(Q, H)).get());
     await no('v3.19 (9) another account\'s record read deny', () => r.doc(PM(Q, H)).get());

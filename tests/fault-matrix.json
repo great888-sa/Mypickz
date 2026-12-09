@@ -1,6 +1,6 @@
 {
- "build": "M2-ID-r121",
- "at": "2026-12-02",
+ "build": "M2-ID-r122",
+ "at": "2026-12-09",
  "modes": [
   "network",
   "permission",
@@ -1186,7 +1186,8 @@
    "why": "",
    "detail": {
     "changed": [
-     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_fmA"
     ],
     "text": ""
    },
@@ -1697,7 +1698,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1796203786708_mztx3"
+     "trips/trip_1796786192009_0mdlc"
     ],
     "text": ""
    },
@@ -1722,7 +1723,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1796203788797_gdpnh"
+     "trips/trip_1796786194093_p9s74"
     ],
     "text": ""
    },
@@ -1736,7 +1737,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1796203789804_5mugg"
+     "trips/trip_1796786195042_e3dga"
     ],
     "text": ""
    },
@@ -2732,7 +2733,8 @@
    "why": "",
    "detail": {
     "changed": [
-     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_fmA"
     ],
     "text": ""
    },
@@ -2812,6 +2814,9 @@
    "v": "ok",
    "why": "",
    "detail": {
+    "changed": [
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_fmA"
+    ],
     "text": "Marked as Top ★ — shown on your curator page once you are a curator | Removed from your top places"
    },
    "group": "curators",
@@ -2862,7 +2867,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1796203857696_w4rfiz"
+     "reports/r_1796786261253_cp2twm"
     ],
     "text": "Thanks — reported"
    },
@@ -2894,7 +2899,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1796203859576_m7qvzs"
+     "reports/r_1796786263083_771s2m"
     ],
     "text": "Thanks — reported"
    },
@@ -3301,7 +3306,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Welcome ✓"
+    "text": "Username sign-in is unavailable right now. Use your email."
    },
    "group": "account",
    "kind": "write"
@@ -3312,7 +3317,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Welcome ✓ | Welcome ✓"
+    "text": "Welcome ✓"
    },
    "group": "account",
    "kind": "write"
@@ -3355,7 +3360,7 @@
     "changed": [
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "nicknames/faultnick1796203884813",
+     "nicknames/faultnick1796786287672",
      "stats/users"
     ],
     "text": "Account created ✓"
@@ -3384,7 +3389,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1796203886437"
+     "nicknames/faultnick1796786289279"
     ],
     "text": "Account created ✓ | Account created ✓"
    },
@@ -3401,7 +3406,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1796203887184"
+     "nicknames/faultnick1796786289986"
     ],
     "text": "Account created ✓"
    },
@@ -3498,9 +3503,9 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_paris",
-     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3196359",
-     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3203789"
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_r74a",
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_r74b",
+     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB"
     ],
     "text": "Nickname saved ✓"
    },
@@ -3528,9 +3533,9 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_paris",
-     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3196359",
-     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3203789"
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_r74a",
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_r74b",
+     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB"
     ],
     "text": "Nickname saved ✓ | Nickname saved ✓"
    },
@@ -3547,9 +3552,9 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_paris",
-     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3196359",
-     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_3203789"
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_r74a",
+     "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_r74b",
+     "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB"
     ],
     "text": "Nickname saved ✓"
    },
@@ -3921,7 +3926,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1796203929927_6pjht6"
+     "reports/r_1796786332306_dwqcb3"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3946,8 +3951,8 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1796203932052_q9dlvm",
-     "reports/r_1796203932052_ojn4w4"
+     "reports/r_1796786334363_xr5zx3",
+     "reports/r_1796786334363_5dvuci"
     ],
     "text": "Thanks — we will look into it | Thanks — we will look into it"
    },
@@ -3961,7 +3966,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1796203933086_p00e3n"
+     "reports/r_1796786335350_23ab0m"
     ],
     "text": "Thanks — we will look into it"
    },

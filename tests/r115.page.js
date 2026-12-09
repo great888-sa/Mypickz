@@ -53,12 +53,6 @@
     var c0 = bufSum(/^analytics\/events_.*__coffee$/, 'place_open').n, s0 = bufSum(/^stats_places\/uOTH_r110p__/, 'open_total').n;
     var evc = document.createEvent('Event'); evc.initEvent('click', true, true); if (tile){ tile.addEventListener('click', function(e){ e.preventDefault(); }); tile.dispatchEvent(evc); } await wait(60);
     var sp = bufSum(/^stats_places\/uOTH_r110p__/, 'open_total'); o.click = { cat: bufSum(/^analytics\/events_.*__coffee$/, 'place_open').n - c0, openTotal: sp.n - s0, path: sp.path }; box.remove();
-    /* saved by — بالفعل كاملًا */
-    var top0 = (await mpData.placeCounts.top(30)).filter(function(x){ return x.name === 'Other Cafe'; }).length;
-    await saveOthersPlace('uOTH', 'r110p', 'coffee', 'x1'); await wait(80); var t1 = (await mpData.placeCounts.top(30)).filter(function(x){ return x.name === 'Other Cafe'; })[0] || {};
-    await saveOthersPlace('uOTH', 'r110p', 'coffee', 'x1'); await wait(80); var t2 = (await mpData.placeCounts.top(30)).filter(function(x){ return x.name === 'Other Cafe'; })[0] || {};
-    var sb3 = await mpTrack.savedBy(currentUser.uid, t1.url, 'Other Cafe', 'r110p'); await wait(40); var t3 = (await mpData.placeCounts.top(30)).filter(function(x){ return x.name === 'Other Cafe'; })[0] || {}; /* r117-أ: نداء مباشر ثالث من الحافظ نفسه — سجله قائم فلا يُعدّ (counted: false) والعدّاد كما هو */
-    o.savedBy = [t1.count, t1.name, t1.url, t2.count]; o.savedBy3 = [t3.count, !!sb3 && sb3.counted, !!sb3 && /^[a-f0-9]{16}$/.test(sb3.id)]; o.savedTop0 = top0;
     /* دخول رحلة */
     var ta0 = bufSum(/^stats_places\/uOTH_r110p__/, 'trip_add').n; cmAddOthersPlaceToTrip('r110p', 'coffee', 'x1', 'uOTH', 'Other Cafe'); await wait(20); try{ document.getElementById('tripPickerBackdrop').classList.remove('show'); }catch(_){}
     if (o.idMulti){ await tripAddContinue(o.idMulti); await wait(120); } var ta = bufSum(/^stats_places\/uOTH_r110p__/, 'trip_add'); var tmm = userTrips.find(function(x){ return x.id === o.idMulti; });
@@ -171,22 +165,6 @@
   }catch(e){ o.errG = String(e && e.stack || e); }
 
   /* ── (ح) ما وجدته المراجعة المستقلة (١١ نوفمبر) — كل بند بقياسه ── */
-  try{ /* saved by: مكان من قائمة غير عامة لا يُنشر في العدّاد المقروء للجميع · من قائمة عامة يُعدّ ويحمل علامته · وحذف نسخته يُنقصه */
-    var get0 = mpData.cityLists.get; var mk = function(pub, pid, nm){ return { ownerId: 'uOTH', cityId: 'r110p', cityName: 'Parityville', nickname: 'oth', public: pub, sharedWith: pub ? [] : [currentUser.uid], categories: { coffee: { active: true, places: [{ id: pid, name: nm, url: 'https://maps.app.goo.gl/' + pid }] } } }; };
-    var cntOf = async function(nm){ var t = (await mpData.placeCounts.top(60)).filter(function(x){ return x.name === nm; })[0]; return t ? t.count : null; };
-    var mineOf = function(nm){ return (((myCityListData || {}).categories || {}).coffee || { places: [] }).places.filter(function(q){ return q && q.name === nm; })[0] || null; };
-    try{
-      mpData.cityLists.get = async function(u, c){ if (u === 'uOTH' && c === 'r110p') return mk(false, 'xpriv', 'Private Bean'); return get0.apply(this, arguments); };
-      await saveOthersPlace('uOTH', 'r110p', 'coffee', 'xpriv'); await wait(80); cityListCityId = 'r110p'; await loadMyCityList('r110p'); var mP = mineOf('Private Bean');
-      o.sbPrivate = [await cntOf('Private Bean'), !!mP, !!(mP && mP.source && mP.source.cnt)];
-      mpData.cityLists.get = async function(u, c){ if (u === 'uOTH' && c === 'r110p') return mk(true, 'xpub', 'Public Bean'); return get0.apply(this, arguments); };
-      await saveOthersPlace('uOTH', 'r110p', 'coffee', 'xpub'); await wait(80); cityListCityId = 'r110p'; await loadMyCityList('r110p'); var mQ = mineOf('Public Bean');
-      o.sbPublic = [await cntOf('Public Bean'), !!(mQ && mQ.source && /^[a-f0-9]{16}$/.test(String(mQ.source.cnt)))]; /* r117-أ: العلامة معرّف العدّاد */
-      mpData.cityLists.get = get0;
-      var ixQ = userGetEntry('coffee').places.indexOf(mQ); await plDeleteRow('coffee', ixQ); await wait(120); o.sbAfterDelete = [await cntOf('Public Bean'), !mineOf('Public Bean')];
-      var ixP = userGetEntry('coffee').places.indexOf(mineOf('Private Bean')); if (ixP >= 0){ await plDeleteRow('coffee', ixP); await wait(120); } o.sbPrivAfter = [await cntOf('Private Bean'), !mineOf('Private Bean')];
-    } finally { mpData.cityLists.get = get0; }
-  }catch(e){ o.errH1 = String(e && e.stack || e); }
   try{ /* الوصول: يسقط بعد أسبوع · ويُستهلك عند أول دخول مكتمل — فلا يعيد فتح الوجهة في جلسة لاحقة · وسجل المستخدم الجديد يأخذ حقوله عبر registerUserRecord نفسها */
     var c0g = cmOpenList; var opened = []; cmOpenList = function(a, b, c){ opened.push([a, b, c]); };
     try{

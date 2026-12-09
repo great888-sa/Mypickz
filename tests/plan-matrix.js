@@ -175,7 +175,7 @@ const OPS = [
 /* دوال تحفظ الرحلة ولا تمسّ الخطة — خارج المصفوفة بسببها (يقرؤها التدقيق §36) */
 const NOT_PLAN = {
   saveTrip: 'الحفظ نفسه', tbTouch: 'علامة «الجلسة تغيّرت» (r108 — لا تكتب في الخادم)', tbSaveNow: 'الكتابة عند الزر', tbSessionRestore: 'استعادة تحرير انقطع — تُمتحن في محطة r108', tripViewSave: 'حفظ العرض (يُغطّى بمستدعيه)',
-  copyOthersTrip: 'نسخة جديدة من رحلة الغير — لا تعدّل خطة قائمة', dpSyncWithList: 'أعلام العام/المشارَك فقط (r103)', removeTripShare: 'المشاركة فقط',
+  dpSyncWithList: 'أعلام العام/المشارَك فقط (r103)', removeTripShare: 'المشاركة فقط',
   shareTripWithSomeone: 'المشاركة فقط', toggleTripPublic: 'العلم العام فقط', sgSaveTarget: 'مجموعات المشاركة', tbDTStay: 'يُغطّى في b.dtRoute', tbDTTime: 'يُغطّى في b.dtRoute',
 };
 module.exports = { OPS, NOT_PLAN, CTX: ['K1', 'K2', 'K3c', 'K3l'], CTX_NAME: { K1: 'خطة يوم · داخل المدينة', K2: 'خطة يوم · رحلة يوم', K3c: 'رحلة فيها يوم خطّي · يوم مدينة', K3l: 'رحلة فيها يوم خطّي · اليوم الخطّي' } };

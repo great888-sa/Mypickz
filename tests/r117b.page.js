@@ -1,5 +1,5 @@
 // MyPickz — tests/r117b.page.js (r117-ج · ١١ نوفمبر ٢٠٢٦): المعالجات الثمانية التي كانت بلا محطة باسمها — يُنفَّذ داخل الصفحة (تقرؤه tests/journey.js)
-// tbSelCity · tbAddCityToggle · tbAddCity · addrModalAddCity · curPickChip · curEditPlace · exportOtherList · exportOwnTripRow — كلٌّ بنصّ معالجه المرسوم على زرّه.
+// tbSelCity · tbAddCityToggle · tbAddCity · addrModalAddCity · curPickChip · curEditPlace · exportOwnTripRow · ومعاينة إرسال ما لغيري (r122) — كلٌّ بنصّ معالجه المرسوم على زرّه.
 // المتطلّب (من جهة Node): منتقٍ uCR117 بقائمة عامة في r117a · قائمتي العامة في r117a (coffee: mp1) · رحلتي trip_r117h · رحلة مشارَكة معي trip_shr117 (في المخزن). يعيد JSON واحدًا.
 (async function(){
   var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
@@ -98,18 +98,12 @@
     o.editGone = [toasts.slice(), plEdit, !!(q('#plPlaceBackdrop') && q('#plPlaceBackdrop').classList.contains('show'))];
   }catch(e){ o.err4 = String(e && e.stack || e); }
 
-  /* ── (٥) Send as text لقائمة غيري: exportOtherList ── */
+  /* ── (٥) r122: معاينة إرسال قائمة غيري — البطاقة والصورة فقط، بلا نص ── */
   try{
     sent.length = 0; toasts.length = 0; openExportPreviewNow('olist', 'uCR117_r117a'); await wait(60);
-    var xb = byCode('#tripShareBackdrop', 'exportOtherList(');
-    var px = press(xb); if (px && px.out && px.out.then) await px.out; await wait(80);
-    o.olist = [px && px.code, sent.length, sent[0] || '', !!(q('#tripShareBackdrop') && q('#tripShareBackdrop').classList.contains('show'))];
-    /* قائمة زالت: رسالة ولا إرسال */
-    cmCache.lists['uCR117_nowhere'] = { ownerId: 'uCR117', cityId: 'nowhere', public: true }; /* المحور ١ (المراجعة ١١): الزائلة تخرج من ذاكرة السوق */
-    sent.length = 0; toasts.length = 0; await exportOtherList('uCR117', 'nowhere'); o.olistGone = [sent.length, toasts.slice()];
-    o.olistEvict = [typeof cmCache.lists['uCR117_nowhere']];
-    /* خطأ غير الرفض (انقطاع): رسالة البناء لا «لم تعد متاحة»، ولا إخراج من الذاكرة */
-    cmCache.lists['uCR117_r117a'] = cmCache.lists['uCR117_r117a'] || { ownerId: 'uCR117', cityId: 'r117a', public: true }; sent.length = 0; toasts.length = 0; globalThis.__readFail = 'userCityLists/uCR117_r117a'; try{ await exportOtherList('uCR117', 'r117a'); } finally { globalThis.__readFail = null; } o.olistNet = [sent.length, toasts.slice(), typeof cmCache.lists['uCR117_r117a']];
+    var xbd = q('#tripShareBackdrop'); var xcodes = qa('#tripShareBackdrop [onclick]').map(function(el){ return String(el.getAttribute('onclick')); });
+    o.olist = [xcodes.some(function(c){ return c.indexOf("sendExportCard('olist'") === 0; }), xcodes.some(function(c){ return /exportOther|plExportCityList|cmSendCachedPlace/.test(c); }), /Send as text/.test(xbd ? xbd.textContent : ''), !!(xbd && xbd.querySelector('.modal'))];
+    closeExportPreview();
   }catch(e){ o.err5 = String(e && e.stack || e); }
 
   /* ── (٦) Send as text لرحلتي: exportOwnTripRow · ورحلة مشارَكة معي ترسل نصّها بقارئها (لا بمسار رحلتي) ── */
@@ -121,15 +115,8 @@
     o.otrip = [pt && pt.code, currentTripId, viewingSharedTrip, sent.length, (sent[0] || '').split('\n')[0], !!(q('#tripShareBackdrop') && q('#tripShareBackdrop').classList.contains('show'))];
     /* الرحلات المشارَكة معي: زر 📤 المرسوم */
     sharedTrips = [window.__r117hShared]; var host = document.createElement('div'); host.id = 'r117SharedHost'; document.body.appendChild(host); await renderSharedTripsInto(host); await wait(60);
-    var sb = qa('#r117SharedHost [onclick]').filter(function(el){ return /^export/.test(String(el.getAttribute('onclick'))); })[0] || null;
-    sent.length = 0; toasts.length = 0; currentTripId = 'trip_r117h'; var mt0 = (q('#myTripsBody') || {}).innerHTML;
-    var ps = press(sb); if (ps && ps.out && ps.out.then) await ps.out; await wait(260);
-    o.shared = [ps && ps.code, sent.length, (sent[0] || '').split('\n')[0], /Sent via MyPickz/.test(sent[0] || ''), currentTripId, (q('#myTripsBody') || {}).innerHTML === mt0, toasts.slice()];
-    /* المحور ١: رحلة غيري زالت (قراءتها مرفوضة — القاعدة تقرأ بياناتها): رسالة «لم تعد متاحة» ولا إرسال */
-    cmCache.trips['trip_nowhere_r117'] = { id: 'trip_nowhere_r117', ownerId: 'uCR117', public: true };
-    sent.length = 0; toasts.length = 0; await exportOtherTrip('trip_nowhere_r117'); o.sharedGone = [sent.length, toasts.slice()];
-    o.sharedEvict = [typeof cmCache.trips['trip_nowhere_r117']];
-    sent.length = 0; toasts.length = 0; globalThis.__readFail = 'trips/trip_shr117'; try{ await exportOtherTrip('trip_shr117'); } finally { globalThis.__readFail = null; } o.sharedNet = [sent.length, toasts.slice(), sharedTrips.some(function(t){ return t.id === 'trip_shr117'; })];
+    var sb = qa('#r117SharedHost [onclick]').filter(function(el){ return /^(export|openExportPreview)/.test(String(el.getAttribute('onclick'))); })[0] || null;
+    o.shared = [!!sb, (host.textContent.match(/📤/g) || []).length];
     host.remove();
   }catch(e){ o.err6 = String(e && e.stack || e); }
 
