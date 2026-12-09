@@ -1,0 +1,48 @@
+# MyPickz — workers/signin/wrangler.toml
+# الدخول باسم المستخدم (ق١١-٢٦-٢٨ · ق١٢-٠١-٧٣ · ٧٩ · ٨٠ · ق١٢-٠٩-٠١): عامل رابع مستقل — نقطة واحدة POST /signin
+# لا يمسّ عامل الأماكن ولا النبضة ولا النسخ · لا سجلات (كلمة المرور تمرّ به لحظة الطلب)
+name = "mypickz-signin"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+workers_dev = false
+
+routes = [
+  { pattern = "signin.mypickz.app", custom_domain = true }
+]
+
+# لا سجلات ولا مراقبة: لا اسم ولا كلمة مرور ولا خطأ يُكتب في أي مكان
+[observability]
+enabled = false
+
+# مفتاح الويب العام (هو نفسه في src/40-boot.js — معرِّف لا سرّ)
+[vars]
+FIREBASE_WEB_API_KEY = "AIzaSyAZMUTMidMIJCeif5rYBi4MkKa-E4ASAHY"
+
+# عدّاد الفشل للاسم (١٠ في ٢٤ ساعة) وسقف إنذارات اليوم — المعرّف من لوحة Cloudflare
+[[kv_namespaces]]
+binding = "SIGNIN_KV"
+id = "bfffaafa50474090bc332a83ef13a290"
+
+# سقف الدقيقة — تقريبي ولكل موقع من مواقع Cloudflare (يحتاج wrangler 4.36.0 فأحدث)
+[[ratelimits]]
+name = "RL_NAME"
+namespace_id = "2001"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+[[ratelimits]]
+name = "RL_IP"
+namespace_id = "2002"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+# إنذار المالك عند قفل اسم — الوجهة تُحقَن وقت النشر (ALERT_TO) كالنبضة والنسخ
+[[send_email]]
+name = "EMAIL"
+
+# الأسرار (من GitHub Secrets وقت النشر — لا شيء في المستودع):
+#   FIREBASE_SIGNIN_SA_KEY — JSON حساب الخدمة mypickz-signin (Firebase Authentication Viewer + Cloud Datastore Viewer)
