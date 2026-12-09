@@ -1,0 +1,51 @@
+# MyPickz — نشر عامل الدخول باسم المستخدم (signin.mypickz.app)
+# الأسرار المطلوبة في GitHub: CLOUDFLARE_API_TOKEN · CLOUDFLARE_ACCOUNT_ID · ALERT_TO (موجودة) · FIREBASE_SIGNIN_SA_KEY (جديد: JSON حساب الخدمة mypickz-signin)
+name: Deploy signin worker (signin.mypickz.app)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/signin/**"
+      - ".github/workflows/deploy-signin.yml"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check
+        run: node --check workers/signin/src/index.js
+      - name: Local tests (token · lock · switch · one answer for every failure · no email in any reply)
+        run: cd workers/signin && node test.js
+      - name: KV id filled in?
+        run: |
+          if grep -q "PUT_KV_NAMESPACE_ID_HERE" workers/signin/wrangler.toml; then echo "wrangler.toml still has the KV placeholder — create the namespace in Cloudflare and paste its id"; exit 2; fi
+      - name: Dry-run deploy (validates config and bindings)
+        run: npx wrangler@4 deploy --dry-run --config workers/signin/wrangler.toml --outdir /tmp/signin-dry
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret present?
+        env:
+          FIREBASE_SIGNIN_SA_KEY: ${{ secrets.FIREBASE_SIGNIN_SA_KEY }}
+        run: |
+          if [ -z "$FIREBASE_SIGNIN_SA_KEY" ]; then echo "FIREBASE_SIGNIN_SA_KEY secret missing — add it in GitHub → Settings → Secrets (service account JSON: Firebase Authentication Viewer + Cloud Datastore Viewer)"; exit 2; fi
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: workers/signin
+          command: deploy --var ALERT_TO:${{ secrets.ALERT_TO }}
+          secrets: |
+            FIREBASE_SIGNIN_SA_KEY
+        env:
+          FIREBASE_SIGNIN_SA_KEY: ${{ secrets.FIREBASE_SIGNIN_SA_KEY }}
