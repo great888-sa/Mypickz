@@ -9,6 +9,7 @@ async function mpAuthChanged(user){
   if (!user) try{ mpTrack.forget(); }catch(_){} /* r121: خروج — مذكّرتا العدّ على الجهاز لا تبقيان */
   if (!user) try{ localStorage.removeItem('mp_dash_p'); localStorage.removeItem('mp_od_p'); }catch(_){} /* r121 (ق١٢-٠١-١٢ ٤ · المراجعة المستقلة ١ — كانت في resetSessionState فتُمسح مع كل فتح للتطبيق): أرقام اللوحتين المحفوظة على الجهاز تخرج عند الخروج وحذف الحساب فقط */
   if (!user) try{ localStorage.removeItem('mp_vp'); }catch(_){} /* r120 (المراجعة المستقلة ٥ — قيس: كانت تُمسح مع كل فتح للتطبيق فيجري الكنس كل مرة): ذاكرة «كُنس هذا الأسبوع» تُمسح عند الخروج وحذف الحساب فقط — فتح التطبيق بموقّع يُبقيها */ // r72n (ملاحظة المالك ٣): لا أثر لحساب سابق قبل تحميل الجديد
+  if (!user) try{ localStorage.removeItem('mp_seen'); localStorage.removeItem('mp_vm'); /* r122 (ج٥): ومذكّرة مشاهد الأسبوع — كانت في resetSessionState فتُمسح مع كل فتح للتطبيق، فيُعاد طلب السجل كل مرة ويُرفض */ }catch(_){} /* r122 (المراجعة المستقلة ٤ — مقروء: كانت في resetSessionState فتُمسح مع كل فتح للتطبيق، فلا تمنع طلبًا قط): مذكّرة «ما عُددتُ عليه مشاهدًا» تُمسح عند الخروج وحذف الحساب فقط — وحساب آخر على الجهاز يبدأ مذكّرته هو (المذكّرة باسم صاحبها) */
   const __other = !!user && (!currentUser || currentUser.uid !== user.uid);
   currentUser = user; const __gen = mpSessionGen; if (user) mpHadUser = true; /* r115-ب */ try{ mpCardArrivalCount(); }catch(_){} /* r116-هـ: وصول برمز بطاقة يُعدّ الآن — بعد معرفة من الداخل وقبل أن يُستهلك الوصول */
   updateUserUI(); mpLeaveNoteShow(); /* r121 (ب-١٠ج): رسالة الخروج الذي فتح هذا التحميل */ if (__other) try{ delDialogForget(); }catch(_){} /* r120 (المراجعتان ٢٤ و٢٥ — قيس): نافذة حذف بقيت من حساب سابق لا تُعرض لمن دخل — وحدث دخول للحساب نفسه لا يغلق نافذته هو */
@@ -20,6 +21,7 @@ async function mpAuthChanged(user){
   if (__gen !== mpSessionGen || (currentUser ? currentUser.uid : null) !== (user ? user.uid : null)) return; /* r120: حدث دخول أحدث تولّى أثناء التحميل (خروج · حساب آخر · أو المستخدم نفسه بعد خروج) — هذا المعالج لا يكمل؛ الأحدث يكمل ويُعلن الجاهزية */
   await syncCitiesFromCityLists(); // ز-١-ج-٢: «مدني» يشمل كل مدينة لي فيها قائمة (مثل قوائم الدليل المهاجَرة بمعرّف المعجم)
   if (user) mpViewerPrune(); /* r120 (ق١١-١٤-٢٤): سجلات مشاهداتي الأقدم من أربعة أسابيع */
+  if (user) mpStampHeal(); /* r122 (ج١١): تأريخ قوائمي ورحلاتي القديمة — مرة */
   if (user) mpPlaceMarkTidy(); /* r121 (قواعد v3.19 ٩): مطابقة سجلات تمييز الأماكن بالمفكرة — مرة في الأسبوع */
   logTiming('User data loaded (bookmarks, My List, Trips) — login features ready');
   resolveAuthReady();
@@ -33,7 +35,7 @@ async function mpAuthChanged(user){
   await initFirebase();
   logTiming('Firebase SDK loaded + initialized');
   /* هـ-٥ (التحليل الجذري): مكتبة Firestore تغلق قناة الاستماع بعد ٦٠ ثانية بلا أهداف نشطة، وأول طلب بعدها يفتح قناة جديدة — وعلى iOS/Safari قد ينتظر فتحها ~٣٠ ثانية (اتصال ميت صامت). مستمع دائم على settings/app يُبقي هدفًا نشطًا فلا تُغلق القناة ولا تُعاد؛ كلفته قراءة واحدة بالجلسة */
-  try{ mpData.settings.watchApp(function(){}, function(e){ if (typeof logTiming === 'function') logTiming('[NET] keep-alive listener error · ' + ((e && e.code) || e)); }); if (typeof logTiming === 'function') logTiming('[NET] keep-alive listener on settings/app'); }catch(e){ if (typeof logTiming === 'function') logTiming('[NET] keep-alive listener not started · ' + (e && e.message)); }
+  try{ mpData.settings.watchApp(function(d){ try{ mpNameSignInSet(d); }catch(_){} /* r122: مفتاح الدخول باسم المستخدم يصل من المستمع نفسه — بلا قراءة إضافية */ }, function(e){ if (typeof logTiming === 'function') logTiming('[NET] keep-alive listener error · ' + ((e && e.code) || e)); }); if (typeof logTiming === 'function') logTiming('[NET] keep-alive listener on settings/app'); }catch(e){ if (typeof logTiming === 'function') logTiming('[NET] keep-alive listener not started · ' + (e && e.message)); }
   // الطلبات دي مستقلة عن بعض — نشغلها بالتوازي بدل التتابع، يقلل وقت التحميل بشكل ملموس
   await Promise.all([
     loadOwnerUid(),

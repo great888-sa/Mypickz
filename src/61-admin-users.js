@@ -27,7 +27,7 @@ async function registerUserRecord(){
 
 let allUsersCache = [];
 
-const EXPECTED_RULES = 'v3.19'; // v3.19 (ق١١-٣٠-٠٨): مفاتيح العدّ اليومي والأبواب وتمييز المكان وسقف المشاركة وحجز الاسم القديم · v3.18 (ق١١-١٤-٠٢): السجل يخرج بعدّاده دائمًا · v3.17 (ق١١-١٢-٠٥): إصلاحات المراجعة الشاملة — المحور ١ (حقل المالك · الربط بالاتجاهين للسجلات الأربعة · أنواع الحقول · نافذة التاريخ …) · r117: «saved by» مربوط بسجل صاحبه · حذف أربعة مفاتيح أحداث · (v3.15 لم تُنشر منفردة) r116-أ: + city الاختياري بـplaceFavoriteCounts · ب-٢-١: + save بـstats_curators // r72t (M4.26 ٧): يُرفع مع كل نشرة — يُقارن بـ settings/app.rulesVersion الذي يكتبه المالك بعد النشر باللوحة
+const EXPECTED_RULES = 'v3.20'; // v3.20 (ق١٢-٠١-٤٢ · ٤٣ · ٥٢ — المرشّح ج): الحفظ والنسخ خرجا وبنيتهما المربوطة صارت «المشاهدون» (seen · seenCount · placeSeenCounts) · ثمانية مفاتيح قياس حُذفت · سرد placeMarkCounts وقراءة placeSeenCounts للموقّعين · سجل place بصيغة عدّاده · v3.19 (ق١١-٣٠-٠٨): مفاتيح العدّ اليومي والأبواب وتمييز المكان وسقف المشاركة وحجز الاسم القديم · v3.18 (ق١١-١٤-٠٢): السجل يخرج بعدّاده دائمًا · v3.17 (ق١١-١٢-٠٥): إصلاحات المراجعة الشاملة — المحور ١ (حقل المالك · الربط بالاتجاهين للسجلات الأربعة · أنواع الحقول · نافذة التاريخ …) · r117: «saved by» مربوط بسجل صاحبه · حذف أربعة مفاتيح أحداث · (v3.15 لم تُنشر منفردة) r116-أ: + city الاختياري بـplaceFavoriteCounts · ب-٢-١: + save بـstats_curators // r72t (M4.26 ٧): يُرفع مع كل نشرة — يُقارن بـ settings/app.rulesVersion الذي يكتبه المالك بعد النشر باللوحة
 async function checkRulesVersion(){ try{ const live = (await mpData.settings.rulesVersion()) || '—'; const ok = live === EXPECTED_RULES; logTiming('[RULES] live=' + live + ' expected=' + EXPECTED_RULES + (ok ? ' ✓' : ' ✗ DRIFT')); return { live: live, ok: ok }; }catch(e){ mpSwallow(e, 'rules version'); return { live: '?', ok: false, why: mpErrText(e) }; } } /* r121 (المراجعة المستقلة ٢): القراءة الفاشلة تترك أثرًا وسببها مقروءًا */
 /* ═══ ب-٢-٢-ب (المسودة v2-ب): نوافذ المالك — اللوحة قشرةً بمجموعاتها (r121: أربع — Numbers أولًا)؛ كل نافذة فرعية داخل dashBackdrop فوقها وتعود إليها بـBack (adminBack يحدّث العدّادات) ═══ */
 function adminBack(){ closeModalById('dashBackdrop'); adminRefreshCounts(); }
@@ -75,7 +75,7 @@ async function statsResidueGone(res){ res.gone = 0; res.goneRec = 0; const dead 
     ids = []; try{ ids = (await mpData.stats.idsWithPrefix('tripSaves', pre, 60)); }catch(e){ mpSwallow(e, 'residue gone list'); left++; }
     for (const id of ids){ await door(function(){ return mpData.tripSaves.toggle(uid, String(id).slice(pre.length), false, { noMirror: true }); }); }
     try{ const w = await mpData.warnings.get(uid); if (w){ await mpData.warnings.remove(uid); out++; } }catch(e){ if (!e || e.code !== 'permission-denied') mpSwallow(e, 'residue warning'); } /* r120 (ق١١-٢٤-١٥ و): إنذار حساب محذوف يزول — وتعذّر قراءته لا يُبقي الشاهد مفتوحًا (المراجعة ٣٧ ٣ — قيس: قاعدة لم تُنشر كانت توقف كنس الحسابات المحذوفة كله) */
-    await many('follows', '_', function(){ return mpData.follows.releaseMine(uid); }); await many('copies', '__', function(){ return mpData.copies.removeMine(uid); }); await many('placeMarks', '__', function(){ return mpData.placeMarks.removeMine(uid); }); /* r121 (أ-٣١) */ await many('viewers', '__', function(){ return mpData.viewers.removeMine(uid); }); await many('placeViewers', '__', function(){ return mpData.placeViewers.removeMine(uid); });
+    await many('follows', '_', function(){ return mpData.follows.releaseMine(uid); }); await many('placeMarks', '__', function(){ return mpData.placeMarks.removeMine(uid); }); /* r121 (أ-٣١) */ await many('seen', '__', function(){ return mpData.seen.removeMine(uid); }); /* r122 */ await many('viewers', '__', function(){ return mpData.viewers.removeMine(uid); }); await many('placeViewers', '__', function(){ return mpData.placeViewers.removeMine(uid); });
     let keys = []; try{ keys = await mpData.nicknames.keysOf(uid); }catch(e){ mpSwallow(e, 'residue gone names'); left++; }
     for (const k of keys){ try{ await mpData.nicknames.remove(k); out++; }catch(e){ mpSwallow(e, 'residue gone name'); left++; } }
     res.goneRec += out; if (left) res.errors++;
@@ -84,10 +84,17 @@ async function statsResidueGone(res){ res.gone = 0; res.goneRec = 0; const dead 
   if (dead.length >= MP_RESIDUE_GONE) res.more = true; }
 function statsResidueLine(r){ if (!r) return '›'; return (r.removed ? 'removed ' + r.removed : 'nothing to remove') + ((r.goneRec || r.gone) ? ' · deleted accounts: ' + (r.goneRec || 0) + ' leftover' + (r.goneRec === 1 ? '' : 's') + ' removed' + (r.gone ? ', ' + r.gone + ' closed' : '') : '') + ' · checked ' + r.checked + (r.pins ? ' · ' + r.pins + ' pins cleaned' : '') + (r.errors ? ' · ' + r.errors + ' unread' : '') + (r.more ? ' · more next time' : '') + ' ›'; }
 async function adminResidueRun(force){ const el = document.getElementById('adminResidueLine'); if (el && force) el.textContent = 'cleaning…'; let r = null; try{ r = await statsResidueSweep(!!force); }catch(e){ mpSwallow(e, 'residue'); } const now = document.getElementById('adminResidueLine'); if (now) now.textContent = statsResidueLine(r); adminSysPaint(); return r; }
+/* r122 (ق١٢-٠١-٧٣): المفتاح الدائم للدخول باسم المستخدم — يكتب settings/app.usernameSignIn (القاعدة: الكتابة للمالك وحده). العامل يحترمه خلال دقيقة؛ والتطبيق يتبعه من مستمعه */
+function adminNameSignInPaint(){ const el = document.getElementById('adminNameSignInLine'); if (el) el.textContent = (mpNameSignIn ? 'On' : 'Off') + ' ›'; }
+async function adminNameSignInToggle(){ if (!isOwner) return; const to = !mpNameSignIn;
+  const ok = await mpConfirm(to ? 'People will be able to sign in with their username as well as their email.' : 'People will sign in with their email only. Username sign-in stops within a minute.', { title: to ? 'Turn username sign-in on?' : 'Turn username sign-in off?', ok: to ? 'Turn on' : 'Turn off' });
+  if (!ok) return;
+  try{ await mpData.settings.mergeApp({ usernameSignIn: to }); mpNameSignInSet({ exists: true, data: function(){ return { usernameSignIn: to }; } }); showToast(to ? 'Username sign-in is on' : 'Username sign-in is off'); }
+  catch(e){ mpSwallow(e, 'name sign-in switch'); mpErrToast('Could not change username sign-in', e); } }
 async function openAdminPanel(){ // ر٧٢-أ-١ب: الباب الواحد للمالك — ب-٢-٢-ب: القشرة والمجموعات
   document.getElementById('adminBackdrop').classList.add('show');
   await loadUsersForAdmin(); renderAdminStats();
-  adminRefreshCounts();
+  adminRefreshCounts(); adminNameSignInPaint(); /* r122 */
   let rv = { live: '?', ok: false }; try{ rv = await checkRulesVersion(); const el = document.getElementById('adminRulesVer'); if (el){ el.textContent = rv.live + (rv.ok ? ' ✓' : ' ✗ expected ' + EXPECTED_RULES); el.className = rv.ok ? 'ok' : 'no'; } }catch(e){} // r72t (M4.26 ٧)
   adminResidueRun(false); /* r116-ح: كنس بقايا العدّ — مرة في اليوم، لا يحبس اللوحة */
   Promise.all([sysPulse(3000), sysErrors()]).then(function(a){ adminSys = { pulse: a[0], rules: sysRulesOf(rv), errors: a[1] }; adminSysPaint(); }).catch(function(e){ mpSwallow(e, 'status line'); }); /* r121 (أ-٢٨): سطر الباب خلاصة أربعة فحوص (النبضة · القواعد المقروءة للتوّ · أخطاء اليوم — قراءة واحدة · الكنس من هذا الجهاز) بلا استعلام الأحداث: بطاقتها لا تطلب نظرًا إلا إن فشلت قراءتها. لا ينتظر الكنس — يُعاد رسمه حين ينتهي */

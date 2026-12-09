@@ -3,7 +3,7 @@
    تجميع بالذاكرة ← دفعة واحدة كل ٦٠ث + عند الإخفاء/pagehide.
    القيود من قواعد v3.3.1 حرفيًا: زيادة ١..٥٠ لكل حقل (seconds ≤٧٢٠٠)،
    معرّفات lowercase، المدينة الحقيقية تُتحقق محليًا وإلا 'all'.
-   الميزانية: تباطؤ بعد ١٥ كتابة · مقعد محجوز لإغلاق الجلسة · سقف صلب ٣٠.
+   الميزانية (ق١٢-٠١-٦٣ · ٦٦): صمّام ١٠٠٠ كتابة في الزيارة يتجدّد مع كل زيارة · ٣٠ مستندًا في الدفعة · بلا تباطؤ.
    كل فشل صامت دائمًا ولا يُسجَّل بمصيدة الأخطاء (منع التضخيم الذاتي).
    ========================================================= */
 /* r120 (ق١١-١٨-٢٠ · ٢٥ — المحور ٥): يوم الإحصاء واحد في كل كتابة وقراءة — **يوم الرياض (UTC+3، بلا توقيت صيفي)**. كان أربعة مواضع بيوم UTC وموضع بيوم الجهاز، فاليوم الواحد يُقرأ بتعريفين.
@@ -12,9 +12,9 @@ const MP_STATS_TZ_MS = 3 * 3600000;
 function mpDayKey(ms){ return new Date((typeof ms === 'number' ? ms : Date.now()) + MP_STATS_TZ_MS).toISOString().slice(0, 10); }
 function mpWeekKey(ms){ /* معرّف الأسبوع = تاريخ أحده بيوم الرياض */ const d = new Date((typeof ms === 'number' ? ms : Date.now()) + MP_STATS_TZ_MS); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - d.getUTCDay() * 864e5).toISOString().slice(0, 10); }
 const mpTrack = (function(){
-  const FLUSH_MS = 60000, SLOW_AFTER = 15, HARD_CAP = 30, ERR_CAP = 20;
+  const FLUSH_MS = 60000, BATCH_MAX = 30, VISIT_CAP = 1000, ERR_CAP = 20; /* r122 (ق١٢-٠١-٦٣ · ٦٦ — ع٩): كان سقف ثلاثين كتابة لعمر الصفحة لا يعود، وتباطؤ بعد خمس عشرة — يقطعان عدّ من يتصفّح طويلًا. الآن صمّام ضد كود يدور بلا توقف: ألف كتابة في الزيارة، يتجدّد مع كل زيارة؛ والدفعة الواحدة ثلاثون مستندًا على الأكثر كما كانت */
   const buf = new Map();
-  let writesUsed = 0, errUsed = 0, slowFactor = 1, timer = null, busy = false;
+  let writesUsed = 0, errUsed = 0, timer = null, busy = false;
   let sessStart = Date.now(), sessDepth = 0, closed = false;
   /* r121 (ق١٢-٠١-٠٥ · أ-٨ · أ-١٩): الزيارة — تبدأ بظهور التطبيق أول مرة أو بعد غياب ثلاثين دقيقة فأكثر؛ والعودة قبل ذلك من الزيارة نفسها (فتح مكان في خرائط جوجل يُخفي التطبيق — كانت كل عودة منه تُعدّ جلسة).
      بلا مؤقّت: لحظة الاختفاء تُحفظ على الجهاز (mp_visit) وتُقارَن بلحظة الظهور — فإغلاق التطبيق وفتحه خلال المهلة من الزيارة نفسها. c: عُدّت الزيارة للتطبيق · s: حسابات عُدّت لها زيارة · d: باب أول وصول إلى محتوى كل حساب (مصدر المتابعين — أ-١٣). */
@@ -22,7 +22,7 @@ const mpTrack = (function(){
   function visitRead(){ try{ const v = JSON.parse(localStorage.getItem(VISIT_KEY) || 'null'); return (v && typeof v === 'object' && v.t0 > 0) ? v : null; }catch(_){ return null; } }
   function visitKeep(){ try{ localStorage.setItem(VISIT_KEY, JSON.stringify(visit)); }catch(_){} }
   function visitOpen(){ const now = Date.now(), st = visitRead(), v = (st && (!visit || (st.h || 0) >= (visit.h || 0))) ? st : visit; const map = function(o){ return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; };
-    if (v && v.h > 0 && now >= v.h && now - v.h < VISIT_GAP_MS) visit = { t0: v.t0, h: 0, c: (typeof v.c === 'string') ? v.c : '', u: String(v.u || ''), s: map(v.s), d: map(v.d) }; else { visit = { t0: now, h: 0, c: '', u: '', s: {}, d: {} }; try{ if (typeof mpVisitNew === 'function') mpVisitNew(); }catch(_){} /* ق١٢-٠١-٠٧ (أ-٣٤): زيارة جديدة — حارس «مرة لكل مصدر» يبدأ من جديد (عند الإقلاع لم يُعرَّف بعد وهو فارغ) */ }
+    if (v && v.h > 0 && now >= v.h && now - v.h < VISIT_GAP_MS) visit = { t0: v.t0, h: 0, c: (typeof v.c === 'string') ? v.c : '', u: String(v.u || ''), s: map(v.s), d: map(v.d) }; else { visit = { t0: now, h: 0, c: '', u: '', s: {}, d: {} }; writesUsed = 0; /* ق١٢-٠١-٦٦: الصمّام للزيارة */ try{ if (typeof mpVisitNew === 'function') mpVisitNew(); }catch(_){} /* ق١٢-٠١-٠٧ (أ-٣٤): زيارة جديدة — حارس «مرة لكل مصدر» يبدأ من جديد (عند الإقلاع لم يُعرَّف بعد وهو فارغ) */ }
     visitKeep(); return visit; }
   function visitAccount(uid, door){ /* وصول إلى محتوى حساب في هذه الزيارة ⇒ true أول مرة فيها · وبابه الأول يُحفظ */ try{ if (!visit) visitOpen(); const me = (typeof currentUser !== 'undefined' && currentUser) ? currentUser.uid : ''; if (visit.u !== me){ visit.u = me; visit.s = {}; visit.d = {}; } /* حساب آخر على الجهاز في الزيارة نفسها: زياراته وأبوابه له */ const D = (door === 'link' || door === 'curator') ? door : 'community'; if (!visit.d[uid] && Object.keys(visit.d).length < VISIT_MAX) visit.d[uid] = D; let first = false; if (!visit.s[uid] && Object.keys(visit.s).length < VISIT_MAX){ visit.s[uid] = 1; first = true; } visitKeep(); return first; }catch(_){ return false; } }
   function visitDoor(uid){ try{ const me = (typeof currentUser !== 'undefined' && currentUser) ? currentUser.uid : ''; return (visit && visit.u === me && visit.d[uid]) || 'curator'; }catch(_){ return 'curator'; } }
@@ -34,8 +34,8 @@ const mpTrack = (function(){
       const k = kind + ':' + id; if (m.s[k]) return false; if (Object.keys(m.s).length < ONCE_MAX){ m.s[k] = 1; try{ localStorage.setItem(ONCE_KEY, JSON.stringify(m)); }catch(_){} } return true; }catch(_){ return true; } }
   /* r121 (أ-٢١ — تحمّل قواعد v3.18 في الدقائق بين رفع البناء ونشر v3.19): مستند فيه مفتاح جديد ترفضه القواعد المنشورة كله، والرفض يحذفه من الطابور بما فيه من عدّ قائم.
      العلاج عند الرفض وحده (لا كلفة على الطريق السليم): المستند المرفوض الذي فيه مفتاح جديد يُعاد بمفاتيحه القديمة وحدها؛ فإن قُبل ثبت أن المانع هو المفتاح الجديد — يسقط وحده، وتتوقف المفاتيح الجديدة لبقية الجلسة (لا تدخل الطابور ولا تُرسل). الجلسة التالية تجرّب من جديد. */
-  const NEW19 = { stats_curators: { bm_list: 1, bm_trip: 1, copy_list: 1, copy_trip: 1, from_community: 1, from_link: 1, from_curator: 1, place_open: 1, fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, visitor_day: 1, visit_day: 1 }, stats_trips: { open_app: 1, open_community: 1, open_curator: 1 }, stats_places: { save: 1, bm: 1 }, stats_lists: { place_open_w: 1 },
-    events: { pub_list_open: 1, pub_trip_open: 1, acct_open: 1, curator_open: 1, list_bm: 1, trip_bm: 1, place_bm: 1, list_copy: 1, trip_copy: 1, place_save: 1, follow_add: 1 } };
+  const NEW19 = { stats_curators: { bm_list: 1, bm_trip: 1, from_community: 1, from_link: 1, from_curator: 1, place_open: 1, fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, visitor_day: 1, visit_day: 1 }, stats_trips: { open_app: 1, open_community: 1, open_curator: 1 }, stats_places: { bm: 1 }, stats_lists: { place_open_w: 1 },
+    events: { pub_list_open: 1, pub_trip_open: 1, acct_open: 1, curator_open: 1, list_bm: 1, trip_bm: 1, place_bm: 1, follow_add: 1 } };
   let newHold = false;
   function newGroup(path){ const m = /^(stats_curators|stats_trips|stats_places|stats_lists)\//.exec(path); return m ? m[1] : (/^analytics\/events_/.test(path) ? 'events' : ''); }
   function isNewKey(path, k){ const g = newGroup(path); return !!(g && NEW19[g][k]); }
@@ -90,28 +90,17 @@ const mpTrack = (function(){
   function carrySent(path, portions){ /* ما كُتب فعلًا يُطرح من المحمول */ if (!/\/events_[^/]*__all__all$/.test(path)) return; let ch = false; for (const k in portions){ if (carry[k] > 0){ carry[k] = Math.max(0, carry[k] - portions[k]); ch = true; } } if (ch) carrySave(); }
   const CARRY_OK = { import_place: 1, import_suggest_kept: 1, import_suggest_changed: 1 }; /* r115 (مراجعة مستقلة): ما يُحمل على الجهاز مفاتيح معلومة تقبلها القواعد — مفتاح غريب في ذاكرة الجهاز كان يدخل الطابور ويُرفض ويعود مع كل إقلاع */
   function count(event, n){ try{ n = Math.max(0, Math.round(+n || 0)); if (!n || !CARRY_OK[event]) return; carry[event] = (carry[event] || 0) + n; carrySave(); add(carryPath(), event, n); }catch(_){} }
-  /* r117-أ (ق١١-١١-١٥ · قواعد v3.16): عدّاد «saved by» مربوط بسجل الحافظ — يُعدّ الشخص مرة لكل مكان مهما تعدّدت القوائم التي حفظه منها (كان: مرة لكل مصدر، وبكتابة حرّة تُزوَّر).
-     savedBy ⇒ { id: معرّف العدّاد, counted: هل عُدّ الآن } — أو null إن تعذّر (بلا رابط · بلا مستخدم · فشل الكتابة). النسخة تحمل id علامةً (source.cnt) فيُعرف عدّادها عند حذفها ولو تغيّر رابطها.
-     savedByDrop ⇒ true إن نقص العدّاد وحُذف السجل · false: لا سجل لي أو لا عدّاد يُنقص · null: خطأ عابر (المستدعي يعيد المحاولة لاحقًا). savedByBack ⇒ نسخة عادت إلى قائمتي بعلامتها (تراجع): تُعدّ من جديد إن لم يكن سجلي قائمًا.
-     المدينة (cityId) تُحمل عند إنشاء العدّاد فقط — للرائج في المدينة (r116-أ). */
-  function savedBy(uid, url, name, cityId){ const u = String(url || '').slice(0, 400), nm = String(name || 'Place').slice(0, 120); if (!uid || !url) return Promise.resolve(null);
-    return sha16(String(url)).then(function(hex){ if (!hex) return null; return mpData.placeCounts.bind(uid, hex, nm, u, cityId).then(function(counted){ if (counted){ try{ if (typeof popularBump === 'function') popularBump(u, 1, cityId, nm); }catch(_){} } return { id: hex, counted: !!counted }; }); }).catch(function(){ return null; }); }
-  function savedByDrop(uid, id, url, name, cityId){ if (!uid || !/^[a-f0-9]{16}$/.test(String(id || ''))) return Promise.resolve(false);
-    return mpData.placeCounts.unbind(uid, String(id)).then(function(done){ if (done){ try{ if (typeof popularBump === 'function') popularBump(String(url || '').slice(0, 400), -1, cityId, String(name || 'Place').slice(0, 120)); }catch(_){} } return !!done; }).catch(function(){ return null; }); }
-  function savedByBack(uid, id, url, name, cityId){ const u = String(url || '').slice(0, 400), nm = String(name || 'Place').slice(0, 120); if (!uid || !u || !/^[a-f0-9]{16}$/.test(String(id || ''))) return Promise.resolve(false);
-    return mpData.placeCounts.has(uid, String(id)).then(function(mine){ if (mine) return false; return mpData.placeCounts.bind(uid, String(id), nm, u, cityId).then(function(counted){ if (counted){ try{ if (typeof popularBump === 'function') popularBump(u, 1, cityId, nm); }catch(_){} } return !!counted; }); }).catch(function(){ return false; }); }
   function portionsOf(fields){ /* ما يُرسل من مستند في كتابة واحدة: ≤ ٥٠ للمفتاح (٧٢٠٠ للثواني) و≤ ٦ مفاتيح — r115-ب: القاعدة تقبل تحديث ٦ مفاتيح على الأكثر، والسابع كان يُسقط الدفعة كلها صامتًا؛ الباقي للدورة التالية */
     const out = {}; let nk = 0; for (const k in fields){ if (nk >= 6) break; const portion = Math.min(fields[k], (k === 'seconds') ? 7200 : 50); if (portion >= 1){ out[k] = portion; nk++; } } return out; }
   function schedule(){
     if (timer) return;
-    timer = setTimeout(function(){ timer = null; flush(false); }, FLUSH_MS * slowFactor);
+    timer = setTimeout(function(){ timer = null; flush(false); }, FLUSH_MS);
   }
   async function flush(isFinal){
     if (busy) return; busy = true; carryBeat(); /* r116: قبل كل إرسال — حصّة تبنّاها تبويب آخر لا تُرسل من هنا */
     try{
       if (db && buf.size > 0){
-        const maxAllowed = isFinal ? HARD_CAP : (HARD_CAP - 1); /* مقعد محجوز */
-        let room = maxAllowed - writesUsed;
+        let room = Math.min(BATCH_MAX, VISIT_CAP - writesUsed);
         if (room > 0){
           const __entries = []; const written = [];
           for (const entry of buf){
@@ -138,8 +127,7 @@ const mpTrack = (function(){
               carrySent(w[0], w[1]);
               if (Object.keys(f).length === 0) buf.delete(w[0]);
             }
-            if (writesUsed >= SLOW_AFTER && slowFactor < 32) slowFactor *= 2; /* تباطؤ تدريجي */
-            if (diag) diag('[MP] flushed ' + written.length + ' doc(s) — session total ' + writesUsed + (slowFactor > 1 ? ' (slow x' + slowFactor + ')' : ''));
+            if (diag) diag('[MP] flushed ' + written.length + ' doc(s) — visit total ' + writesUsed);
           }
         }
       }
@@ -179,7 +167,7 @@ const mpTrack = (function(){
   function statsList(listId, field, opts){
     try{
       if (!/^[A-Za-z0-9_-]{1,60}$/.test(String(listId))) return;
-      add('stats_lists/' + listId, field, 1); // r72m (M4.25 ٩): مفاتيح §١٧-ج — open_app · open_community · open_curator · copy_from (لا open_total)
+      add('stats_lists/' + listId, field, 1); // r72m (M4.25 ٩): مفاتيح §١٧-ج — open_app · open_community · open_curator (لا open_total)
       if (opts && opts.daily) add('stats_lists/' + listId + '__' + mpDayKey(), field, 1); // ب-٢-١: نسخة يومية للمفتاح (المعرّف اليومي مسموح بالقواعد منذ v3.3) — نمو الحفظ بالقائمة لـMy stats
     }catch(_){}
   }
@@ -213,7 +201,7 @@ const mpTrack = (function(){
       if (!/^[A-Za-z0-9_-]{1,60}$/.test(String(listId))) return;
       const hex = await sha16(url); if (!hex) return;
       const id = listId + '__' + hex;
-      add('stats_places/' + id, (field === 'trip_add' || field === 'save' || field === 'bm') ? field : 'open_total', 1); // r72m (M4.25 ٩) · r121 (أ-١٤ · قواعد v3.19 ٣): + save · bm
+      add('stats_places/' + id, (field === 'trip_add' || field === 'bm') ? field : 'open_total', 1); // r72m (M4.25 ٩) · r121 (أ-١٤ · قواعد v3.19 ٣): + save · bm
     }catch(_){}
   }
   function trapError(kind){
@@ -275,19 +263,23 @@ const mpTrack = (function(){
       if (!a) return;
       const d = a.dataset || {};
       if (d.mppersonal === '1'){ hit('personal_place_open', { personal: true }); return; }
+      if (d.mpown === '1' || d.mpsrc === 'mine'){ hit('personal_place_open', { cat: d.mpcat, city: d.mpcity }); return; } /* r122 (ق١٢-٠١-٦٧ — ع٢١): «Places opened» يعدّ أماكن الغير وحدها — مكاني (من قائمتي أو رحلتي) يُسجَّل بمفتاح أماكني، بتصنيفه ومدينته */
       hit('place_open', { cat: d.mpcat, city: d.mpcity });
-      if (d.mpview && typeof mpPlaceView === 'function') mpPlaceView(a.getAttribute('href') || '', d.mpvcity, d.mplist); /* r120 (ق١١-١٤-٠٨): فتح مكان غيري في الخرائط = أول تفاعل */
-      if (d.mplist){ statsPlaceList(d.mplist, a.getAttribute('href') || '', 'open_total'); const o = String(d.mplist).split('_')[0]; if (typeof currentUser !== 'undefined' && currentUser && o !== currentUser.uid) statsCurator(o, 'place_open'); /* r121 (أ-١٢ · قواعد v3.19 ١): ورقم الحساب اليومي بالتعريف نفسه */ if (typeof currentUser !== 'undefined' && currentUser && o !== currentUser.uid) statsCityWeek(d.mplist); }
+      const href = a.getAttribute('href') || '', nm = (function(){ try{ const c = a.closest('.pcard'), g = a.closest('.geo-pop'); return ((c && c.querySelector('.pc-name')) || (g && g.querySelector('b')) || {}).textContent || ''; }catch(_){ return ''; } })(); /* الاسم من بطاقته أو من فقاعة دبوسه */
+      const go = function(list){ /* r120 (ق١١-١٤-٠٨): فتح مكان غيري في الخرائط = أول تفاعل · r115-د (٣): المكان × القائمة التي فُتح منها · r121 (أ-١٢): ورقم صاحبها اليومي */
+        if (d.mpview && typeof mpPlaceView === 'function') mpPlaceView(href, d.mpvcity, list, nm);
+        if (list){ statsPlaceList(list, href, 'open_total'); const o = String(list).split('_')[0]; if (typeof currentUser !== 'undefined' && currentUser && o !== currentUser.uid){ statsCurator(o, 'place_open'); statsCityWeek(list); } } };
+      if (typeof mpTileList === 'function') mpTileList(d, go); else go(d.mplist || ''); /* r122 (ق١٢-٠١-٦١ — ع٧): مكان من مفكرتي يُعدّ لصاحب قائمته ما دامت مفتوحة لي — تُتحقَّق مرة في الزيارة */
       if (d.mptrip && typeof mpTripPlaceOpen === 'function') mpTripPlaceOpen(d.mptrip, d.mptcity || ''); /* r121 (ق١٢-٠١-٠٨): المكان الذي فُتح يُعدّ أيًّا كان الطريق إليه — ومنه محطة رحلة عامة لغيري */ /* r115-د (٣): فتح مكان من قائمة غيرك — المكان × القائمة التي فُتح منها */
     }catch(_){}
   }, true);
   return {
-    hit: hit, count: count, savedBy: savedBy, savedByDrop: savedByDrop, savedByBack: savedByBack, sha16: sha16, /* r116-د: قارئ stats_places يحسب معرّف المكان بالدالة نفسها التي يكتب بها الكاتب */ carryLoad: carryLoad, statsList: statsList, statsTrip: statsTrip, statsPlaceList: statsPlaceList, statsCity: statsCity, statsCityWeek: statsCityWeek, statsCard: statsCard, statsCurator: statsCurator, accountArrive: accountArrive, curatorDoor: curatorDoor, tripDoor: tripDoor, once: dayOnce, door: visitDoor, forget: forget, newOk: function(){ return !newHold; }, /* r121 */
+    hit: hit, count: count, sha16: sha16, /* r116-د: قارئ stats_places يحسب معرّف المكان بالدالة نفسها التي يكتب بها الكاتب */ carryLoad: carryLoad, statsList: statsList, statsTrip: statsTrip, statsPlaceList: statsPlaceList, statsCity: statsCity, statsCityWeek: statsCityWeek, statsCard: statsCard, statsCurator: statsCurator, accountArrive: accountArrive, curatorDoor: curatorDoor, tripDoor: tripDoor, once: dayOnce, door: visitDoor, forget: forget, newOk: function(){ return !newHold; }, /* r121 */
     trapError: trapError, classify: classify, captureSource: captureSource, closeSession: closeSession, flushNow: function(){ return flush(true); }, /* r121 (ب-١٠ج): قبل الخروج */
     set _diag(fn){ diag = fn; },
     get _buf(){ const o = {}; buf.forEach(function(f, path){ o[path] = Object.assign({}, f); }); return o; }, /* r115: لقطة قراءة لما ينتظر الإرسال — للتشخيص والمحطات */
-    _sent: carrySent, _beat: carryBeat, _portions: portionsOf, _flush: function(fresh){ if (fresh){ writesUsed = 0; slowFactor = 1; } return flush(true); }, /* للمحطات: إرسال فوري (وبميزانية جلسة جديدة) */
-    get _stats(){ return { writesUsed: writesUsed, errUsed: errUsed, buffered: buf.size, slowFactor: slowFactor, carry: Object.assign({}, carry), carrySid: CARRY_SID }; },
+    _sent: carrySent, _beat: carryBeat, _portions: portionsOf, _flush: function(fresh){ if (fresh){ writesUsed = 0; } return flush(true); }, /* للمحطات: إرسال فوري (وبميزانية جلسة جديدة) */
+    get _stats(){ return { writesUsed: writesUsed, errUsed: errUsed, buffered: buf.size, cap: VISIT_CAP, batch: BATCH_MAX, carry: Object.assign({}, carry), carrySid: CARRY_SID }; },
     get _visit(){ return visit ? JSON.parse(JSON.stringify(visit)) : null; }, _visitOpen: visitOpen, _hold: function(v){ if (v === false) newHold = false; return newHold; } /* r121: للمحطات */
   };
 })();

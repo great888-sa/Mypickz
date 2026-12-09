@@ -16,6 +16,22 @@ const mpData = (function(){
   }
   const del = function(){ return firebase.firestore.FieldValue.delete(); };
   const col = function(name){ return db.collection(name); };
+  /* r122 (ق١٢-٠١-٥٩): «أعلى ١٠٠ في المدينة» — مساواة على city وترتيب تنازلي بحقل العدد: يحتاج فهرسًا مركّبًا في قاعدة البيانات (city ↑ ثم الحقل ↓) ينشئه المالك من الكونسول. الاحتياط: إن غاب الفهرس (لم يُنشأ · ما زال يُبنى · حُذف) تردّ القاعدة failed-precondition فيعود الاستعلام القديم «أي ١٠٠» بلا ترتيب (عيّنة لا القمة)، ويُتذكَّر الغياب في الجلسة فلا يُعاد الطلب المرفوض. غير ذلك من الأخطاء يُرمى كما هو. */
+  const cityTopMiss = {};
+  const cityTop = async function(name, field, cityId){ const base = col(name).where('city', '==', String(cityId));
+    if (!cityTopMiss[name]){ try{ return await base.orderBy(field, 'desc').limit(100).get(); }catch(e){ if (!e || e.code !== 'failed-precondition') throw e; cityTopMiss[name] = String((e && e.message) || 'index missing').slice(0, 600); try{ mpSwallow(e, 'city index'); }catch(_){} } }
+    return base.limit(100).get(); };
+  /* r122 (ق١٢-٠١-٧٠ · ٧٧ — ج٨ · ج١١): صفحة من سوق Community — العام (ومدينة إن اختيرت) مرتّبًا بحقل الفرز، مئة في الصفحة، والتالية بعد آخر مستند. كان السوق يقرأ «أي ١٠٠» بلا ترتيب ويرتّبها في التطبيق: بعد المئة الأولى يصير عيّنة.
+     الفهارس الاثنا عشر ينشئها المالك (public↑ [cityId↑] f↓). فهرس غائب ⇒ failed-precondition ⇒ يعود الاستعلام القديم «أي ١٠٠» بلا ترتيب ولا صفحة تالية، ويُسجَّل غيابه لبقية الجلسة. خطأ آخر يُرمى.
+     مستند بلا حقل الترتيب لا يدخل النتيجة المرتّبة — وهو معنى «most bookmarked / most viewed» (ما له رقم)، ولـ«recent» يُختم updatedAt عند كل حفظ ويُؤرَّخ القديم مرة (stampHeal). */
+  const MP_SIGNIN_URL = 'https://signin.mypickz.app/signin'; /* r122: عامل الدخول باسم المستخدم — نقطة واحدة */
+const MP_MARKET_PAGE = 100, MP_OLD_STAMP = 1767225600000; /* ١ يناير ٢٠٢٦: تاريخ ما لا يُعرف له تاريخ — أقدم من كل ختم حقيقي */
+  const MARKET_FIELD = { lists: { recent: 'updatedAt', bookmarks: 'bookmarkCount', views: 'seenCount' }, trips: { recent: 'updatedAt', bookmarks: 'saveCount', views: 'seenCount' } };
+  const marketMiss = {};
+  const marketPage = async function(name, field, cityId, after, n){ const N = n || MP_MARKET_PAGE; let base = col(name).where('public', '==', true); if (cityId) base = base.where('cityId', '==', String(cityId)); const k = name + '|' + (cityId ? 'city' : 'all') + '|' + field;
+    if (!marketMiss[k]){ try{ let q = (field === 'updatedAt' ? base : base.where(field, '>', 0)).orderBy(field, 'desc'); /* المراجعة المستقلة (٧): الفرز بالعدّاد لما له رقم فعلًا — صفر لا يملأ الصفحة فيُعرض «Load more» على لا شيء (الفهرس نفسه يخدم المدى على حقل الترتيب) */ if (after) q = q.startAfter(after); const s = await q.limit(N).get(); return { docs: s.docs, next: s.docs.length >= N ? s.docs[s.docs.length - 1] : null, ordered: true }; }catch(e){ if (!e || e.code !== 'failed-precondition') throw e; marketMiss[k] = String((e && e.message) || 'index missing').slice(0, 600); try{ mpSwallow(e, 'market index'); }catch(_){} } }
+    if (after) return { docs: [], next: null, ordered: false }; /* بلا فهرس لا صفحة تالية */
+    const s = await base.limit(N).get(); return { docs: s.docs, next: null, ordered: false }; };
   /* r120 (ق١١-١٤-١١ · ق١١-١٤-١٢ · ق١١-١٤-١٤ · قواعد v3.18 ٣ و٥): الأسبوع كما تحسبه القاعدة — أسبوع التقويم الميلادي من الأحد إلى السبت بالتوقيت العالمي، ومعرّفه تاريخ أحده (YYYY-MM-DD). */
   function mpWeekIds(k){ /* آخر k أسبوعًا، الأقدم أولًا والحالي آخرًا — r120: أسبوع الرياض (mpWeekKey) */ const sun = +new Date(mpWeekKey() + 'T00:00:00Z'); const out = [];
     for (let i = (k || 1) - 1; i >= 0; i--) out.push(new Date(sun - i * 7 * 864e5).toISOString().slice(0, 10)); return out; }
@@ -66,7 +82,7 @@ const mpData = (function(){
     await Promise.all((items || []).map(async function(it){ const o = it && it.obj; if (!o || typeof o.nickname !== 'string' || !o.nickname || !it.uid || it.uid === mine) return; const owner = await nickOwner(o.nickname); if (owner === null) return; if (owner !== it.uid){ o.nickname = null; o._nickUnverified = true; dropped++; } }));
     if (dropped) try{ logTiming('NAMES · ' + dropped + ' shown name(s) not registered to their owner — shown as user'); }catch(_){} return items; };
   /* r118-ج (ك-٢): عدّادات يحرّكها الآخرون — لا تُرسل في كتابة المالك أبدًا. كانت تُرسل كما حُمّلت، فإن تغيّر أحدها بفعل زائر رأت القاعدة أن المالك «غيّر العدّاد» ورفضت الحفظ كله حتى إعادة التحميل. */
-  const OWNER_COUNTER_KEYS = ['favoriteCount', 'bookmarkCount', 'viewCount', 'copyCount', 'saveCount'];
+  const OWNER_COUNTER_KEYS = ['favoriteCount', 'bookmarkCount', 'viewCount', 'saveCount', 'seenCount']; /* r122: + seenCount (عدد الحسابات المشاهِدة — لا يرسله حفظ صاحبه) */
   const HOLD_KEYS = ['suspended', 'sharedWithHeld', 'publicHeld']; /* r120 (ق١١-١٥-٠٦ — قيس: شاشة حُمّلت والحساب موقوف كانت تعيد كتابة «موقوف» بعد رفع الإيقاف): حقول الإيقاف يكتبها مالك التطبيق وحده (holdAll · holdOrRestore) — لا تُرسل في حفظ صاحب المحتوى */
   const stripCounters = function(d){ OWNER_COUNTER_KEYS.forEach(function(k){ delete d[k]; }); HOLD_KEYS.forEach(function(k){ delete d[k]; }); Object.keys(d).forEach(function(k){ if (k.charAt(0) === '_') delete d[k]; }); /* r120 (ق١١-١٥-٠٩ — قيس: مدير المدن كان يكتب _visStale في مستند القائمة): ما يبدأ بـ«_» حقل داخلي لذاكرة الشاشة — لا يُكتب من أي باب */ return d; };
   const LOADER_KEYS = ['_visStale', '_unreadable']; /* ما يضعه المحمِّل على ما يعيده */
@@ -129,9 +145,9 @@ const mpData = (function(){
   const tsNow = function(){ return firebase.firestore.FieldValue.serverTimestamp(); };
   const bmSpec = function(uid, listId, noMirror){ return { uid: uid, rec: col('listBookmarks').doc(uid + '__' + listId), src: col('userCityLists').doc(listId), field: 'bookmarkCount', data: function(){ return { at: tsNow() }; }, open: openDoc(uid),
     mirror: noMirror ? null : function(b, on){ const m = { listBookmarkIds: {} }; m.listBookmarkIds[listId] = on ? true : del(); b.set(col('userLists').doc(uid), m, { merge: true }); } }; }; /* ر٥٨: مرآة المعرّفات بمستندي — الاستعلام على السجلات غير مُثبَت بالقواعد قصدًا */
+  const seenSpec = function(uid, kind, docKey){ return { rec: col('seen').doc(uid + '__' + docKey), src: col(kind === 'trip' ? 'trips' : 'userCityLists').doc(docKey), field: 'seenCount', data: function(){ return { uid: uid, kind: kind, docKey: docKey, at: tsNow() }; }, open: openDoc(uid), mirror: null }; }; /* r122: سجل المشاهد للقائمة والرحلة — بنية سجل النسخ في v3.19 بأسمائها الجديدة */
   const tsSpec = function(uid, tripId, noMirror){ return { uid: uid, rec: col('tripSaves').doc(uid + '__' + tripId), src: col('trips').doc(tripId), field: 'saveCount', data: function(){ return { at: tsNow() }; }, open: openDoc(uid),
     mirror: noMirror ? null : function(b, on){ const m = { tripSaveIds: {} }; m.tripSaveIds[tripId] = on ? true : del(); b.set(col('userLists').doc(uid), m, { merge: true }); } }; };
-  const cpSpec = function(uid, kind, docKey){ return { rec: col('copies').doc(uid + '__' + docKey), src: col(kind === 'trip' ? 'trips' : 'userCityLists').doc(docKey), field: 'copyCount', data: function(){ return { uid: uid, kind: kind, docKey: docKey, at: tsNow() }; }, open: openDoc(uid), mirror: null }; };
   const flSpec = function(uid, curatorUid, noMirror){ return { uid: uid, rec: col('follows').doc(uid + '_' + curatorUid), src: col('communityProfiles').doc(curatorUid), field: 'followerCount', data: function(){ return { followerUid: uid, curatorUid: curatorUid, at: tsNow() }; }, open: countable,
     exists: function(){ return col('follows').where('followerUid', '==', uid).where('curatorUid', '==', curatorUid).get({ source: 'server' }).then(function(q){ let n = 0; q.forEach(function(d){ if (d.id === uid + '_' + curatorUid) n++; }); return n > 0; }); }, /* سجل المتابعة الغائب لا يُقرأ بمعرّفه (قاعدته تقرأ بياناته)، ورفض القراءة لا يثبت الغياب: الوجود يُسأل باستعلام يثبته شرط القاعدة — مساواتان بلا فهرس مركَّب، من الخادم (استعلام بلا شبكة يعود فارغًا من الذاكرة). سجل بمعرّف خارج الصيغة ليس سجل هذا الباب (يُحذف عند حذف الحساب). */
     mirror: noMirror ? null : function(b, on){ b.set(col('userLists').doc(uid), { following: on ? firebase.firestore.FieldValue.arrayUnion(curatorUid) : firebase.firestore.FieldValue.arrayRemove(curatorUid) }, { merge: true }); } }; };
@@ -185,63 +201,65 @@ const mpData = (function(){
       pruneMine: function(uid){ return mpWeekPruneMine('placeViewers', uid); },
       removeMine: async function(uid){ return mpWeekRemoveMine('placeViewers', 'placeViewerCounts', uid); }
     },
+    /* r122 (ق١٢-٠١-٤٧ · ق١٢-٠١-٥٢ · قواعد v3.20 ١): «المشاهدون» — كل حساب يُعدّ مرة: سجل seen/<الحساب>__<المفتاح> مربوط بعدّاده في الاتجاهين (القاعدة ترفض +١ بلا إنشاء السجل بالطلب نفسه، و−١ بلا حذفه).
+       القائمة والرحلة: العدّاد حقل seenCount في مستندها، من الباب الواحد (boundOn) · المكان: عدّاد placeSeenCounts/<بصمة الرابط> باسمه ورابطه ومدينته. لا يُسحب إلا بحذف الحساب (removeMine).
+       mark ⇒ 'counted' عُدّ الآن · 'already' سجلي قائم (الحساب الواحد لا يُعدّ مرتين). markPlace ⇒ true عُدّ الآن · false سجلي قائم. */
+    seen: {
+      cityIndexMiss: cityTopMiss, /* r122: أيّ المخازن الثلاثة ردّ «الفهرس غائب» في هذه الجلسة (للفحص وللمالك) */
+      mark: function(uid, kind, docKey){ return boundOn(seenSpec(uid, kind, docKey)); },
+      inCity: async function(cityId){ /* عدّادات مدينة واحدة — أعلى ١٠٠ بعدد الحسابات (cityTop: بفهرس، وبلا فهرس عيّنة) */
+        const snap = await cityTop('placeSeenCounts', 'count', cityId);
+        const rows = []; snap.forEach(function(doc){ const d = doc.data(); if (d && d.count > 0 && d.url) rows.push({ name: String(d.name || ''), url: String(d.url), count: d.count }); });
+        rows.sort(function(a, b){ return (b.count - a.count) || a.name.localeCompare(b.name); }); return rows;
+      },
+      markPlace: async function(uid, docId, name, url, city){ /* → true (عُددتُ على عدّاد قائم) · 'created' (أنشأتُه: العدد ١) · false (معدود من قبل) */
+        const rec = col('seen').doc(uid + '__p_' + docId), ref = col('placeSeenCounts').doc(docId);
+        const put = function(fill){ const b = db.batch(); b.set(rec, { uid: uid, kind: 'place', docKey: 'p_' + docId, at: tsNow() }); fill(b); return b.commit(); };
+        for (let round = 0; ; round++){
+          try{ await put(function(b){ b.update(ref, { count: inc(1) }); }); return true; }
+          catch(e){
+            /* الدفعة تُرفض في حالين مشروعتين: سجلي قائم (عُددتُ من قبل) أو العدّاد غائب (المنصة تقيّم القاعدة قبل الوجود ⇒ permission-denied لا «غير موجود»). قراءتان معًا على مسار الفشل وحده. */
+            const got = await Promise.all([rec.get(), ref.get()]);
+            if (got[0].exists) return false;
+            if (got[1].exists){ const n = Number((got[1].data() || {}).count) || 0; try{ await put(function(b){ b.update(ref, { count: n + 1 }); }); return true; }catch(e1){ throw e; } } /* العدّاد قائم ولا سجل لي: محاولة واحدة بقيمة صريحة ثم الخطأ الأصلي */
+          }
+          const withCity = (city && /^(\d{3,9}|i_[a-z0-9_]{2,30})$/.test(String(city))); /* العدّاد يحمل مدينته عند إنشائه (معرّف المعجم أو الجزيرة فقط) — مدينة خاصة بصاحبها لا تُكتب */
+          try{ await put(function(b){ b.set(ref, withCity ? { name: name, url: url, count: 1, city: String(city) } : { name: name, url: url, count: 1 }); }); return 'created'; /* العدّاد أُنشئ بي: عدده واحد يقينًا */ }
+          catch(e3){ if (round) throw e3; /* حساب آخر سبقني إلى إنشاء العدّاد بين قراءتي وكتابتي: جولة ثانية واحدة بالتحديث */ }
+        }
+      },
+      unmarkPlace: async function(uid, docId){ /* لحذف الحساب وحده: سجلي يخرج بعدّاده (−١)، أو وحده حين لا عدّاد يُنقص */
+        const rec = col('seen').doc(uid + '__p_' + docId), ref = col('placeSeenCounts').doc(docId);
+        if (!(await rec.get()).exists) return false;
+        const take = function(v){ const b = db.batch(); b.delete(rec); b.update(ref, { count: v }); return b.commit(); };
+        if (await bossNow()){ const s0 = await ref.get(); if (!s0.exists || (Number((s0.data() || {}).count) || 0) <= 0){ await rec.delete(); return false; } } /* مالك التطبيق: القاعدة تقبل نقصه تحت الصفر — يُقرأ العدّاد قبل الكتابة */
+        try{ await take(inc(-1)); return true; }
+        catch(e){ if (!soft(e)) throw e;
+          const snap = await ref.get(); const n = snap.exists ? (Number((snap.data() || {}).count) || 0) : 0;
+          if (snap.exists && n > 0){ await take(n - 1); return true; } /* العدّاد قائم وفوق الصفر: محاولة واحدة بقيمة صريحة */
+          await rec.delete(); return false; } /* العدّاد غائب أو عند الصفر: السجل يُحذف وحده (القاعدة تقبله) */
+      },
+      removeMine: async function(uid){ /* حذف الحساب: كل سجل يُطلق من بابه وبطلبه — سجل المكان (docKey = p_<بصمة>) بـunmarkPlace، وسجل القائمة والرحلة بالباب الواحد (−١ على مصدره، أو السجل وحده حين لا عدّاد يُنقص)؛ فرفض واحد لا يُسقط البقية. يعيد عدد ما بقي مرفوضًا. */
+        const snap = await col('seen').where('uid', '==', uid).get(); const places = [], bound = [], plain = []; let left = 0;
+        snap.forEach(function(d){ const x = d.data() || {}; const k = String(x.docKey || '');
+          if (/^p_[a-f0-9]{16}$/.test(k) && d.id === uid + '__' + k) places.push(k.slice(2));
+          else if ((x.kind === 'list' || x.kind === 'trip') && d.id === uid + '__' + k) bound.push({ kind: x.kind, key: k });
+          else plain.push(d.id); });
+        for (const id of places){ try{ await mpData.seen.unmarkPlace(uid, id); }catch(_){ left++; } }
+        for (const r of bound){ try{ await boundOff(seenSpec(uid, r.kind, r.key)); }catch(_){ left++; } }
+        for (let i = 0; i < plain.length; i += 15){ const b = db.batch(); plain.slice(i, i + 15).forEach(function(id){ b.delete(col('seen').doc(id)); }); try{ await b.commit(); }catch(_){ left += Math.min(15, plain.length - i); } }
+        return left;
+      }
+    },
     /* r120 (ق١١-١٤-٠٩ · قواعد v3.18 ٤): «views» المكان — مستند لكل بصمة رابط، يُنشأ بأول مشاهدة (حُفظ المكان أم لم يُحفظ). عدّاد مفتوح للموقّعين: يقبل التضخيم ولا يدخل ترتيبًا. */
     placeViews: {
       add: async function(hex, cityId){ if (!/^[a-f0-9]{16}$/.test(String(hex))) return false; const d = col('placeViews').doc(String(hex));
         try{ await d.update({ n: inc(1) }); return true; }catch(e){ if (!(e && (e.code === 'not-found' || e.code === 'permission-denied'))) throw e; }
         const data = { n: 1 }; if (/^([0-9]{3,9}|i_[a-z0-9_]{2,30})$/.test(String(cityId || ''))) data.city = String(cityId); /* المدينة تتجمّد عند الإنشاء — مدينة خاصة لا تُكتب */
         try{ await d.set(data); return true; }catch(e2){ if (e2 && e2.code === 'permission-denied') return false; throw e2; } },
-      byCity: async function(cityId){ const out = {}; const snap = await col('placeViews').where('city', '==', String(cityId)).limit(100).get(); snap.docs.forEach(function(d){ out[d.id] = Number((d.data() || {}).n) || 0; }); return out; } /* سقف المئة كاستعلام «saved by» */
+      byCity: async function(cityId){ const out = {}; const snap = await cityTop('placeViews', 'n', cityId); /* r122 (ق١٢-٠١-٥٩): أعلى ١٠٠ بعدد المرّات */ snap.docs.forEach(function(d){ out[d.id] = Number((d.data() || {}).n) || 0; }); return out; } /* سقف المئة كاستعلام «saved by» */
     },
-    placeCounts: {
-      // v1.40 · القرار ٠٩: placeFavoriteCounts دلالتها عدّاد الحفظ (saved by) — كاتبها فعل Save بالمرحلة الثالثة
-      top: async function(limit){
-        const snap = await col('placeFavoriteCounts').orderBy('count', 'desc').limit(limit || 30).get();
-        const rows = []; snap.forEach(function(doc){ const d = doc.data(); if (d && d.count > 0) rows.push(d); }); return rows;
-      },
-      /* r116-أ (ق١١-١١-١٢): عدّادات مدينة واحدة — مساواة على city بلا ترتيب في الاستعلام (لا فهرس جديد)، والترتيب بالعدد هنا. السقف ١٠٠ مستند: مدينة تجاوزته تعطي عيّنة لا القمة (حدّ معلن). */
-      inCity: async function(cityId){
-        const snap = await col('placeFavoriteCounts').where('city', '==', String(cityId)).limit(100).get();
-        const rows = []; snap.forEach(function(doc){ const d = doc.data(); if (d && d.count > 0 && d.url) rows.push({ name: String(d.name || ''), url: String(d.url), count: d.count }); });
-        rows.sort(function(a, b){ return (b.count - a.count) || a.name.localeCompare(b.name); }); return rows;
-      },
-      /* r117-أ (ق١١-١١-١٥ · ق١١-١١-١٨ · قواعد v3.16): العدّاد مربوط بسجل صاحبه copies/<uid>__p_<docId> في الاتجاهين — +١ يُقبل فقط حين يُنشأ السجل بالدفعة نفسها، و−١ فقط حين يُحذف بها؛ والسجل لا يُنشأ ولا يُحذف إلا مع حركة عدّاده (كان bump: كتابة حرّة يزوّرها أي مسجَّل زيادةً ونقصًا).
-         bind ⇒ true: عُدّ الآن · false: سجلي قائم (عُدّت من قبل — الحافظ الواحد لا يُعدّ مرتين). unbind ⇒ true: نقص وحُذف سجلي · false: لا سجل لي أو لا عدّاد يُنقص.
-         الحركة تُكتب أولًا بـincrement؛ فإن رُفضت والعدّاد قائم تُعاد مرة بقيمة صريحة (المقروء ±١): قاعدة السجل تقرأ العدّاد بعد الطلب (getAfter)، وظهور increment لها لم يُقَس على الخادم الحي — القيمة الصريحة تُرى يقينًا. */
-      bind: async function(uid, docId, name, url, city){
-        const rec = col('copies').doc(uid + '__p_' + docId), ref = col('placeFavoriteCounts').doc(docId);
-        const put = function(fill){ const b = db.batch(); b.set(rec, { uid: uid, kind: 'place', docKey: 'p_' + docId, at: firebase.firestore.FieldValue.serverTimestamp() }); fill(b); return b.commit(); };
-        for (let round = 0; ; round++){
-          try{ await put(function(b){ b.update(ref, { count: inc(1) }); }); return true; }
-          catch(e){
-            // الدفعة تُرفض في حالين مشروعتين: سجلي قائم (عُدّت من قبل) أو العدّاد غائب (المنصة تقيّم القاعدة قبل الوجود ⇒ permission-denied لا "غير موجود"). قراءتان معًا على مسار الفشل وحده.
-            const got = await Promise.all([rec.get(), ref.get()]);
-            if (got[0].exists) return false;
-            if (got[1].exists){ const n = Number((got[1].data() || {}).count) || 0; try{ await put(function(b){ b.update(ref, { count: n + 1 }); }); return true; }catch(e1){ throw e; } } /* العدّاد قائم ولا سجل لي: محاولة واحدة بقيمة صريحة ثم الخطأ الأصلي */
-          }
-          /* العدّاد يحمل مدينته عند إنشائه (معرّف المعجم أو الجزيرة فقط — r116-أ). قواعد أقدم لم تُنشر بعدها النشرة ترفض الحقل: يُنشأ بلا مدينة كما كان، فلا يضيع العدّ. */
-          const withCity = (city && /^(\d{3,9}|i_[a-z0-9_]{2,30})$/.test(String(city)));
-          try{
-            if (withCity){ try{ await put(function(b){ b.set(ref, { name: name, url: url, count: 1, city: String(city) }); }); return true; }catch(e2){ if (!e2 || e2.code !== 'permission-denied') throw e2; } }
-            await put(function(b){ b.set(ref, { name: name, url: url, count: 1 }); }); return true;
-          }catch(e3){ if (round) throw e3; /* حافظ آخر سبقني إلى إنشاء العدّاد بين قراءتي وكتابتي: جولة ثانية واحدة بالتحديث */ }
-        }
-      },
-      has: async function(uid, docId){ return (await col('copies').doc(uid + '__p_' + docId).get()).exists; }, /* سجلي على هذا العدّاد قائم؟ (قراءة بالمعرّف) */
-      unbind: async function(uid, docId){
-        const rec = col('copies').doc(uid + '__p_' + docId), ref = col('placeFavoriteCounts').doc(docId);
-        if (!(await rec.get()).exists) return false;
-        const take = function(v){ const b = db.batch(); b.delete(rec); b.update(ref, { count: v }); return b.commit(); };
-        if (await bossNow()){ const s0 = await ref.get(); if (!s0.exists || (Number((s0.data() || {}).count) || 0) <= 0){ await rec.delete(); return false; } } /* مالك التطبيق: القاعدة تقبل نقصه تحت الصفر — يُقرأ العدّاد قبل الكتابة (المراجعة المستقلة · شقيق) */
-        const soft = function(e){ return !!e && (e.code === 'permission-denied' || e.code === 'not-found'); }; /* رفض القاعدة أو غياب العدّاد — غيرهما (شبكة) يُرمى ليُعاد لاحقًا */
-        try{ await take(inc(-1)); return true; }
-        catch(e){ if (!soft(e)) throw e;
-          const snap = await ref.get(); const n = snap.exists ? (Number((snap.data() || {}).count) || 0) : 0;
-          if (snap.exists && n > 0){ await take(n - 1); return true; } /* العدّاد قائم وفوق الصفر: محاولة واحدة بقيمة صريحة — إن رُفضت يُرمى الخطأ والسجل باقٍ */
-          await rec.delete(); return false; } /* العدّاد غائب أو عند الصفر: السجل يُحذف وحده (القاعدة تقبله) — يتيمٌ باقٍ كان سيمنع عدّي من جديد */
-      }
-    },
-    placeMarks: { /* r121 (ق١١-٢٧-٠٧ · قواعد v3.19 ٩ · أ-١٥): تمييز مكان في قائمة غيري بالطريقة المكتملة — سجل placeMarks/<الحساب>__<بصمة الرابط> مربوط بعدّاد placeMarkCounts/<البصمة> في الاتجاهين، على نمط «saved by» أعلاه (placeCounts): +١ فقط مع إنشاء السجل بالدفعة نفسها، و−١ فقط مع حذفه بها.
+    placeMarks: { /* r121 (ق١١-٢٧-٠٧ · قواعد v3.19 ٩ · أ-١٥): تمييز مكان في قائمة غيري بالطريقة المكتملة — سجل placeMarks/<الحساب>__<بصمة الرابط> مربوط بعدّاد placeMarkCounts/<البصمة> في الاتجاهين،: +١ فقط مع إنشاء السجل بالدفعة نفسها، و−١ فقط مع حذفه بها.
          bind ⇒ true: عُدّ الآن · false: سجلي قائم (المميِّز الواحد لا يُعدّ مرتين). unbind ⇒ true: نقص وحُذف سجلي · false: لا سجل لي أو لا عدّاد يُنقص. الحركة بـincrement أولًا، ثم مرة بقيمة صريحة إن رُفضت والعدّاد قائم (كما في «saved by»). */
       bind: async function(uid, hex, name, url, city){
         const rec = col('placeMarks').doc(uid + '__' + hex), ref = col('placeMarkCounts').doc(hex);
@@ -270,6 +288,12 @@ const mpData = (function(){
           await rec.delete(); return false; } /* العدّاد غائب أو عند الصفر: السجل يُحذف وحده (القاعدة تقبله) */
       },
       top: async function(limit){ /* r121 (أ-٢٦): «الأكثر تمييزًا» للوحة مالك التطبيق — القاعدة تفتح القائمة له وحده (v3.19 ٩) */ const snap = await col('placeMarkCounts').orderBy('count', 'desc').limit(limit || 10).get(); const rows = []; snap.forEach(function(doc){ const x = doc.data(); if (x && x.count > 0) rows.push(x); }); return rows; },
+      /* r122 (ق١٢-٠١-٤١ ١ · قواعد v3.20 ٥): «الأكثر تفضيلًا في المدينة» — عدّادات مدينة واحدة: مساواة على city بلا ترتيب في الاستعلام (لا فهرس جديد)، والترتيب بالعدد هنا. السقف ١٠٠ مستند: مدينة تجاوزته تعطي عيّنة لا القمة (حدّ معلن). القاعدة تفتح السرد لكل موقّع. */
+      inCity: async function(cityId){
+        const snap = await cityTop('placeMarkCounts', 'count', cityId); /* r122 (ق١٢-٠١-٥٩): أعلى ١٠٠ تفضيلًا */
+        const rows = []; snap.forEach(function(doc){ const d = doc.data(); if (d && d.count > 0 && d.url) rows.push({ name: String(d.name || ''), url: String(d.url), count: d.count }); });
+        rows.sort(function(a, b){ return (b.count - a.count) || a.name.localeCompare(b.name); }); return rows;
+      },
       mineSet: async function(uid){ /* سجلاتي — بصمات ما ميّزتُه (استعلام واحد؛ للمطابقة الأسبوعية بالمفكرة) */ const snap = await col('placeMarks').where('uid', '==', uid).get(); const have = {}; snap.docs.forEach(function(d){ const hex = String(d.id).split('__')[1] || ''; if (d.id === uid + '__' + hex && /^[a-f0-9]{16}$/.test(hex)) have[hex] = 1; }); return have; },
       removeMine: async function(uid){ /* حذف الحساب وكنس بقاياه (أ-٣١): كل سجل يخرج بعدّاده من بابه؛ يعيد عدد ما بقي */
         let snap = null; try{ snap = await col('placeMarks').where('uid', '==', uid).get(); }catch(e){ if (e && e.code === 'permission-denied') return 0; /* قواعد v3.19 لم تُنشر بعد: لا قاعدة للمجموعة فلا سجل لي فيها — لا يُعدّ فشلًا في حذف الحساب (المراجعة المستقلة ٢). بعد النشر استعلامي عن سجلاتي مقبول دائمًا */ throw e; } let left = 0;
@@ -313,28 +337,15 @@ const mpData = (function(){
       bumpView: function(ownerUid, cityId){
         if (selfUid() === ownerUid) return Promise.resolve(false); /* الدفعة ٢ (ك-١١): صاحبها لا يُعدّ — القاعدة ترفضه، فلا يُرسل */
         return col('userCityLists').doc(ownerUid + '_' + cityId).update({ viewCount: inc(1) }).catch(function(){}); /* update: لا يُنشئ مستندًا غائبًا (القاعدة تقبل إنشاء مالك التطبيق — شقيق الملف الشبح) */
+      },
+      openToMe: function(listId){ /* r122 (ق١٢-٠١-٦١): هل قائمة غيري ما زالت مفتوحة لي؟ قراءة مستندها بمعرّفه — القاعدة تقبلها للعامة والمشارَكة معي وترفضها لغيرهما (الرفض = لا). خطأ آخر يُرمى: لا يُحكم بلا دليل */
+        return col('userCityLists').doc(String(listId)).get().then(function(d){ if (!d.exists) return false; const x = d.data() || {}; return x.public === true || (Array.isArray(x.sharedWith) && x.sharedWith.indexOf(selfUid()) >= 0); }, function(e){ if (e && e.code === 'permission-denied') return false; throw e; });
       }
     },
     listDerived: listDerived, // r72m: مُصدَّرة للمحاكاة
     ownerForget: function(){ ownerProbe = null; }, /* تبدّل الحساب: سؤال «أأنا المالك؟» يُعاد */
     fieldInc: function(n){ return inc(n); }, /* ر٧٣-أب (٢) */
     fieldDelete: function(){ return firebase.firestore.FieldValue.delete(); }, // ر٧٢-أ-١ح: حذف حقل عبر الطبقة (تنظيف الآثار)
-    copies: { // r72m (M4.25 ٤): سجل النسخ بإسناد — +١ على المصدر بوجود السجل
-      record: function(uid, kind, docKey){ return boundOn(cpSpec(uid, kind, docKey)); }, /* الدفعة ٢: من الباب الواحد — 'counted' أو 'already' (ناسخ واحد = واحد مهما كرّر) */
-      removeMine: async function(uid){ /* r72t (M4.26 ٢) · r117-أ · الدفعة ٢ (قواعد v3.17 ١١): كل سجل مربوط يُطلق من بابه وبطلبه — سجل حفظ المكان (docKey = p_<معرّف العدّاد>) بـunbind، وسجل نسخ القائمة والرحلة بالباب الواحد (−١ على مصدره، أو السجل وحده حين لا عدّاد يُنقص)؛ فرفض واحد لا يُسقط البقية. كانت سجلات القائمة والرحلة تُحذف دفعات ١٥ بلا عدّاد: القاعدة ترفض الدفعة كلها لسجل واحد مربوط. سجل نسخ المكان المفرد (إسناد بلا عدّاد) يُحذف دفعات صغيرة كما كان. يعيد عدد ما بقي مرفوضًا. */
-        const snap = await col('copies').where('uid', '==', uid).get(); const plain = [], saved = [], bound = []; let left = 0;
-        snap.forEach(function(d){ const x = d.data() || {}; const k = String(x.docKey || '');
-          if (/^p_[a-f0-9]{16}$/.test(k) && d.id === uid + '__' + k) saved.push(k.slice(2));
-          else if ((x.kind === 'list' || x.kind === 'trip') && d.id === uid + '__' + k) bound.push({ kind: x.kind, key: k });
-          else plain.push(d.id); });
-        for (const id of saved){ try{ await mpData.placeCounts.unbind(uid, id); }catch(_){ left++; } }
-        for (const r of bound){ try{ await boundOff(cpSpec(uid, r.kind, r.key)); }catch(_){ left++; } }
-        for (let i = 0; i < plain.length; i += 15){ const b = db.batch(); plain.slice(i, i + 15).forEach(function(id){ b.delete(col('copies').doc(id)); }); try{ await b.commit(); }catch(_){ left += Math.min(15, plain.length - i); } }
-        return left;
-      },
-      recordOnly: function(uid, kind, docKey){ return col('copies').doc(uid + '__' + docKey).set({ uid: uid, kind: kind, docKey: docKey, at: firebase.firestore.FieldValue.serverTimestamp() }); }, // ز-١-ب: نسخ المكان — سجل بلا عدّاد (العدّاد للقائمة والرحلة)
-      unrecord: function(uid, kind, docKey){ return boundOff(cpSpec(uid, kind, docKey)); } /* r72t (M4.26 ١ — قرار المالك «لحظي») · الدفعة ٢: من الباب الواحد — 'uncounted' · 'released' · 'none' */
-    },
     profiles: {
       curators: async function(limit){ // ر٧٢-أ-١: الدليل — الملفات العامة الموثَّقة (verified يكتبه المالك حصرًا — M4.12)
         const snap = await col('communityProfiles').where('verified', '==', true).limit(limit || 200).get();
@@ -398,6 +409,12 @@ const mpData = (function(){
     auth: {
       sendVerification: function(){ return auth.currentUser ? auth.currentUser.sendEmailVerification() : Promise.reject(new Error('no user')); }, // r72p (١٠)
       signIn: function(email, pass){ return auth.signInWithEmailAndPassword(email, pass); },
+      /* r122 (ق١١-٢٦-٢٨ · ق١٢-٠١-٧٩): الدخول باسم المستخدم — الاسم وكلمة المرور إلى عامل الدخول، فيتحقق ويعيد رمز دخول؛ بريد الحساب لا يصل إلى الهاتف. الخطأ يحمل code من أربعة: name/credentials · name/locked · name/rate · name/unavailable (كل ما عداها: العامل لا يُبلَغ، ردّ بلا رمز، رمز لم يُقبل) */
+      signInByName: async function(name, pass){ const fail = function(kind){ const x = new Error('name sign-in · ' + kind); x.code = 'name/' + kind; return x; };
+        let res = null, j = null; const ac = (typeof AbortController === 'function') ? new AbortController() : null; const tm = setTimeout(function(){ try{ if (ac) ac.abort(); }catch(_){} }, 15000);
+        try{ res = await fetch(MP_SIGNIN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: name, p: pass }), signal: ac ? ac.signal : undefined }); try{ j = await res.json(); }catch(_){ j = null; } }catch(e){ throw fail('unavailable'); } finally { clearTimeout(tm); }
+        if (res && res.ok && j && typeof j.token === 'string' && j.token){ try{ return await auth.signInWithCustomToken(j.token); }catch(e){ try{ mpSwallow(e, 'name sign-in token'); }catch(_){} throw fail('unavailable'); } }
+        const k = (j && j.error) || ''; throw fail(k === 'credentials' || k === 'locked' || k === 'rate' ? k : 'unavailable'); },
       signUp: function(email, pass){ return auth.createUserWithEmailAndPassword(email, pass); },
       sendReset: function(email){ return auth.sendPasswordResetEmail(email); },
       signOut: function(){ return auth.signOut(); },
@@ -491,8 +508,11 @@ const mpData = (function(){
         if (!parent || parent.splitV !== 1) return mpData.cityLists._legacyHide(parent); const cats = {}; (parent.index || []).forEach(function(e){ if (tkOthersHide(parent, e)) return; /* r120 (ق١١-٢٤-١٥ · ق١١-٢٤-١٨): ما حجبه المالك أو وسمه الفرز لا يظهر لغير صاحبه */ (cats[e.catId] = cats[e.catId] || { active: true, places: [] }).places.push({ id: e.id, name: e.name, topPlace: e.top === true, topAt: e.at, updatedAt: e.up, _index: true }); });
         return Object.assign({}, parent, { categories: cats, _indexOnly: true });
       },
-      publicLists: async function(){ // ر٦١ (السوق): القوائم العامة — بالفهرس (لا قراءة فرعية)
-        const snap = await col('userCityLists').where('public', '==', true).limit(100).get();
+      marketIndexMiss: marketMiss, /* r122: أيّ فهارس السوق ردّ «غائب» في هذه الجلسة (المفتاح: المجموعة|all أو city|الحقل) */
+      publicPage: async function(o){ /* r122: صفحة السوق — o: { sort: recent | bookmarks | views, cityId, after } ⇒ { rows, next, ordered } */ o = o || {};
+        const pg = await marketPage('userCityLists', MARKET_FIELD.lists[o.sort] || 'updatedAt', o.cityId || '', o.after || null); const rows = []; pg.docs.forEach(function(d){ try{ rows.push(mpData.cityLists._fromIndex({ id: d.id, ...d.data() })); }catch(e){ try{ logTiming('SANE · list ' + d.id + ' skipped · ' + e); }catch(_){} } }); await saneNames(rows.map(function(r){ return { uid: r.ownerId, obj: r }; })); return { rows: rows, next: pg.next, ordered: pg.ordered }; },
+      publicInCity: async function(cityId){ // r122: قوائم مدينة العامة (حتى ١٠٠، بلا ترتيب — مساواتان لا تحتاجان فهرسًا مركّبًا) — لـ«Popular in» ومنشئ الرحلات: كانا يبحثان في أول مئة قائمة في التطبيق كله
+        const snap = await col('userCityLists').where('public', '==', true).where('cityId', '==', String(cityId)).limit(100).get();
         const rows = []; snap.forEach(function(d){ try{ rows.push(mpData.cityLists._fromIndex({ id: d.id, ...d.data() })); }catch(e){ try{ logTiming('SANE · list ' + d.id + ' skipped · ' + e); }catch(_){} } }); await saneNames(rows.map(function(r){ return { uid: r.ownerId, obj: r }; })); return rows; /* r118-و: مستند لا يُقرأ يُتجاوز والباقي يُعرض · الاسم المعروض مُتحقَّق منه */
       },
       publicAll: async function(){ /* r120 (ق١١-٢٤-٠٨ ب): لوحة المالك — كل القوائم العامة بلا قصّ السوق عند ١٠٠ (قراءة لكل قائمة؛ النداء من ownerAccData وحده وبذاكرة عشر دقائق) */
@@ -501,7 +521,7 @@ const mpData = (function(){
       catDoc: async function(uid, cityId, catId){ const d = await col('userCityListCats').doc(uid + '_' + cityId + '_' + catId).get(); if (!d.exists) return null; const c = d.data(); const mineC = (typeof currentUser !== 'undefined' && currentUser && currentUser.uid === uid); return { active: c.active !== false, places: mineC ? (c.places || []) : sanePlaces(c.places).filter(function(q){ return !tkOthersHide({ ownerId: uid, cityId: cityId }, q); }) /* r118-و · r120 (ق١١-٢٤-١٨ — قيس: هذا الطريق (Latest · Search · Popular) كان يعرض ما حجبه المالك أيضًا) */ }; }, /* خ-٦: مستند تصنيف واحد — Latest والبحث يقرآن المعنيّ فقط لا المدينة كلها */
       get: async function(uid, cityId){ const d = await col('userCityLists').doc(uid + '_' + cityId).get(); return d.exists ? mpData.cityLists._compose(d.data(), d.id) : null; },
       save: async function(uid, cityId, data, opts){ // r72m: المشتقات · r72t: الفرعية + الفهرس بدفعة ذرّية؛ الأم بلا categories · r100-أ: opts.onlyCats = مفاتيح الفرعية التي تُكتب (الأم تُكتب دائمًا بفهرسها الكامل)
-        const id = uid + '_' + cityId; const cats = (data && data.categories) || null; const parent = stripCounters(Object.assign({}, data, listDerived(data, (typeof mpIsVerified === 'function') ? mpIsVerified(uid) === true : false))); /* r118-ب · r118-ج */ const only = opts && Array.isArray(opts.onlyCats) ? opts.onlyCats : null;
+        const id = uid + '_' + cityId; const cats = (data && data.categories) || null; const parent = stripCounters(Object.assign({}, data, listDerived(data, (typeof mpIsVerified === 'function') ? mpIsVerified(uid) === true : false))); /* r118-ب · r118-ج */ parent.updatedAt = Date.now(); /* r122 (ج١١): ختم آخر حفظ — «All · recent» في السوق كان يقرأ حقلًا لا يكتبه أحد */ const only = opts && Array.isArray(opts.onlyCats) ? opts.onlyCats : null;
         if (!cats){ return col('userCityLists').doc(id).set(parent, { merge: true }); }
         delete parent.categories; parent.index = mpData.cityLists._indexOf(cats); parent.splitV = 1;
         if (only && opts && Array.isArray(opts.indexBase)){ const mine = {}; only.forEach(function(k){ mine[k] = true; }); parent.index = opts.indexBase.filter(function(e){ return e && !mine[e.catId]; }).concat(parent.index.filter(function(e){ return mine[e.catId]; })); } /* r120 (ق١١-١٥-٠٩ — قيس): كاتبٌ يكتب تصنيفات بعينها ومعه فهرس الخادم الآن (indexBase) — مداخل ما لا يكتبه تبقى كما في الخادم، ومداخل ما يكتبه من عنده. كان الفهرس كله من نسخته، فيخرج منه ما أضافه جهاز آخر */
@@ -604,7 +624,6 @@ const mpData = (function(){
       _get: async function(coll, id){ try{ const d = await col(coll).doc(id).get(); return d.exists ? (d.data() || {}) : {}; }catch(e){ mpData.stats._fails = (mpData.stats._fails || 0) + 1; /* r121 (المراجعة المستقلة ٢): قراءة فشلت تُعدّ — ما قُرئ ناقصًا لا يُحفظ على الجهاز */ mpSwallow(e, 'stats ' + coll); return {}; } },
       listDoc: function(listId){ return mpData.stats._get('stats_lists', listId); },
       tripDoc: function(tripId){ return mpData.stats._get('stats_trips', tripId); },
-      listDays: async function(listId, n){ const days = mpData.stats._days(n); const rows = await Promise.all(days.map(function(d){ return mpData.stats._get('stats_lists', listId + '__' + d); })); return days.map(function(d, i){ return Object.assign({ day: d }, rows[i]); }); },
       curatorDays: async function(uid, n, off){ const o = Math.max(0, Number(off) || 0); const days = mpData.stats._days(n + o).slice(o); /* r121: off = أيام أحدث تُتخطّى بلا قراءة */ const rows = await Promise.all(days.map(function(d){ return mpData.stats._get('stats_curators', uid + '__' + d); })); return days.map(function(d, i){ return Object.assign({ day: d }, rows[i]); }); },
       /* r116-ح (ق١١-١١-١٣): كنس بقايا العدّ من جهة المالك — صفحة معرّفات مرتّبة تبدأ من مؤشّر · وجود المستند الأب بقراءة مفردة (الرفض يُرمى ولا يُقرأ «غائبًا») · حذف مستند عدّ واحد. القواعد: القراءة والحذف لمالك التطبيق. */
       idsWithPrefix: async function(coll, prefix, limit){ const snap = await col(coll).orderBy(firebase.firestore.FieldPath.documentId()).startAt(prefix).endAt(prefix + '\uf8ff').limit(limit || 100).get(); const ids = []; snap.forEach(function(d){ ids.push(d.id); }); return ids; }, /* r120 (المراجعة ٢٦ — قيس): معرّفات تبدأ ببادئة، بحدّ أعلى — pageIds بلا نهاية كانت تقرأ ستين مستندًا لغير المقصود في كل نداء */
@@ -634,10 +653,17 @@ const mpData = (function(){
       getDoc: function(tripId){ return col('trips').doc(tripId).get(); },
       bumpView: function(tripId){ return col('trips').doc(tripId).update({ viewCount: inc(1) }); }, // r72t (M4.26 ٣): مشاهدة من غير المالك
       publicAll: async function(){ const snap = await col('trips').where('public', '==', true).get(); const rows = []; snap.forEach(function(d){ rows.push(saneTrip({ id: d.id, ...d.data() })); }); return rows; }, /* r120 (ق١١-٢٤-٠٨ ب): لوحة المالك — كل الرحلات العامة بلا قصّ */
-      publicTrips: async function(){
-        const snap = await col('trips').where('public', '==', true).limit(100).get();
-        const rows = []; snap.forEach(function(d){ rows.push(saneTrip({ id: d.id, ...d.data() })); }); return rows; /* r118-و */
+      publicPage: async function(o){ /* r122: صفحة سوق الرحلات — كالقوائم */ o = o || {};
+        const pg = await marketPage('trips', MARKET_FIELD.trips[o.sort] || 'updatedAt', o.cityId || '', o.after || null); const rows = []; pg.docs.forEach(function(d){ rows.push(saneTrip({ id: d.id, ...d.data() })); }); return { rows: rows, next: pg.next, ordered: pg.ordered }; /* r118-و */
       },
+      stampHeal: async function(uid){ /* r122 (ق١٢-٠١-٧٧ — ج١١): قوائم هذا الحساب ورحلاته التي بلا ختم تأخذ تاريخًا مرة واحدة — القائمة تاريخ أحدث مكان فيها، وما لا يُعرف تاريخه يُعدّ الأقدم. يعيد عدد ما أُرِّخ */
+        const todo = []; const ls = await col('userCityLists').where('ownerId', '==', uid).get();
+        ls.forEach(function(d){ const x = d.data() || {}; if (typeof x.updatedAt === 'number') return; let t = 0; const see = function(v){ const u = Number(v) || 0; if (u > t && u < Date.now() + 86400000) t = u; }; (Array.isArray(x.index) ? x.index : []).forEach(function(e){ if (e){ see(e.up); see(e.at); } }); Object.keys(x.categories || {}).forEach(function(k){ (((x.categories[k] || {}).places) || []).forEach(function(p){ if (p) see(p.updatedAt); }); }); todo.push(['userCityLists', d.id, t || MP_OLD_STAMP]); });
+        const ts = await col('trips').where('ownerId', '==', uid).get(); ts.forEach(function(d){ if (typeof (d.data() || {}).updatedAt === 'number') return; todo.push(['trips', d.id, MP_OLD_STAMP]); });
+        /* المراجعة المستقلة (٢): مستندًا مستندًا لا دفعة — الدفعة ذرّية وكل كتابة فيها تستهلك قراءات قواعد (isOwner · isSuspended) فتُرفض كلها بعد نحو عشرين، ومستند واحد ترفضه القاعدة (قائمة بصيغة قديمة لم تُفتح بعد) كان يُسقط تأريخ الحساب كله. المرفوض يُعدّ ولا يوقف؛ يُختم يوم يُحفظ. خطأ آخر (شبكة) يُعدّ فشلًا فتُعاد المحاولة عند الفتح التالي */
+        const out = { dated: 0, denied: 0, failed: 0 };
+        for (let i = 0; i < todo.length; i += 5){ await Promise.all(todo.slice(i, i + 5).map(function(x){ return col(x[0]).doc(x[1]).update({ updatedAt: x[2] }).then(function(){ out.dated++; }, function(e){ if (e && e.code === 'permission-denied') out.denied++; else { out.failed++; try{ mpSwallow(e, 'stamp heal doc'); }catch(_){} } }); })); }
+        return out; },
       remove: function(tripId){ /* r118-ط (ص-٤ · مقيس R2-10c): حذف رحلة غير موجودة مرفوض (وقراءتها كذلك). عند الرفض يُسأل استعلام رحلاتي: إن لم تكن فيه فهي غير موجودة = منجَز؛ وإن كانت فالرفض حقيقي ويُرمى. */
         return col('trips').doc(tripId).delete().catch(async function(e){ if (!(e && e.code === 'permission-denied') || typeof currentUser === 'undefined' || !currentUser) throw e; const snap = await col('trips').where('ownerId', '==', currentUser.uid).get(); let there = false; snap.forEach(function(d){ if (d.id === tripId) there = true; }); if (there) throw e; }); },
       byOwner: function(uid){ return col('trips').where('ownerId', '==', uid).get(); },
@@ -645,7 +671,7 @@ const mpData = (function(){
       visNow: async function(tripId){ /* r120 (ق١١-١٥-٠٦): كما في القوائم — وقراءة مرفوضة لرحلتي = الرحلة لم تعد في الخادم (قاعدة الرحلات لا تميّز الغائب لصاحبه؛ رحلته القائمة يقرؤها دائمًا) ⇒ null */ let d; try{ d = await col('trips').doc(tripId).get(); }catch(e){ if (e && e.code === 'permission-denied') return null; throw e; } if (!d.exists) return null; const x = d.data() || {}; return { public: x.public === true, sharedWith: Array.isArray(x.sharedWith) ? x.sharedWith.slice() : [], sharedWithNames: (x.sharedWithNames && typeof x.sharedWithNames === 'object') ? Object.assign({}, x.sharedWithNames) : {} }; },
       leaveShares: async function(uid){ /* r120 (ق١١-١٤-٢١ · قواعد v3.18 ٩) */ const FV = firebase.firestore.FieldValue; let left = 0; const snap = await col('trips').where('sharedWith', 'array-contains', uid).get();
         for (const d of snap.docs){ try{ const patch = { sharedWith: FV.arrayRemove(uid) }; patch['sharedWithNames.' + uid] = FV.delete(); await d.ref.update(patch); }catch(e){ left++; mpSwallow(e, 'leave trip share'); } } return left; },
-      save: function(trip, extra, omit){ const p = stripCounters(Object.assign({}, trip, extra || {})); (omit || []).forEach(function(k){ delete p[k]; }); /* r120 (ق١١-١٥-٠٦): حفظ عادي لا يرسل الرؤية والمشاركة — ما في الخادم يبقى */ return col('trips').doc(trip.id).set(p, { merge: true }); }, /* r118-ج: الرحلة تُرسل بلا عدّاداتها */
+      save: function(trip, extra, omit){ const p = stripCounters(Object.assign({}, trip, extra || {})); (omit || []).forEach(function(k){ delete p[k]; }); /* r120 (ق١١-١٥-٠٦): حفظ عادي لا يرسل الرؤية والمشاركة — ما في الخادم يبقى */ p.updatedAt = Date.now(); /* r122 (ج١١): ختم آخر حفظ */ return col('trips').doc(trip.id).set(p, { merge: true }); }, /* r118-ج: الرحلة تُرسل بلا عدّاداتها */
       publicByOwner: async function(uid){ const snap = await col('trips').where('ownerId', '==', uid).where('public', '==', true).get(); const rows = []; snap.forEach(function(d){ rows.push(saneTrip({ id: d.id, ...d.data() })); }); return rows; } /* r118-و */ // ر٧٢-أ-١ (إعادة البناء): رحلاته العامة لصفحة المنتقي
     },
     suspensions: {
@@ -767,11 +793,8 @@ async function linkOwnerUid(){
 
 /* ═══ r109 (المراجعة · مانع): باب واحد للكتابات التي يعرضها السوق — بعد نجاح كل واحدة يُخبَر المجتمع (cmWrote) فيُسقط من ذاكرة جلسته ما لم يعد يُصدَّق. الجدول هو المرجع: كتابة جديدة على trips / userCityLists / userCityListCats / communityProfiles تُضاف هنا (تدقيق §38 يوقف البناء إن غابت). المشاهدات (bumpView ×3) وعدّاد المتابعين (follows.set) خارجه قصدًا: لا يغيّران ما يظهر ولا من يظهر، وعدّادهما يلحق مع القراءة التالية. ═══ */
 const MP_MARKET_WRITES = [
-  ['bookmarks', 'toggleList', function(a){ return ['lists', a[1] + '_' + a[2], true, a[1]]; }],
-  ['tripSaves', 'toggle', function(a){ return ['trips', a[1], true, null]; }],
-  ['copies', 'record', function(a){ return [a[1] === 'trip' ? 'trips' : 'lists', a[2], true, null]; }],
-  ['copies', 'unrecord', function(a){ return [a[1] === 'trip' ? 'trips' : 'lists', a[2], true, null]; }],
-  ['copies', 'removeMine', function(){ return ['all', '', true, null]; }],
+  ['bookmarks', 'toggleList', function(a, v){ return ['lists', a[1] + '_' + a[2], 'count', a[1], v === 'counted' ? 1 : v === 'uncounted' ? -1 : 0]; }], /* r122 (المراجعة المستقلة ٦): عدّاد صف تحرّك — الصف يُحدَّث في مكانه وصفحات السوق المحمَّلة تبقى (كان التفضيل يُسقطها فتعود الصفحة الأولى وحدها) */
+  ['tripSaves', 'toggle', function(a, v){ return ['trips', a[1], 'count', null, v === 'counted' ? 1 : v === 'uncounted' ? -1 : 0]; }],
   ['profiles', 'merge', function(a){ return ['users', a[0], true, a[0]]; }],
   ['profiles', 'remove', function(a){ return ['users', a[0], true, a[0]]; }],
   ['communityProfiles', 'set', function(a){ return ['users', a[0], true, a[0]]; }],
@@ -787,4 +810,4 @@ const MP_MARKET_WRITES = [
   ['cityLists', 'holdAll', function(){ return ['all', '', true, null]; }]
 ];
 MP_MARKET_WRITES.forEach(function(w){ const o = w[0] ? mpData[w[0]] : mpData, f = o && o[w[1]]; if (typeof f !== 'function') return;
-  o[w[1]] = function(){ const a = arguments; return Promise.resolve(f.apply(this, a)).then(function(v){ try{ if (typeof cmWrote === 'function') cmWrote.apply(null, w[2](a)); }catch(_){} return v; }); }; });
+  o[w[1]] = function(){ const a = arguments; return Promise.resolve(f.apply(this, a)).then(function(v){ try{ if (typeof cmWrote === 'function') cmWrote.apply(null, w[2](a, v)); }catch(_){} return v; }); }; });

@@ -11,7 +11,6 @@ async function loadCommunityUserTrips(uid){
 }
 let cmTripOpening = null;
 async function openCommunityTrip(tripId, origin){
-  try{ const __t = (cmCache.trips && cmCache.trips[tripId]) || (communityUserTrips || []).find(function(t){ return t.id === tripId; }); if (__t && currentUser && __t.ownerId !== currentUser.uid && mpViewOnce('trip', tripId)) mpData.trips.bumpView(tripId).catch(function(){}); }catch(_){} // r72t (M4.26 ٣)
   const __op = (cmTripOpening = tripId + '#' + Date.now() + Math.random()); /* r109-ب (المراجعة): حالة العرض تُضبط بعد التحقق لا قبله — رسمٌ متزامن لا يعرض الخطة من الذاكرة، وفتحٌ أحدث لا يلغيه فتح أقدم */
   let trip = communityUserTrips.find(t => t.id === tripId) || (communityUserDayPlans || []).find(t => t.id === tripId) || (typeof sharedTrips !== 'undefined' ? (sharedTrips || []).find(t => t.id === tripId) : null) || cmCache.trips[tripId]; // ر٦٩ذ: من السوق مباشرة · r103: خطة يوم من الشرائح (عامة أو مشارَكة معي)
   let __fresh = false; if (!trip){ const __v = await cmVerifyTrip(tripId); if (cmTripOpening !== __op) return; if (__v.ok){ trip = __v.trip; __fresh = true; } else if (__v.err){ mpErrToast('Could not open this trip', __v.err); return; } } /* r109 (المراجعة الثانية): كان النداء على mpData.trips.get — عضو غير موجود — فالمسار يقول «no longer available» دائمًا؛ التدقيق §39 يمنع الصنف */ /* r109 (المراجعة الثانية): كان النداء على mpData.trips.get — عضو غير موجود — فالمسار يقول «no longer available» دائمًا؛ التدقيق §39 يمنع الصنف */
@@ -20,17 +19,13 @@ async function openCommunityTrip(tripId, origin){
     if (__v.gone){ cmTripGone(tripId, trip.ownerId); showToast('This trip is no longer available'); renderCommunityModal(); return; }
     if (__v.err){ mpErrToast('Could not open this trip', __v.err); return; }
     const __t = __v.trip; const __swap = function(arr){ const i = (arr || []).findIndex(function(t){ return t.id === tripId; }); if (i >= 0) arr[i] = __t; }; __swap(communityUserTrips); __swap(communityUserDayPlans); if (cmCache.trips[tripId]) cmCache.trips[tripId] = __t; trip = __t; }
-  const __door = mpTripDoor(trip, origin); /* r121 (أ-١٠ · أ-١١) */ if (!(currentUser && trip.ownerId === currentUser.uid) && mpViewOnce('tripstat', tripId)){ mpTrack.statsTrip(tripId, 'view_total'); mpTrack.tripDoor(tripId, __door); mpTripOpened(trip, __door); } if (currentUser && trip.ownerId !== currentUser.uid){ mpViewerMark('t', tripId); if (trip.public === true){ mpViewerMark('p', trip.ownerId); mpAccountArrive(trip.ownerId, __door); } /* r120 (ق١١-١٨-٢٢ · المراجعة ٣٤): ومن فتح رحلة عامة لي */ } /* r120 (ق١١-١٤-٠٩ · ق١١-١٤-١١): مشاهد الأسبوع */ /* r120 (ع-٣): عدّاد المشاهدة الثاني للرحلة بالتعريف نفسه — مرة في الجلسة (My stats يعرض الأكبر من العدّادين) · المراجعة المستقلة ١٥: بعد ثبوت الرحلة، وصاحبها لا يُعدّ لنفسه (كان فتحه رحلته يرفع مشاهداتها) */
+  mpCountTripOpen(tripId, trip, mpTripDoor(trip, origin)); /* r122 (ع٣ — نقطة العدّ الواحدة في 50-ui): بعد ثبوت الرحلة من الخادم لا قبله — فتُعدّ الرحلة المفتوحة برابط مباشر وخطة اليوم (كان رقم المرّات وعدّ الحساب يُكتبان قبل القراءة، ولما في الذاكرة وحده) · صاحبها لا يُعدّ لنفسه (المراجعة المستقلة ١٥) · r121 (أ-١٠ · أ-١١): الباب يُعلنه موضع الفتح */
   viewingCommunityTripId = tripId;
   if (!communityUserTrips.find(t => t.id === tripId)){ if (trip.dayPlan){ if (!(communityUserDayPlans || []).some(t => t.id === tripId)) communityUserDayPlans.push(trip); } else communityUserTrips.push(trip); } /* r103: خطة اليوم لا تدخل قائمة رحلات الشخص */
   if (!viewingUserUid){ cmDirect = true; viewingUserUid = trip.ownerId; viewingUserData = (communityUsers || []).find(u => u.uid === trip.ownerId) || { uid: trip.ownerId, nickname: trip.ownerName || 'user', publicCityIds: [] }; viewingUserCities = []; } // ر٦٩غ: الفتح من السوق مباشرة — عرض الرحلة يعيش بطبقة صاحبها
   const wrap = document.getElementById('communityBody');
   wrap.innerHTML = `<div class="mp-empty mini">Loading…</div>`;
   resolvedTripCache['community_'+tripId] = await resolveTripPlaces(trip);
-  // فتح رحلة مشتركة يُحتسَب كمشاهدة إضافية (نفس أهمية فتح الملف الشخصي نفسه)
-  if (trip && trip.ownerId){
-    if (mpViewOnce('profile', trip.ownerId)) Promise.resolve(mpData.communityProfiles.bumpView(trip.ownerId)).then(function(v){ if (v !== false && viewingUserData && viewingUserData.uid === trip.ownerId) viewingUserData.viewCount = (viewingUserData.viewCount||0) + 1; }).catch(()=>{}); /* الدفعة ٢ (ك-١١): العدّاد المعروض بعد نجاح الكتابة، وملفي لا يُعدّ لي */
-  }
   renderCommunityModal();
 }
 function backFromCommunityTrip(){ viewingCommunityTripId = null; if (cmDirect){ cmDirect = false; viewingUserUid = null; communityUserLayer = null; } renderCommunityModal(); } // ر٦٩غ: الرجوع إلى حيث فُتحت
@@ -51,7 +46,7 @@ function renderCommunityTripDetail(wrap){ // r77: رحلة الآخرين بال
       arr.forEach(function(e){ [e].concat(e.alts || []).forEach(function(x, k){
         if (!x._available){ __tcards += `<div class="row triprow dim">⚠️ This place is no longer available</div>`; return; }
         const ref = x._ref || x.ref || {}; const pl = x._p || {}; const ouid = ref.sourceUid || viewingUserUid || ''; const sCat = String(ref.subcatId || ''); const cityNm = ((trip.cities || []).find(function(c){ return c.cityId === (ref.cityId || trip.cityId); }) || {}).cityName || ref.cityName || trip.cityName || ''; /* r101-أ: مكان من مدينة قريبة يحمل اسمها */
-        __tcards += (k ? '<div class="pc-lab" style="margin:0 0 2px 6px;">or</div>' : '') + othersPlaceRowHtml({ id: ref.placeId || pl.id || hashUrl(pl.url || ''), name: pl.name || x.name || 'Place', url: pl.url, area: pl.area, picks: pl.picks, note: pl.note, geo: pl.geo, nolist: true /* r115: محطة رحلة لا صف قائمة */ }, { uid: ouid, nickname: (viewingUserData && viewingUserData.nickname) || 'a user' }, { id: ref.cityId || trip.cityId || '', name: cityNm }, sCat, ref.cityId || trip.cityId || '') + (x.alert ? '<div class="pc-lab" style="margin:-2px 0 8px 6px;">Alert · <span class="pc-val">' + escapeHtml(x.alert) + '</span></div>' : '');
+        __tcards += (k ? '<div class="pc-lab" style="margin:0 0 2px 6px;">or</div>' : '') + othersPlaceRowHtml({ id: ref.placeId || pl.id || hashUrl(pl.url || ''), name: pl.name || x.name || 'Place', url: pl.url, area: pl.area, picks: pl.picks, note: pl.note, geo: pl.geo, nolist: true /* r115: محطة رحلة لا صف قائمة */, trip: trip.id /* r122 (ع٦): وفتحها يُعدّ لصاحب الرحلة */ }, { uid: ouid, nickname: (viewingUserData && viewingUserData.nickname) || 'a user' }, { id: ref.cityId || trip.cityId || '', name: cityNm }, sCat, ref.cityId || trip.cityId || '') + (x.alert ? '<div class="pc-lab" style="margin:-2px 0 8px 6px;">Alert · <span class="pc-val">' + escapeHtml(x.alert) + '</span></div>' : '');
       }); });
       html += placeGroupHtml(TRIP_PERIOD_LABEL[p], arr.length, '', __tcards, 'stop'); });
     if (__mem) html += '<div class="pc-lab" style="margin:8px 0 2px;">Day route · as the owner set it</div>' + __memDay(day);
@@ -83,6 +78,7 @@ function openAuthModal(mode){
   document.getElementById('authTitle').textContent = signup ? '✨ Create your account' : '👤 Welcome back';
   document.getElementById('authSubtitle').textContent = signup ? 'Pick a username, then your email and a password (8+ characters)' : 'Sign in to your account';
   document.getElementById('authNickname').style.display = signup ? '' : 'none';
+  try{ mpAuthFieldPaint(); }catch(_){} /* r122: الحقل يكتب وسيلته — «Email or username» والمفتاح مشغَّل في وضع الدخول */
   document.getElementById('authLoginBtn').style.display = signup ? 'none' : '';
   document.getElementById('authSignupBtn').style.display = signup ? '' : 'none';
   document.getElementById('authGateView').style.display = 'none';

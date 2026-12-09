@@ -252,8 +252,7 @@ async function cityDelSide(other){
     showToast('Removed from Addresses');
     renderAddresses(); if (currentTab === 'Places') renderPlacesBody();
   } else {
-    const __sbGone = await savedByGather(cityId); /* r117-أ: النسخ المعدودة في «saved by» تُجمع قبل حذف القائمة */
-    let __ok2 = false; const __att2 = async function(){ try{ await mpData.cityLists.remove(currentUser.uid, cityId); plListGone(cityId); __ok2 = true; return true; }catch(e){ await mpSaveFailed('places', e, __att2, async function(){}); return __ok2; } }; if (!(await __att2())) return; /* r100-أ */ savedByRelease(__sbGone); /* r117-أ: الحذف نجح — عدّاداتها تنقص وسجلاتي تُحذف */ try{ await syncCommunityProfile(); }catch(e){} // ر٧٢-أ-١د: إلغاء المحتوى بمدينة قياسية يزامن الملف العام أيضًا
+    let __ok2 = false; const __att2 = async function(){ try{ await mpData.cityLists.remove(currentUser.uid, cityId); plListGone(cityId); __ok2 = true; return true; }catch(e){ await mpSaveFailed('places', e, __att2, async function(){}); return __ok2; } }; if (!(await __att2())) return; /* r100-أ */ try{ await syncCommunityProfile(); }catch(e){} // ر٧٢-أ-١د: إلغاء المحتوى بمدينة قياسية يزامن الملف العام أيضًا
     if (myCityListLoadedFor === cityId){ myCityListData = null; myCityListLoadedFor = null; }
     if (cityDelCtx.isCustom && (await cityCountAddr(cityId)) === 0){ await removeCityListCity(cityId, { confirmed: true }); /* r120 (ع-٤): ومفاتيح أعدادها تُحذف هناك */ }
     else { await mpCityCountsSave(cityId, { n: 0, pin: 0, from: 0 }); /* r120 (ع-٤ — شقيق): القائمة حُذفت من هذا الباب والمدينة باقية ⇒ أعدادها صفر (كان عددها القديم يبقى) */ if (cityListCityId === cityId){ const rem = cityListAllCities().filter(c => c.country === cityListCountry && c.id !== cityId); cityListCityId = rem.length ? rem[0].id : null; } }
@@ -388,9 +387,9 @@ async function doAccountDelete(){
     for (const tripId of onIds((userListData && userListData.tripSaveIds), fresh.tripSaveIds)){ __left += await soft('trip save', async function(){ try{ await mpData.tripSaves.toggle(uid, tripId, false, { noMirror: true }); return 0; }catch(e){ mpSwallow(e, 'cascade trip save'); return 1; } }); }
     // ٢ — متابعاتي ونسخي ومشاهداتي وطلبي وبلاغاتي
     __left += await soft('follows', function(){ return mpData.follows.releaseMine(uid); });
-    __left += await soft('copies', function(){ return mpData.copies.removeMine(uid); }); // r72t (M4.26 ٢): سجلات النسخ · r117-أ: سجل حفظ المكان يُنقص عدّاده «saved by» بالدفعة نفسها · الدفعة ٢: وسجل نسخ القائمة والرحلة يُنقص copyCount على مصدره
     __left += await soft('old pins', function(){ return mpData.identity.stripMine(uid); }); /* الموقوف تُرفض كتابته هنا بالقاعدة — يكنسها المالك */
     __left += await soft('place marks', function(){ return mpData.placeMarks.removeMine(uid); }); /* r121 (أ-٣١ · قواعد v3.19 ٩): سجلات تمييز الأماكن تخرج بعدّاداتها */
+    __left += await soft('seen', function(){ return mpData.seen.removeMine(uid); }); /* r122 (قواعد v3.20 ١): سجلات «شاهدتُ» تخرج بعدّاداتها */
     __left += await soft('viewers', function(){ return mpData.viewers.removeMine(uid); }); __left += await soft('place viewers', function(){ return mpData.placeViewers.removeMine(uid); });
     __left += await soft('requests', async function(){ await mpData.requests.removeMine(uid); return 0; }); __left += await soft('reports', async function(){ await mpData.reports.removeMine(uid); return 0; }); __left += await soft('fault reports', async function(){ await mpData.faults.removeMine(uid); return 0; }); /* r121 (ب-١٦ · قواعد v3.19 ١١): بلاغات العطل تخرج مع صاحبها */
     if (__left || __some) try{ logTiming('DELETE · small records not released: ' + __left + (__some ? ' + unknown (a step failed)' : '')); }catch(_){ }
@@ -408,7 +407,6 @@ async function doAccountDelete(){
         .filter(Boolean)
     )];
     await need('your lists', async function(){ (await mpData.cityLists.byOwner(uid)).forEach(function(d){ const cid = String(d.id).split('_').slice(1).join('_'); if (cid && cityIds.indexOf(cid) < 0) cityIds.push(cid); }); }); // ر٦٧: ∪ استعلام المالك
-    __left += await soft('saved-by', async function(){ await savedByReleaseCities(cityIds); return 0; }); /* r117-أ: الشبكة الثانية لعدّادات «saved by» */
     for (const cid of cityIds){
       await need('your lists', function(){ return mpData.cityLists.remove(uid, cid); });
       await need('your addresses', function(){ return mpData.privatePlaces.remove(uid, cid); }); /* العناوين: قاعدتها بمعرّف المستند (لا تقرأ بياناته) — حذف غير الموجود مقبول، ففشله فشل حقيقي يوقف في كل مدينة لا في مدن الفهرس وحدها (المراجعة ٢٣: مدينة غابت عن الفهرس كان فشلها يُتجاهل بلا عدّ ولا سطر) */

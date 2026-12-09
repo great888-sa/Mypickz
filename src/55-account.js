@@ -19,28 +19,43 @@ async function enforceNickname(){
   } finally { nicknameFlowActive = false; updateUserUI(); } // خ١: الشارة بعد اختيار الاسم
 }
 
+/* r122 (ق١٢-٠١-٧٣): المفتاح الدائم للدخول باسم المستخدم — settings/app.usernameSignIn === true. غيابه أو أي قيمة أخرى = مطفأ. يصل من المستمع القائم على settings/app (92-init) فيتبع تغييره والنافذة مفتوحة */
+let mpNameSignIn = false;
+let mpNameSignInKnown = false; /* المراجعة المستقلة (٨): «لم يصل حال المفتاح بعد» غير «مطفأ» — قبل أول لقطة من settings/app (قد تتأخر عند بدء بطيء) لا يُرفض الاسم محليًّا؛ يُسأل العامل، وهو المرجع */
+let mpSignInBusy = false; /* المراجعة المستقلة (٧): طلب دخول في الطريق — ضغطة ثانية لا ترسل ثانيًا (كل محاولة خاطئة تُحسب على الاسم) */
+function mpNameSignInSet(snap){ let on = false; try{ on = !!(snap && snap.exists && (snap.data() || {}).usernameSignIn === true); }catch(_){ on = false; } mpNameSignInKnown = true; if (on === mpNameSignIn) return; mpNameSignIn = on; mpAuthFieldPaint(); try{ adminNameSignInPaint(); }catch(_){} }
+/* وضوح الوسيلة من الحقل نفسه (ق١٢-٠١-٧١ — لا ذكر في Help): «Email or username» والمفتاح مشغَّل في وضع الدخول · «Email» وهو مطفأ، وفي التسجيل دائمًا */
+function mpAuthFieldPaint(){ try{ const el = document.getElementById('authEmail'), nk = document.getElementById('authNickname'); if (!el) return; const both = mpNameSignIn && !!nk && nk.style.display === 'none'; el.placeholder = both ? 'Email or username' : 'Email'; el.type = both ? 'text' : 'email'; el.setAttribute('inputmode', both ? 'text' : 'email'); }catch(_){} }
 async function doSignIn(){
+  if (mpSignInBusy) return;
   try{ authContactClose(); }catch(_){} /* r121 (ب-١٨ · المراجعة المستقلة ١٣): محاولة جديدة — رسالة التواصل تُبنى من جديد بخطئها لا بخطأ قبلها */
   const email = document.getElementById('authEmail').value.trim();
   const pass = document.getElementById('authPassword').value;
   const errEl = document.getElementById('authError');
   errEl.textContent = '';
   if (!email || !pass){
-    errEl.textContent = 'Enter email and password';
+    errEl.textContent = mpNameSignIn ? 'Enter your email or username, and your password' : 'Enter email and password';
     return;
   }
+  const byName = email.indexOf('@') < 0; /* r122: ما فيه @ بريد (المسار القائم) · وما ليس فيه اسم مستخدم (الاسم لا يقبل @) */
+  if (byName && mpNameSignInKnown && !mpNameSignIn){ errEl.textContent = 'Username sign-in is unavailable right now. Use your email.'; return; } /* ق١٢-٠١-٧٣: مطفأ وكُتب اسم — بلا أي نداء */
+  const btn = document.getElementById('authLoginBtn'); mpSignInBusy = true; if (btn) btn.disabled = true;
   try{
-    await mpData.auth.signIn(email, pass);
+    if (byName) await mpData.auth.signInByName(email, pass); else await mpData.auth.signIn(email, pass);
     // فحص الاسم المستعار لم يعد هنا — صار موحَّدًا في onAuthStateChanged (يغطي الدخول واستعادة الجلسة معًا، أ-٢ الدفعة ٢)
     closeAuthModal(true);
     showToast('Welcome ✓');
   }catch(e){
     mpSwallow(e, 'sign-in'); /* r100-هـ */
     errEl.textContent = authErrorMessage(e);
-  }
+  } finally { mpSignInBusy = false; if (btn) btn.disabled = false; }
 }
 function authErrorMessage(e){
   const code = e && e.code || '';
+  if (code === 'name/credentials') return 'Incorrect username or password'; /* r122: ردود عامل الدخول بالاسم — رسالة واحدة لكل فشل في البيانات (اسم غير موجود · محجوز · كلمة مرور خاطئة) */
+  if (code === 'name/locked') return 'Too many attempts for this username. Use your email, or try again tomorrow.'; /* ق١٢-٠١-٨٠ */
+  if (code === 'name/rate') return 'Too many attempts — wait a bit and try again';
+  if (code === 'name/unavailable') return 'Username sign-in is unavailable right now. Use your email.';
   if (code.includes('email-already-in-use')) return 'This email is already registered — try logging in';
   if (code.includes('invalid-email')) return 'Invalid email format';
   if (code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-credential')) return 'Incorrect email or password';
@@ -82,7 +97,7 @@ async function doForgotPassword(){
   try{ authContactClose(); }catch(_){}
   const email = document.getElementById('authEmail').value.trim();
   const errEl = document.getElementById('authError');
-  if (!email){
+  if (!email || email.indexOf('@') < 0){ /* r122: اسم مستخدم في الحقل ليس بريدًا — الاستعادة بالبريد وحده */
     errEl.className = 'errline'; /* r75c: الحالة صنفًا لا لونًا مضمَّنًا — تُقرأ على الليلي */
     errEl.textContent = 'Enter your email in the field above, then tap "Forgot password?"';
     return;
