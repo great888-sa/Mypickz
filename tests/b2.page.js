@@ -1,5 +1,5 @@
 // MyPickz — tests/b2.page.js (الدفعة ٢ · ١٢ نوفمبر ٢٠٢٦): جسم محطة «الدفعة ٢» — يُنفَّذ داخل الصفحة (تقرؤه tests/journey.js)
-// الباب الواحد للسجلات المربوطة بعدّاداتها (قواعد v3.17 ١١): المفكرة · حفظ الرحلة · نسخ القائمة والرحلة · المتابعة — كل فعل بدالته الكاملة.
+// الباب الواحد للسجلات المربوطة بعدّاداتها (قواعد v3.17 ١١): المفكرة · حفظ الرحلة · المتابعة (r122: بابا النسخ زالا) — كل فعل بدالته الكاملة.
 // المتطلّب: window.__b2 من جهة Node — { uid, get(k), seed(k, v), del(k), keys(p), mark(), since(n), denies(), actor(uid), susp(on), noT(flag), reads(on) }. يعيد JSON واحدًا.
 (async function(){
   var T = window.__b2, uid = T.uid, O = 'uB2O', CITY = 'b2c', L = O + '_' + CITY, TR = 'trip_b2pub';
@@ -10,16 +10,15 @@
   renderCommunityModal = function(){}; renderCuratorsBody = function(){ return Promise.resolve(); }; openConfirmModal = function(){ return Promise.resolve(true); }; var undos = 0; showUndoToast = function(){ undos++; }; currentTab = 'Addresses';
   var o = {};
   var num = function(k, f){ var d = T.get(k); return d ? (d[f] === undefined ? null : d[f]) : 'gone'; };
-  var cnt = function(){ return [num('userCityLists/' + L, 'bookmarkCount'), num('trips/' + TR, 'saveCount'), num('communityProfiles/' + O, 'followerCount'), num('userCityLists/' + L, 'copyCount'), num('trips/' + TR, 'copyCount')]; };
-  var recs = function(u){ u = u || uid; return [!!T.get('listBookmarks/' + u + '__' + L), !!T.get('tripSaves/' + u + '__' + TR), !!T.get('follows/' + u + '_' + O), !!T.get('copies/' + u + '__' + L), !!T.get('copies/' + u + '__' + TR)]; };
+  var cnt = function(){ return [num('userCityLists/' + L, 'bookmarkCount'), num('trips/' + TR, 'saveCount'), num('communityProfiles/' + O, 'followerCount')]; };
+  var recs = function(u){ u = u || uid; return [!!T.get('listBookmarks/' + u + '__' + L), !!T.get('tripSaves/' + u + '__' + TR), !!T.get('follows/' + u + '_' + O)]; };
   var mir = function(){ var u = T.get('userLists/' + uid) || {}; return [!!((u.listBookmarkIds || {})[L]), !!((u.tripSaveIds || {})[TR]), (u.following || []).indexOf(O) >= 0]; };
   var tr = async function(f){ try{ var v = await f(); return (v && typeof v === 'object' && 'state' in v) ? v.state : v; }catch(e){ return 'THROW ' + (e && e.code) + (e && e.mpClosed ? ' closed' : ''); } };
   var five = async function(on){ return [
-    await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, on); }), await tr(function(){ return mpData.tripSaves.toggle(uid, TR, on); }), await tr(function(){ return mpData.follows.set(uid, O, on); }),
-    await tr(function(){ return on ? mpData.copies.record(uid, 'list', L) : mpData.copies.unrecord(uid, 'list', L); }), await tr(function(){ return on ? mpData.copies.record(uid, 'trip', TR) : mpData.copies.unrecord(uid, 'trip', TR); })]; };
-  var srcTrip = function(){ var c = [{ cityId: 'paris', cityName: 'Paris', days: 1, stay: null, arrival: null, departure: null, fallback: 'transit' }]; return JSON.parse(JSON.stringify({ ownerId: O, title: 'B2 Trip', cityId: 'paris', cityName: 'Paris', customLabel: '', cities: c, plan: tripBuildPlan({ cities: c, entries: [], version: 'balanced' }), version: 'balanced', status: 'approved', public: true, sharedWith: [], sharedWithNames: {}, saveCount: 0, copyCount: 0 })); };
-  var reset = function(){ T.seed('userCityLists/' + L, { ownerId: O, cityId: CITY, cityName: 'B2 City', public: true, sharedWith: [], splitV: 1, index: [], bookmarkCount: 0, copyCount: 0, updatedAt: 1 }); T.seed('trips/' + TR, srcTrip()); T.seed('communityProfiles/' + O, { hasAnyPublicContent: true, verified: false, followerCount: 0, publicCityIds: [CITY] });
-    ['listBookmarks/' + uid + '__' + L, 'tripSaves/' + uid + '__' + TR, 'follows/' + uid + '_' + O, 'copies/' + uid + '__' + L, 'copies/' + uid + '__' + TR].forEach(T.del);
+    await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, on); }), await tr(function(){ return mpData.tripSaves.toggle(uid, TR, on); }), await tr(function(){ return mpData.follows.set(uid, O, on); })]; };
+  var srcTrip = function(){ var c = [{ cityId: 'paris', cityName: 'Paris', days: 1, stay: null, arrival: null, departure: null, fallback: 'transit' }]; return JSON.parse(JSON.stringify({ ownerId: O, title: 'B2 Trip', cityId: 'paris', cityName: 'Paris', customLabel: '', cities: c, plan: tripBuildPlan({ cities: c, entries: [], version: 'balanced' }), version: 'balanced', status: 'approved', public: true, sharedWith: [], sharedWithNames: {}, saveCount: 0 })); };
+  var reset = function(){ T.seed('userCityLists/' + L, { ownerId: O, cityId: CITY, cityName: 'B2 City', public: true, sharedWith: [], splitV: 1, index: [], bookmarkCount: 0, updatedAt: 1 }); T.seed('trips/' + TR, srcTrip()); T.seed('communityProfiles/' + O, { hasAnyPublicContent: true, verified: false, followerCount: 0, publicCityIds: [CITY] });
+    ['listBookmarks/' + uid + '__' + L, 'tripSaves/' + uid + '__' + TR, 'follows/' + uid + '_' + O].forEach(T.del);
     var u = T.get('userLists/' + uid) || {}; if (u.listBookmarkIds) delete u.listBookmarkIds[L]; if (u.tripSaveIds) delete u.tripSaveIds[TR]; u.following = (u.following || []).filter(function(x){ return x !== O; }); T.seed('userLists/' + uid, u); };
   T.reads(true);
 
@@ -34,13 +33,13 @@
   try{ /* (ب) حالات الإطلاق: السجل يُحذف وحده ولا رسالة فشل — المصدر صار خاصًّا · حُذف · العدّاد صفر · الملف لم يعد معدودًا */
     reset(); await five(true);
     var l0 = T.get('userCityLists/' + L); l0.public = false; T.seed('userCityLists/' + L, l0); /* صاحبها جعلها خاصة */
-    o.wentPrivate = [await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, false); }), await tr(function(){ return mpData.copies.unrecord(uid, 'list', L); }), recs(), mir(), cnt()];
+    o.wentPrivate = [await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, false); }), recs(), mir(), cnt()];
     T.del('trips/' + TR); /* صاحبها حذفها */
-    o.deleted = [await tr(function(){ return mpData.tripSaves.toggle(uid, TR, false); }), await tr(function(){ return mpData.copies.unrecord(uid, 'trip', TR); }), recs(), mir()];
+    o.deleted = [await tr(function(){ return mpData.tripSaves.toggle(uid, TR, false); }), recs(), mir()];
     var p0 = T.get('communityProfiles/' + O); p0.hasAnyPublicContent = false; p0.followerCount = 3; T.seed('communityProfiles/' + O, p0); /* لم يعد له محتوى عام */
     o.notCountable = [await tr(function(){ return mpData.follows.set(uid, O, false); }), recs()[2], mir()[2], num('communityProfiles/' + O, 'followerCount')];
     reset(); /* العدّاد عند الصفر وسجلي قائم (سجل قديم أُنشئ بلا عدّ) — ك-٥: كان إلغاء المتابعة مستحيلًا */
-    T.seed('listBookmarks/' + uid + '__' + L, { at: 1 }); T.seed('tripSaves/' + uid + '__' + TR, { at: 1 }); T.seed('follows/' + uid + '_' + O, { followerUid: uid, curatorUid: O, at: 1 }); T.seed('copies/' + uid + '__' + L, { uid: uid, kind: 'list', docKey: L, at: 1 }); T.seed('copies/' + uid + '__' + TR, { uid: uid, kind: 'trip', docKey: TR, at: 1 });
+    T.seed('listBookmarks/' + uid + '__' + L, { at: 1 }); T.seed('tripSaves/' + uid + '__' + TR, { at: 1 }); T.seed('follows/' + uid + '_' + O, { followerUid: uid, curatorUid: O, at: 1 });
     o.atZero = [await five(false), cnt(), recs()];
   }catch(e){ o.errB = String(e && e.stack || e); }
 
@@ -154,56 +153,6 @@
     curators = cur0;
   }catch(e){ o.errF = String(e && e.stack || e); }
 
-  try{ /* (ز) ص-٨ · نسخة الرحلة: السجل يتبع حفظ النسخة — حفظ فشل وأُبقيت على الشاشة: لا سجل ولا عدّ؛ حُفظت لاحقًا: تُعدّ · حذفها من «Delete trip» يُطلق سجلها · فتُعدّ نسخة ثانية */
-    reset(); var ut = userTrips; userTrips = []; var sv0 = mpData.trips.save; var fail = true; mpData.trips.save = function(){ if (fail) return Promise.reject(Object.assign(new Error('net'), { code: 'unavailable' })); return sv0.apply(this, arguments); };
-    sheetAnswer = function(s){ return /Not saved/.test(String(s && s.title || '')) ? 'cancel' : 'ok'; }; toasts.length = 0;
-    await copyOthersTrip(TR); var kept = tripCopyOf(TR);
-    o.copyFailed = [!!kept, recs()[4], cnt()[4], toasts.some(function(t){ return /Saved to my trips/.test(t); }), !!(kept && tripCopyPending[kept.id])];
-    fail = false; await saveTrip(kept); try{ mpSaveOk('trips'); }catch(_){ }
-    o.copySavedLater = [recs()[4], cnt()[4], !!tripCopyPending[kept.id], !!T.get('trips/' + kept.id)];
-    await deleteTripById(kept.id);
-    o.copyDeleted = [!!tripCopyOf(TR), recs()[4], cnt()[4], !!T.get('trips/' + kept.id)];
-    toasts.length = 0; await copyOthersTrip(TR); var c2 = tripCopyOf(TR);
-    o.copyAgain = [!!c2, recs()[4], cnt()[4], toasts.some(function(t){ return /Saved to my trips ✓/.test(t); })];
-    /* نسخة أُبقيت بلا حفظ ثم حُذفت من «Delete trip»: لا سجل لها يُطلق — لا طلب على سجل النسخ · ونسخة أُبقيت ثم تُخلّي عنها عند حفظ لاحق فاشل: الانتظار يسقط */
-    if (c2){ await mpData.trips.remove(c2.id); await mpData.copies.unrecord(uid, 'trip', TR); userTrips = []; c2 = null; }
-    fail = true; sheetAnswer = function(s){ return /Not saved/.test(String(s && s.title || '')) ? 'cancel' : 'ok'; }; try{ mpSaveOk('trips'); }catch(_){ } await copyOthersTrip(TR); var k2 = tripCopyOf(TR);
-    fail = false; var mK = T.mark(); var dK = T.denies(); await deleteTripById(k2.id);
-    o.keptDeleted = [!!tripCopyOf(TR), Object.keys(tripCopyPending).length, T.since(mK).filter(function(w){ return /copies\//.test(w); }).length, T.deniedSince(dK).filter(function(x){ return /copies|copyCount/.test(x); }).length, cnt()[4]];
-    fail = true; try{ mpSaveOk('trips'); }catch(_){ } sheetAnswer = function(s){ return /Not saved/.test(String(s && s.title || '')) ? 'cancel' : 'ok'; }; await copyOthersTrip(TR); var k3 = tripCopyOf(TR); var pend3 = !!(k3 && tripCopyPending[k3.id]);
-    try{ mpSaveOk('trips'); }catch(_){ } sheetAnswer = function(s){ return /Not saved/.test(String(s && s.title || '')) ? 'alt' : 'ok'; }; await saveTrip(k3);
-    o.keptDiscarded = [pend3, !!tripCopyOf(TR), Object.keys(tripCopyPending).length, recs()[4], cnt()[4]]; try{ mpSaveOk('trips'); }catch(_){ } userTrips = [];
-    /* Retry ثم Discard: saveTrip يعود undefined — لا «Saved ✓» لنسخة تُخلّي عنها */
-    fail = true; try{ mpSaveOk('trips'); }catch(_){ } var asked = 0; sheetAnswer = function(s){ if (!/Not saved/.test(String(s && s.title || ''))) return 'ok'; asked++; return asked === 1 ? 'ok' : 'alt'; }; toasts.length = 0; await copyOthersTrip(TR);
-    o.retryDiscard = [asked, !!tripCopyOf(TR), recs()[4], cnt()[4], Object.keys(tripCopyPending).length, toasts.some(function(t){ return /Saved to my trips/.test(t); })]; try{ mpSaveOk('trips'); }catch(_){ } userTrips = [];
-    /* الحفظ نجح والعدّ فشل: رسالة «لم تُعدّ» وحدها (لا تغطّيها «Saved ✓») · ثم حذف النسخة والإطلاق فشل: «counter not updated» وحدها (لا «Trip deleted») */
-    fail = false; sheetAnswer = function(){ return 'ok'; }; var rc9 = mpData.copies.record, ur9 = mpData.copies.unrecord; var net9 = function(){ return Promise.reject(Object.assign(new Error('net'), { code: 'unavailable' })); };
-    mpData.copies.record = net9; toasts.length = 0; __mpLastToast = { t: '', at: 0 }; await copyOthersTrip(TR); mpData.copies.record = rc9; var k9 = tripCopyOf(TR);
-    var t9a = [!!k9, recs()[4], toasts.some(function(t){ return /copy not counted/.test(t); }), toasts.some(function(t){ return /Saved to my trips ✓/.test(t); })];
-    T.seed('copies/' + uid + '__' + TR, { uid: uid, kind: 'trip', docKey: TR, at: 1 }); var tt9 = T.get('trips/' + TR); tt9.copyCount = 1; T.seed('trips/' + TR, tt9);
-    mpData.copies.unrecord = net9; toasts.length = 0; __mpLastToast = { t: '', at: 0 }; if (k9) await deleteTripById(k9.id); mpData.copies.unrecord = ur9;
-    o.toastsKept = [t9a, [!!tripCopyOf(TR), toasts.some(function(t){ return /counter not updated/.test(t); }), toasts.some(function(t){ return /Trip deleted/.test(t); })]];
-    await tr(function(){ return mpData.copies.unrecord(uid, 'trip', TR); }); userTrips = [];
-    /* «Saved ✓» ← حذف نسختي والإطلاق فشل: لا «Copy removed» · ونسخة سجلها قائم («already»): اليومي للمنتقي لا يزيد */
-    var iv0 = mpIsVerified, sc1 = mpTrack.statsCurator, saves = 0; mpIsVerified = function(){ return true; }; mpTrack.statsCurator = function(u, k){ if (k === 'save') saves++; };
-    try{
-      T.seed('copies/' + uid + '__' + TR, { uid: uid, kind: 'trip', docKey: TR, at: 1 }); var ty = T.get('trips/' + TR); ty.copyCount = 1; T.seed('trips/' + TR, ty); toasts.length = 0; __mpLastToast = { t: '', at: 0 };
-      var stA = null; var rcA = mpData.copies.record; mpData.copies.record = function(){ return rcA.apply(this, arguments).then(function(v){ stA = v; return v; }); }; await copyOthersTrip(TR); mpData.copies.record = rcA;
-      o.copyAlready = [stA, cnt()[4], saves];
-      mpData.copies.unrecord = net9; toasts.length = 0; __mpLastToast = { t: '', at: 0 }; await removeMyTripCopy(TR); mpData.copies.unrecord = ur9;
-      o.copyRemoveFailed = [!!tripCopyOf(TR), toasts.some(function(t){ return /counter not updated/.test(t); }), toasts.some(function(t){ return /^Copy removed$/.test(t); })];
-      await tr(function(){ return mpData.copies.unrecord(uid, 'trip', TR); });
-    } finally { mpIsVerified = iv0; mpTrack.statsCurator = sc1; mpData.copies.record = rc9; mpData.copies.unrecord = ur9; userTrips = []; }
-    /* تخلٍّ عن نسخة لم تُحفظ: لا سجل ولا انتظار */
-    if (c2){ await mpData.trips.remove(c2.id); await mpData.copies.unrecord(uid, 'trip', TR); userTrips = []; }
-    fail = true; sheetAnswer = function(s){ return /Not saved/.test(String(s && s.title || '')) ? 'alt' : 'ok'; }; await copyOthersTrip(TR);
-    o.copyDiscarded = [!!tripCopyOf(TR), recs()[4], cnt()[4], Object.keys(tripCopyPending).length];
-    /* الموقوف: لا نسخة ولا سجل (saveTrip يعود بلا كتابة) */
-    fail = false; T.susp(true); currentUserSuspended = true; toasts.length = 0; await copyOthersTrip(TR);
-    o.copySuspended = [!!tripCopyOf(TR), recs()[4], cnt()[4], toasts.slice()];
-    T.susp(false); currentUserSuspended = false; mpData.trips.save = sv0; userTrips = ut; try{ mpSaveOk('trips'); }catch(_){ }
-  }catch(e){ o.errG = String(e && e.stack || e); } finally { T.susp(false); currentUserSuspended = false; }
-
   try{ /* (ح) ك-٤ (شقيق) · «Delete this trip» من نافذة الرحلة: حذف فشل لا يُسقط الرحلة من الشاشة · وحذف نجح يُسقطها */
     var ut2 = userTrips; var own = { id: 'trip_b2own', ownerId: uid, title: 'Mine', public: false, sharedWith: [] }; T.seed('trips/trip_b2own', { ownerId: uid, title: 'Mine', public: false, sharedWith: [] }); userTrips = [own];
     var rm0 = mpData.trips.remove; mpData.trips.remove = function(){ return Promise.reject(Object.assign(new Error('net'), { code: 'unavailable' })); };
@@ -217,16 +166,14 @@
 
   try{ /* (ط) حذف الحساب — أبواب الإطلاق لحساب آخر D: متابعاته ونسخه تُنقص عدّاداتها · رأيه في المدن وبلاغاته وتصنيفاته اليتيمة تُحذف */
     reset(); var D = 'uB2D';
-    var lD = T.get('userCityLists/' + L); lD.copyCount = 2; T.seed('userCityLists/' + L, lD); var tD = T.get('trips/' + TR); tD.copyCount = 1; T.seed('trips/' + TR, tD); var pD = T.get('communityProfiles/' + O); pD.followerCount = 2; T.seed('communityProfiles/' + O, pD);
+    var pD = T.get('communityProfiles/' + O); pD.followerCount = 2; T.seed('communityProfiles/' + O, pD);
     T.seed('follows/' + D + '_' + O, { followerUid: D, curatorUid: O, at: 1 }); T.seed('follows/' + D + '_uB2gone', { followerUid: D, curatorUid: 'uB2gone', at: 1 }); /* متابَع حُذف ملفه */
-    T.seed('copies/' + D + '__' + L, { uid: D, kind: 'list', docKey: L, at: 1 }); T.seed('copies/' + D + '__' + TR, { uid: D, kind: 'trip', docKey: TR, at: 1 }); T.seed('copies/' + D + '__trip_b2gone', { uid: D, kind: 'trip', docKey: 'trip_b2gone', at: 1 }); T.seed('copies/' + D + '__x:y:z', { uid: D, kind: 'place', docKey: 'x:y:z', at: 1 });
     T.seed('communityProfiles/' + D, { hasAnyPublicContent: true, followerCount: 1 }); T.seed('follows/' + D + '_' + D, { followerUid: D, curatorUid: D, at: 1 }); /* سجل لا تطلقه القاعدة (متابعة للذات مزروعة): يُعدّ في «ما بقي» */
-    T.seed('userCityLists/' + D + '_own', { ownerId: D, cityId: 'own', public: true, sharedWith: [], copyCount: 1 }); T.seed('copies/' + D + '__' + D + '_own', { uid: D, kind: 'list', docKey: D + '_own', at: 1 }); /* ونسخة من قائمتي أنا مزروعة: كذلك */
     T.seed('follows/' + D + '_zz_legacy', { followerUid: D, curatorUid: O, at: 1 }); /* معرّف خارج الصيغة: يُحذف وحده */
     T.seed('curatorCityNotes/' + D + '__' + CITY, { uid: D, cityId: CITY, text: 'hi' }); T.seed('reports/r_b2_1', { by: D, kind: 'app', reason: 'x', at: 1 }); T.seed('reports/r_b2_2', { by: 'someoneElse', kind: 'app', reason: 'y', at: 1 }); T.seed('userCityListCats/' + D + '_zz_coffee', { ownerId: D, cityId: 'zz', catId: 'coffee', public: false, sharedWith: [], places: [] });
     T.actor(D); var left = [];
-    try{ left.push(await mpData.follows.releaseMine(D)); left.push(await mpData.copies.removeMine(D)); left.push(await mpData.cityNotes.removeMine(D)); left.push(await mpData.reports.removeMine(D)); left.push(await mpData.cityLists.removeOrphanCats(D)); } finally { T.actor(null); }
-    o.account = [left, cnt().slice(2), T.keys('follows/' + D + '_').length, T.keys('copies/' + D + '__').length, !!T.get('curatorCityNotes/' + D + '__' + CITY), !!T.get('reports/r_b2_1'), !!T.get('reports/r_b2_2'), !!T.get('userCityListCats/' + D + '_zz_coffee')];
+    try{ left.push(await mpData.follows.releaseMine(D)); left.push(await mpData.cityNotes.removeMine(D)); left.push(await mpData.reports.removeMine(D)); left.push(await mpData.cityLists.removeOrphanCats(D)); } finally { T.actor(null); }
+    o.account = [left, cnt().slice(2), T.keys('follows/' + D + '_').length, !!T.get('curatorCityNotes/' + D + '__' + CITY), !!T.get('reports/r_b2_1'), !!T.get('reports/r_b2_2'), !!T.get('userCityListCats/' + D + '_zz_coffee')];
   }catch(e){ o.errI = String(e && e.stack || e); }
 
   var ioKeep = isOwner;
@@ -242,10 +189,7 @@
     var o4 = [await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, true); }), recs()[0], cnt()[0]]; /* مصدر خاص: المالك يقرؤه لكن لا يُعدّ عليه */
     lp.public = true; T.seed('userCityLists/' + L, lp);
     var o5 = [await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, true); }), cnt()[0], await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, false); }), cnt()[0], recs()[0]]; /* الطريق العادي يعمل */
-    var PF = 'b2b2b2b2b2b2b2b2'; T.seed('placeFavoriteCounts/' + PF, { name: 'Zero', url: 'https://maps.app.goo.gl/b2zero', count: 0 }); T.seed('copies/' + uid + '__p_' + PF, { uid: uid, kind: 'place', docKey: 'p_' + PF });
-    var o6 = [await tr(function(){ return mpData.placeCounts.unbind(uid, PF); }), num('placeFavoriteCounts/' + PF, 'count'), !!T.get('copies/' + uid + '__p_' + PF)]; /* «saved by» عند الصفر: لا نزول تحته (شقيق) */
-    var lq = T.get('userCityLists/' + L); lq.public = false; lq.copyCount = 0; lq.bookmarkCount = 2; T.seed('userCityLists/' + L, lq);
-    var o7 = [await tr(function(){ return mpData.copies.record(uid, 'list', L); }), recs()[3], cnt()[3]]; /* نسخ قائمة خاصة: القاعدة تقبله من المالك — الباب لا يعدّ على مصدر مغلق */
+    var lq = T.get('userCityLists/' + L); lq.public = false; lq.bookmarkCount = 2; T.seed('userCityLists/' + L, lq);
     T.seed('listBookmarks/' + uid + '__' + L, { at: 1 });
     var o8 = [await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, false); }), cnt()[0], recs()[0]]; /* مفكرة على قائمة صارت خاصة: السجل وحده والعدّاد لا يتحرّك (كغير المالك) */
     /* قاعدة السجل لا ترى increment: المالك أيضًا يُتمّ بقيمة صريحة (كان يفقدها) */
@@ -257,7 +201,7 @@
     isOwner = false; globalThis.__bossSync(isOwner); var ou0 = ownerUid; ownerUid = null; mpData.ownerForget(); var lr = T.get('userCityLists/' + L); lr.bookmarkCount = 2; T.seed('userCityLists/' + L, lr); var ur = T.get('userLists/' + uid) || {}; ur.listBookmarkIds = ur.listBookmarkIds || {}; ur.listBookmarkIds[L] = true; T.seed('userLists/' + uid, ur);
     var rp = T.rmark(); var o11 = [await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, false); }), cnt()[0], T.rsince(rp).filter(function(k){ return k === 'settings/app'; }).length];
     rp = T.rmark(); await tr(function(){ return mpData.bookmarks.toggleList(uid, O, CITY, false); }); o11.push(T.rsince(rp).filter(function(k){ return k === 'settings/app'; }).length); ownerUid = ou0; mpData.ownerForget();
-    o.boss = [o1, o2, o3, o4, o5, o6, o7, o8, o9, o10, o11];
+    o.boss = [o1, o2, o3, o4, o5, o8, o9, o10, o11];
   }catch(e){ o.errI2 = String(e && e.stack || e); } finally { T.boss(false); T.noT(false); isOwner = ioKeep; globalThis.__bossSync(isOwner); try{ mpData.ownerForget(); }catch(_){ } }
 
   try{ /* (ي) ك-١١ · ملفي وقائمتي لا يُعدّان لي: لا كتابة تُرسل */
