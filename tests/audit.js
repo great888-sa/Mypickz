@@ -1652,6 +1652,9 @@ function dataMembersGuard(){
   parts.forEach(function(p){ const src = fs.readFileSync(path.join(ROOT, 'src', p), 'utf8'); let m; const re = /\bmpData\.([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*\(/g; while ((m = re.exec(src))){ n++; const g = shape[m[1]]; if (!Array.isArray(g) || g.indexOf(m[2]) < 0) bad.push(p + ': mpData.' + m[1] + '.' + m[2]); }
     const re2 = /\bmpData\.([A-Za-z_$][\w$]*)\s*\(/g; while ((m = re2.exec(src))){ n++; if (shape[m[1]] !== 'function') bad.push(p + ': mpData.' + m[1] + '()'); } });
   check(n >= 300 && bad.length === 0, T + 'no call site names a missing member', n + ' call sites · ' + (bad.slice(0, 5).join(' · ') || 'none missing'));
+  /* r122 (٩ ديسمبر ٢٠٢٦ — أول قياس على محرّك القواعد): مصفوفة الأدوار تنادي طبقة البيانات باسم mp.<group>.<fn>( وتجري على المحرّك وحده؛ ثمانية أبواب فيها بقيت تنادي دوالّ حُذفت فاحمرّ الفحص هناك لا هنا. كل نداء فيها يسمّي عضوًا قائمًا. */
+  { const rmSrc = fs.readFileSync(path.join(ROOT, 'tests', 'roles-matrix.js'), 'utf8'); const badRm = []; let nRm = 0, m2; const reRm = /\bmp\.([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*\(/g; while ((m2 = reRm.exec(rmSrc))){ nRm++; const g = shape[m2[1]]; if (!Array.isArray(g) || g.indexOf(m2[2]) < 0) badRm.push('mp.' + m2[1] + '.' + m2[2]); }
+    check(nRm >= 40 && badRm.length === 0, T + 'the roles matrix (tests/roles-matrix.js) calls only members that exist — a removed function is caught here, not on the rules engine', nRm + ' calls · ' + (badRm.join(' · ') || 'none missing')); }
 }
 function readsGuard(){
   const T = '§38 community reads go through one door with a budget (r109): ';

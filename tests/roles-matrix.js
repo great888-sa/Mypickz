@@ -7,6 +7,8 @@
 //   الخلايا تجمّدت: كل باب حالة محتسبة في tests/rules-sim.js (صفّه المقيس = صفّه المتوقَّع، وإلا احمرّ التشغيل).
 //   المخالفة الوحيدة كانت بذر هذا الملف لا قاعدة ولا كود: الباب ٤٢ (المالك يقبل طلب rmA) لم يكن طلب rmA مزروعًا حين يفعل المالك، فرُفض التحديث على مستند غائب.
 //   بذره صُحّح هنا وقيس بعد التصحيح (١٣ نوفمبر: DDDDDA كالمتوقَّع) فصار محتسبًا كغيره — الأبواب الـ٤٩ كلها في الحصيلة. (العنصر السادس في صفّ باب يُبقيه «قيد القياس» خارج الحصيلة — لا باب يحمله الآن.) قبول المالك نفسه محتسب أصلًا («M4.25 curatorRequests status change by OWNER allow»).
+// r122 (٩ ديسمبر ٢٠٢٦ — أول قياس لـr122 على المحرّك: ثمانية أبواب احمرّت XXXXXX لأنها تنادي دوالّ حُذفت في r122 ولم تُحدَّث المصفوفة معها): خرجت أبواب copies الأربعة وplaceCounts الاثنان (الحفظ والنسخ حُذفا)،
+//   وبابا السوق صارا publicPage «قيد القياس». الأبواب ٤٣: ٤١ محتسبة واثنان قيد القياس. والتدقيق (§39) صار يفحص أن كل نداء هنا يسمّي عضوًا قائمًا في طبقة البيانات — كي لا يتكرر.
 // النتيجة لكل خلية: A نجح النداء · D رفضته القواعد · s رُفض وابتُلع (النداء عاد بلا خطأ والأثر لم يقع) · W نجح ومسح جاره · X:رمز خطأ آخر.
 'use strict';
 const fs = require('fs');
@@ -71,33 +73,27 @@ module.exports = async function runRolesMatrix(env, OWNER, log){
     ['bookmarks.toggleList ON · PRIVATE list of B', 'DDDDDD', function(mp, u){ return mp.bookmarks.toggleList(u, 'rmB', 'priv', true); }],
     ['tripSaves.toggle ON · public trip of B', 'DADDAA', function(mp, u){ return mp.tripSaves.toggle(u, 'rm_tBpub', true); }],
     ['tripSaves.toggle OFF · my existing save', 'DADAAA', function(mp, u){ return mp.tripSaves.toggle(u, 'rm_tBpub2', false); }, async function(u){ return (await peek('tripSaves/' + u + '__rm_tBpub2')) ? 's' : 'A'; }],
-    ['copies.record · public trip of B', 'DADDAA', function(mp, u){ return mp.copies.record(u, 'trip', 'rm_tBpub'); }],
-    ['copies.unrecord · my existing trip copy', 'DADAAA', function(mp, u){ return mp.copies.unrecord(u, 'trip', 'rm_tBpub2'); }, async function(u){ return (await peek('copies/' + u + '__rm_tBpub2')) ? 's' : 'A'; }], /* الدفعة ٢: الموقوف — السجل وحده */
-    ['copies.record · public list of B', 'DADDAA', function(mp, u){ return mp.copies.record(u, 'list', 'rmB_pub'); }],
     ['follows.set ON · B (has public content)', 'DADDAA', function(mp, u){ return mp.follows.set(u, 'rmB', true); }],
     ['follows.set OFF · my existing follow of V', 'DAAADA', function(mp, u){ return mp.follows.set(u, 'rmV', false); }], /* الدفعة ٢: الموقوف يسحب متابعته (السجل وحده) · V لا تتابع نفسها */
     /* الدفعة ٢: أبواب حذف الحساب ومطابقة المرايا — خلايا متوقَّعة بالقراءة، تُقاس مع الرفعة. الزائر: الاستعلام والقراءة مرفوضان · V: متابعتها لنفسها (مزروعة) لا تُطلق فتُعدّ في «ما بقي» والنداء يعود */
     ['follows.releaseMine · account deletion', 'DAAAAA', function(mp, u){ return mp.follows.releaseMine(u); }],
-    ['copies.removeMine · account deletion', 'DAAAAA', function(mp, u){ return mp.copies.removeMine(u); }],
     ['mirrors.gone · my mirrors against my records', 'DAAAAA', function(mp, u){ return mp.mirrors.gone(u, { listBookmarkIds: { 'rmB_pub2': true }, tripSaveIds: { 'rm_tBpub2': true }, following: ['rmV'] }); }],
     ['cityNotes.removeMine · account deletion', 'DAAAAA', function(mp, u){ return mp.cityNotes.removeMine(u); }],
     ['cityLists.removeOrphanCats · account deletion', 'DAAAAA', function(mp, u){ return mp.cityLists.removeOrphanCats(u); }],
-    ['placeCounts.bind · a place nobody saved yet', 'DAADAA', function(mp, u){ return mp.placeCounts.bind(u, PID_NEW, 'Place', 'https://maps.app.goo.gl/rmnew', '2988507'); }],
-    ['placeCounts.unbind · my existing save', 'DAAAAA', function(mp, u){ return mp.placeCounts.unbind(u, PID_OLD); }],
     ['cityLists.save · my new PRIVATE list with a Top place', 'DAADAA', function(mp, u){ return mp.cityLists.save(u, 'own1', listData(u, 'own1', false)); }],
     ['cityLists.save · my new PUBLIC list with a Top place', 'DAADAA', function(mp, u){ return mp.cityLists.save(u, 'own2', listData(u, 'own2', true)); }],
     ['cityLists.save · my existing list after visitors moved its counters', 'DAADAA', function(mp, u){ return mp.cityLists.save(u, 'mine', listData(u, 'mine', false)); }],
     ['cityLists.get · public list of B', 'DAAAAA', function(mp){ return mp.cityLists.get('rmB', 'pub'); }],
     ['cityLists.get · PRIVATE list of B', 'DDADDA', function(mp){ return mp.cityLists.get('rmB', 'priv'); }],
     ['cityLists.get · list of B shared with A', 'DAADDA', function(mp){ return mp.cityLists.get('rmB', 'shared'); }],
-    ['cityLists.publicLists (the market)', 'DAAAAA', function(mp){ return mp.cityLists.publicLists(); }],
+    ['cityLists.publicPage (the market · recent)', 'DAAAAA', function(mp){ return mp.cityLists.publicPage({}); }, null, null, 'r122: قارئ السوق صار صفحة مرتّبة (publicLists حُذف) — أول قياس لهذا الباب على المحرّك؛ يتجمّد بعده'],
     ['cityLists.publicByOwner · B', 'DAAAAA', function(mp){ return mp.cityLists.publicByOwner('rmB'); }],
     ['cityLists.remove · a city of mine that has no document', 'DAAAAA', function(mp, u){ return mp.cityLists.remove(u, 'ghost'); }],
     ['cityLists.remove · my existing list', 'DAAAAA', function(mp, u){ return mp.cityLists.remove(u, 'mine'); }],
     ['trips.save · my new trip', 'DAADAA', function(mp, u){ return mp.trips.save({ id: 'rm_tnew_' + u, ownerId: u, public: false, sharedWith: [], title: 'New' }, { ownerId: u }); }],
     ['trips.save · my existing trip after visitors moved its counters', 'DAADAA', function(mp, u){ return mp.trips.save({ id: 'rm_town_' + u, ownerId: u, public: true, sharedWith: [], title: 'Edited', viewCount: 0, saveCount: 0, copyCount: 0 }, { ownerId: u }); }],
     ['trips.remove · a trip that does not exist', 'DAAAAA', function(mp){ return mp.trips.remove('rm_ghost'); }],
-    ['trips.publicTrips (the market)', 'DAAAAA', function(mp){ return mp.trips.publicTrips(); }],
+    ['trips.publicPage (the market · recent)', 'DAAAAA', function(mp){ return mp.trips.publicPage({}); }, null, null, 'r122: قارئ سوق الرحلات صار صفحة مرتّبة (publicTrips حُذف) — أول قياس لهذا الباب على المحرّك؛ يتجمّد بعده'],
     ['trips.getDoc · PRIVATE trip of B', 'DDADDA', function(mp){ return mp.trips.getDoc('rm_tBpriv'); }],
     ['privatePlaces.setCategory · one category, the other must survive', 'DAADAA', function(mp, u){ return mp.privatePlaces.setCategory(u, 'c1', 'personal_home', { active: true, places: [{ id: 'h1', name: 'Home 2' }] }); }, async function(u){ const d = await peek('userPrivatePlaces/' + u + '_c1'); return (d && d.categories && d.categories.personal_work) ? 'A' : 'W'; }],
     ['userLists.merge · my own document', 'DAADAA', function(mp, u){ return mp.userLists.merge(u, { addrCity: 'c1' }); }],

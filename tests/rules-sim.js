@@ -342,8 +342,7 @@ const no = (label, f) => expect(false, label, f);
     await ok('v3.20 (7) stats_curators update for that account by another visitor allow', () => b.doc('stats_curators/' + NOPROF + '__2026-08-19').update({ place_open: 2 }));
     await no('v3.20 (7) stats_curators create for an id with no profile and no account deny', () => a.doc('stats_curators/' + NOBODY + '__2026-08-19').set({ place_open: 1 }));
     await seedDoc('stats_curators/' + NOBODY + '__2026-08-19', { place_open: 1 });
-    await no('v3.20 (7) stats_curators update for an id with no profile and no account deny', () => a.doc('stats_curators/' + NOBODY + '__2026-08-19').update({ place_open: 2 }));
-    await ok('v3.20 (7) control: an account with a public profile is still counted', () => a.doc('stats_curators/' + CUR + '__2026-08-20').set({ place_open: 1 })); }
+    await no('v3.20 (7) stats_curators update for an id with no profile and no account deny', () => a.doc('stats_curators/' + NOBODY + '__2026-08-19').update({ place_open: 2 })); /* r122 (أول قياس على المحرّك): حالة «control» حُذفت — كتبت CUR__2026-08-20، وهو بعد تحويل التواريخ مستند «غدًا» نفسه الذي تنشئه حالة v3.14 (CUR__2026-10-09)، فأفشلتها. الحساب ذو الملف العام تقيسه الحالتان القائمتان أعلى هذا القسم (create by a signed-in user · create daily) */ }
   await ok('stats_cards create guest (uid__cardId)', () => guest.doc('stats_cards/' + CUR + '__card_0001').set({ view_social: 1, view_total: 1 }));
   await no('stats_cards create bad id', () => guest.doc('stats_cards/card1').set({ view_total: 1 }));
   await ok('stats_cards update +1', () => guest.doc('stats_cards/' + CUR + '__card_0001').update({ view_total: 2, view_social: 2 })); // M4.25: مفاتيح §١٧-ج
@@ -1186,7 +1185,7 @@ const no = (label, f) => expect(false, label, f);
     + ' D A' /* 012–013 Undo الدمج */
     + ' A D A A D D D A' /* 014–021 الإلغاء — v3.18 (ق١١-١٤-٠٢): السحب عن مصدر صار خاصًّا يُقبل بعدّاده (014 · 016) · السجل وحده للموقوف يُرفض (020) · وسحبه بعدّاده بلا المرآة يُقبل (021 جديد) */
     + ' A A' /* 021–022 */
-    + ' A A A D A A A A A A A A A A D D A A D A A A' /* 023–044 الاستعلامات */
+    + ' A A A D A A A A A A A A A A D D D A D A A A' /* 023–044 الاستعلامات · 039 (R2-7q: الضيف يقرأ عدّادات المكان في المدينة) صار D تحت v3.20 (٦ — العدّاد للموقّعين؛ كان A حين كانت القراءة عامة). أول قياس لـr122 على المحرّك (٩ ديسمبر): المتوقَّع هنا لم يُحدَّث مع القاعدة */
     + ' A A A' /* 045 البلاغ ٢٤٨ حرفًا صار مقبولًا (الحدّ ٣٠٠) · 046–047 */
     + ' D A' /* 048–049 displayName */
     + ' D D D' /* 050–052 حذف غير الموجود */
@@ -1468,7 +1467,7 @@ const no = (label, f) => expect(false, label, f);
     await info('R2-7n curators directory (profiles.curators)', () => a.collection('communityProfiles').where('verified', '==', true).limit(200).get());
     await no('R2-7o GUEST opens Community: profiles with public content deny', () => guest.collection('communityProfiles').where('hasAnyPublicContent', '==', true).get());
     await no('R2-7p GUEST opens Community: public lists deny', () => guest.collection('userCityLists').where('public', '==', true).limit(100).get());
-    await info('R2-7q GUEST: Popular-in-city counters (placeCounts.inCity)', () => guest.collection('placeSeenCounts').where('city', '==', '2988507').limit(100).get());
+    await info('R2-7q GUEST: Popular-in-city counters (placeCounts.inCity) — v3.20 (6): signed-in only, expected DENIED', () => guest.collection('placeSeenCounts').where('city', '==', '2988507').limit(100).get());
     await info('R2-7r app owner: analytics range on document id (analytics.range)', () => owner.collection('analytics').orderBy(r2id).startAt('events_2026-10-01').endAt('events_2026-10-31').limit(200).get());
     await info('R2-7s ordinary user: the same analytics range (expected DENIED)', () => a.collection('analytics').orderBy(r2id).startAt('events_2026-10-01').endAt('events_2026-10-31').limit(200).get());
     await info('R2-7t app owner: dailyStats range (dailyStats.range)', () => owner.collection('dailyStats').orderBy(r2id).startAt('2026-08-01').endAt('2026-08-31').limit(40).get());
