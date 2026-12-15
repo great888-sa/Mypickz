@@ -265,7 +265,7 @@ const mpTrack = (function(){
       if (d.mppersonal === '1'){ hit('personal_place_open', { personal: true }); return; }
       if (d.mpown === '1' || d.mpsrc === 'mine'){ hit('personal_place_open', { cat: d.mpcat, city: d.mpcity }); return; } /* r122 (ق١٢-٠١-٦٧ — ع٢١): «Places opened» يعدّ أماكن الغير وحدها — مكاني (من قائمتي أو رحلتي) يُسجَّل بمفتاح أماكني، بتصنيفه ومدينته */
       hit('place_open', { cat: d.mpcat, city: d.mpcity });
-      const href = a.getAttribute('href') || '', nm = (function(){ try{ const c = a.closest('.pcard'), g = a.closest('.geo-pop'); return ((c && c.querySelector('.pc-name')) || (g && g.querySelector('b')) || {}).textContent || ''; }catch(_){ return ''; } })(); /* الاسم من بطاقته أو من فقاعة دبوسه */
+      const href = a.getAttribute('href') || '', nm = (function(){ try{ const c = a.closest('.pcard'), g = a.closest('.geo-pop'); return mpUoff(((c && c.querySelector('.pc-name')) || (g && g.querySelector('b')) || {}).textContent || ''); }catch(_){ return ''; } })(); /* الاسم من بطاقته أو من فقاعة دبوسه */
       const go = function(list){ /* r120 (ق١١-١٤-٠٨): فتح مكان غيري في الخرائط = أول تفاعل · r115-د (٣): المكان × القائمة التي فُتح منها · r121 (أ-١٢): ورقم صاحبها اليومي */
         if (d.mpview && typeof mpPlaceView === 'function') mpPlaceView(href, d.mpvcity, list, nm);
         if (list){ statsPlaceList(list, href, 'open_total'); const o = String(list).split('_')[0]; if (typeof currentUser !== 'undefined' && currentUser && o !== currentUser.uid){ statsCurator(o, 'place_open'); statsCityWeek(list); } } };

@@ -103,7 +103,7 @@ function adminName(uid, pr){ return (pr && (pr.displayName || pr.nickname)) || (
 async function adminNames(uids){ const names = {}; await Promise.all(Array.from(new Set(uids)).map(function(uid){ return mpData.profiles.get(uid).then(function(pr){ names[uid] = adminName(uid, pr); }).catch(function(){ names[uid] = adminName(uid, null); }); })); return names; }
 function adminDate(ms){ return ms ? msDayLabel(mpDayKey(ms)) : ''; }
 function openAdminCustomCats(){ /* ر٧٣-أب (١) — ب-٢-٢-ب (v2-ب · ٦): ثلاث مجموعات بعناوين · الحذف وإعادة التسمية بالأوراق السفلية (أ٢-١) · Back إلى اللوحة */
-  const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return; bd.classList.add('show'); dashSet('🏷 Custom categories', adminBack);
+  const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return; bd.classList.add('show'); dashSet('🏷 Custom categories', adminBack); dashNoAr();
   const secs = DATA; const opts = secs.map(function(x){ return '<option value="' + attrVal(x.id || x.title) + '">' + escapeHtml(sectionDisplay(x).name) + '</option>'; }).join('');
   const rows = customItems.map(function(c, i){ return '<div class="row rowblock"><div class="pn" dir="auto">' + escapeHtml(c.name || c.id) + '</div><div class="pl-sub">' + escapeHtml(c.section || '') + ' · <code>' + escapeHtml(c.id) + '</code></div><div class="acts"><button type="button" class="actn danger" onclick="adminCustomCatRemove(' + i + ')">🗑 Remove</button></div></div>'; }).join('');
   const secOpts = secs.map(function(x){ const d = sectionDisplay(x); return '<option value="' + attrVal(x.title) + '">' + escapeHtml((d.icon ? d.icon + ' ' : '') + d.name) + (sectionOverrides[x.title] && sectionOverrides[x.title].name ? ' (was ' + escapeHtml(x.title) + ')' : '') + '</option>'; }).join('');
@@ -123,7 +123,7 @@ async function adminCustomCatRemove(i){ if (!isOwner) return; const c = customIt
 async function customCatSetSection(i, secId){ const c = customItems[i]; const sec = DATA.find(function(x){ return (x.id || x.title) === secId; }); if (!c || !sec) return; c.sectionId = secId; c.section = sec.title; delete c.legacySection; try{ await saveCategoryTemplate(); }catch(e){ mpSwallow(e, 'custom cat'); showToast('Could not save'); } if (currentTab === 'Places') renderPlacesMine(); } // ز-١-ج-٣: من صندوق الأماكن (المالك)
 async function openAdminRequests(){ // r72p (٥) — ب-٢-٢-ب (v2-ب · ٣): المعلَّق أولًا · الاسم والتاريخ والأهلية من الملف العام · Accept يوسم · Decline بورقة · Open page
   const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return;
-  dashSet('⭐ Curator requests', adminBack); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
+  dashSet('⭐ Curator requests', adminBack); dashNoAr(); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
   let rows = []; try{ rows = await mpData.requests.all(); }catch(e){ mpSwallow(e, 'requests'); body.innerHTML = '<div class="mp-empty mini">Could not load requests</div><button type="button" class="dash-door" onclick="openAdminRequests()"><span>↻ Retry</span><span></span></button>'; return; }
   const profs = {}; await Promise.all(rows.map(function(r){ return mpData.profiles.get(r.uid).then(function(pr){ profs[r.uid] = pr || {}; }).catch(function(){ profs[r.uid] = {}; }); }));
   rows.sort(function(a, b){ return ((a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1)) || ((b.at || 0) - (a.at || 0)); });
@@ -167,7 +167,7 @@ function adminRevGroups(){ /* صف لكل مكان عند كل حساب: الت�
   return Object.keys(g).map(function(k){ const o = g[k]; if (!o.kind){ o.kind = 'wait'; o.tag = 'earlier alert'; } /* تنبيهه الأول مُسح من أسبوعه — بقي تأكيد حذفه أو إعادة إضافته */ o.week = mpWeekKey(o.at || Date.now()); const d = tkDecision(o.lk, o.ok); o.allowed = d === 'allow'; o.blocked = d === 'block'; /* الحال كما يحكم به جهاز صاحب المكان — لا «Allowed» على مكان يُحذف (المراجعة ٣٦ ٧) */ return o; }).sort(function(a, b){ return b.at - a.at; }); }
 function adminRevState(o){ if (o.allowed) return 'Allowed ✓'; if (o.blocked) return o.removedAt ? 'Removed ✓ ' + adminDate(o.removedAt) : 'Blocked — not removed yet'; return o.kind === 'auto' ? 'Auto-blocked' : 'Waiting'; }
 function adminRevIsCat(tag){ return !!tag && !/^name: /.test(tag) && tag !== 'blocked before' && tag !== 'removed'; }
-async function openAdminReview(){ if (!isOwner) return; const body = document.getElementById('dashBody'), bd = document.getElementById('dashBackdrop'); if (!body || !bd) return; dashSet('🛡 Content review', adminBack); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
+async function openAdminReview(){ if (!isOwner) return; const body = document.getElementById('dashBody'), bd = document.getElementById('dashBackdrop'); if (!body || !bd) return; dashSet('🛡 Content review', adminBack); dashNoAr(); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
   try{ const got = await Promise.all([mpData.reports.all(), tkGuideLoad(true), mpData.warnings.all().catch(function(e){ mpSwallow(e, 'warnings'); return null; })]); adminRevWarn = got[2]; adminRevRows = got[0].filter(adminIsReview).map(adminRevParse).filter(Boolean); adminRevNames = await adminNames(adminRevRows.map(function(x){ return x.by; }).filter(Boolean)); }
   catch(e){ mpSwallow(e, 'content review'); body.innerHTML = '<div class="mp-empty mini">Could not load — ' + escapeHtml(mpErrText(e)) + '</div><button type="button" class="dash-door" onclick="openAdminReview()"><span>↻ Retry</span><span></span></button>'; return; }
   adminRevPaint(); }
@@ -208,7 +208,7 @@ async function adminRevClear(){ const all = adminRevList(); const ids = [].conca
   let done = 0; try{ for (let i = 0; i < ids.length; i++){ await mpData.reports.remove(ids[i]); done++; } }catch(e){ mpSwallow(e, 'review clear'); mpErrToast('Could not remove all — ' + done + ' of ' + ids.length + ' removed', e); } openAdminReview(); }
 async function openAdminReports(){
   const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return;
-  dashSet('⚑ Reports', adminBack); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
+  dashSet('⚑ Reports', adminBack); dashNoAr(); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
   let rows = []; try{ rows = (await mpData.reports.all()).filter(function(r){ return !adminIsReview(r); }); /* r120 (ق١١-٢٤-١٥): تنبيهات المراجعة لها شاشتها */ }catch(e){ mpSwallow(e, 'reports'); body.innerHTML = '<div class="mp-empty mini">Could not load reports</div><button type="button" class="dash-door" onclick="openAdminReports()"><span>↻ Retry</span><span></span></button>'; return; }
   rows.sort(function(a, b){ return (b.at || 0) - (a.at || 0); }); adminRepRows = rows; adminRepNames = await adminNames(rows.map(function(r){ return r.by; }).filter(Boolean)); adminRepWhat = {}; try{ adminRepWhat = await adminRepResolve(rows); }catch(e){ mpSwallow(e, 'report names'); }
   renderAdminReports();
@@ -235,7 +235,7 @@ async function adminOpenReported(kind, key){ // يفتح المحتوى المب
 /* ب-٢-٢-ب (v2-ب · ٤): Curator stats — قائمة اختيار المنتقي ثم openMyStats(uid) بوضع القراءة، وBack منها إلى القائمة */
 async function openAdminCuratorPicker(){
   const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return;
-  dashSet('📊 Curator stats', adminBack); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
+  dashSet('📊 Curator stats', adminBack); dashNoAr(); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
   try{ if (!curators) curators = await mpData.profiles.curators(200); }catch(e){ curators = curators || []; }
   const list = (curators || []).slice().sort(function(a, b){ return (b.followerCount || 0) - (a.followerCount || 0); });
   body.innerHTML = '<div class="ctx" style="text-align:center;">Pick a curator to read their stats</div>' + (list.length ? list.map(function(c){ return '<button type="button" class="dash-door" onclick="openMyStats(\'' + attrStr(c.uid) + '\', openAdminCuratorPicker)"><span>' + curMark(true) + escapeHtml(curName(c)) + '</span><span>' + (typeof c.followerCount === 'number' ? c.followerCount + ' followers ›' : '›') + '</span></button>'; }).join('') : '<div class="mp-empty mini">No badged curators yet</div>');
@@ -255,7 +255,7 @@ const adminHoldChecked = {}; /* r109-ب: حساب أُوقف قبل «الإيق
 async function adminHoldSweep(){ const list = (allUsersCache || []).filter(function(u){ return u && u.suspended && !adminHoldChecked[u.uid]; }); for (const u of list){ adminHoldChecked[u.uid] = true; try{ const sd = await mpData.suspensions.get(u.uid); if (!(sd && sd.exists) || !u.suspended || u.__suspendBusy) continue; /* المراجعة: مصدر الحقيقة suspensions/{uid} يُقرأ لحظتها — حساب رُفع إيقافه للتوّ لا يُحتجز من جديد */ await mpData.cityLists.holdAll(u.uid, true, { onlyOutOfStep: true }); await mpData.holdOrRestore(await mpData.trips.byOwner(u.uid), true); }catch(e){ delete adminHoldChecked[u.uid]; mpSwallow(e, 'hold-sweep'); } } }
 async function openUsersModal(){
   const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return;
-  dashSet('👥 Users', adminBack); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show'); adminUsersShown = 50;
+  dashSet('👥 Users', adminBack); dashNoAr(); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show'); adminUsersShown = 50;
   await loadVisitCount();
   try{
     allUsersCache = await mpData.users.all();
@@ -272,7 +272,7 @@ function adminUsersMore(){ adminUsersShown += 50; renderUsersModal((document.get
 async function openAdminUserCard(uid){
   const body = document.getElementById('dashBody'); const u = allUsersCache.find(function(x){ return x.uid === uid; }); if (!body || !u) return;
   const d = adminStatsData(); const isCur = d.curatorSet.has(uid); const nick = u.nickname || '(no nickname yet)';
-  dashSet('👥 Users', openUsersModal);
+  dashSet('👥 Users', openUsersModal); dashNoAr();
   body.innerHTML = '<div class="row rowblock" style="text-align:center;"><div class="pn">' + escapeHtml(nick) + '</div><div class="pl-sub">' + escapeHtml(u.email || '') + (u.firstSeen ? ' · joined ' + adminDate(u.firstSeen) : '') + (u.lastSeen ? ' · last seen ' + adminDate(u.lastSeen) : '') + '</div><div class="ubadges" style="justify-content:center;">' + (d.publicSet.has(uid) ? '<span class="pl-flag ubadge">Public</span>' : '') + (isCur ? '<span class="curvb ubadge">✧ ' + CUR_BADGE + '</span>' : '') + (u.suspended ? '<span class="pl-flag ubadge danger">Suspended</span>' : '') + '</div></div>'
     + '<button type="button" class="dash-door" onclick="toggleCuratorUser(\'' + attrStr(uid) + '\')"><span>✧ Curator badge</span><span>' + (isCur ? 'On → Remove' : 'Off → Grant') + '</span></button>'
     + '<button type="button" class="dash-door" onclick="openMyStats(\'' + attrStr(uid) + '\', function(){ openAdminUserCard(\'' + attrStr(uid) + '\'); })"><span>📊 View stats</span><span>reach · lists ›</span></button>'

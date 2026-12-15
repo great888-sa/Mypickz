@@ -51,7 +51,7 @@ async function addAddrCity(){
   // ر٧٠ب: منع التكرار بالمفتاح المطبَّع (الطبقة ٢) ثم «هل تقصد؟» بالتقارب داخل الدولة نفسها (الطبقة ٣ — ق٠٩-١٠-٠٢)
   const inSameCountry = cityListAllCities().filter(c => c.country.toLowerCase() === country.trim().toLowerCase());
   let existing = inSameCountry.find(c => pickerNormalize(c.name) === pickerNormalize(name));
-  if (!existing){ const near = pickerNearest(name, inSameCountry); if (near){ const pick = await mpSheet({ title: 'Did you mean ' + near.name + '?', text: 'You already have ' + near.name + ' in ' + country.trim() + '.', ok: 'Use ' + near.name, alt: 'Add "' + name.trim() + '" as a new city' }); if (pick === null) return; if (pick === 'ok') existing = near; } } /* ب-٢-٢-أ٢: ورقة بزرّين بدل confirm */
+  if (!existing){ const near = pickerNearest(name, inSameCountry); if (near){ const pick = await mpSheet({ title: 'Did you mean ' + mpUt(near.name) + '?', text: 'You already have ' + mpUt(near.name) + ' in ' + country.trim() + '.', ok: 'Use ' + mpUt(near.name), alt: 'Add "' + mpUt(name.trim()) + '" as a new city' }); if (pick === null) return; if (pick === 'ok') existing = near; } } /* ب-٢-٢-أ٢: ورقة بزرّين بدل confirm */
   let id = existing ? existing.id : null;
   if (!id){
     const __row = await gazFindCity(country.trim(), name); // ز-١-ج-٢: المعجم وحده — لا مدينة يدوية
@@ -97,9 +97,9 @@ function renderAddresses(){
       (!addrCurrentCountry ? '<span class="csel label">—</span>'
         : '<button type="button" class="csel" onclick="addrTogglePanel(\'countries\')">' + (countryFlag(addrCurrentCountry) ? countryFlag(addrCurrentCountry) + ' ' : '') + plCountryCode(addrCurrentCountry) + ' ' + (addrPanel === 'countries' ? '<span class="arr">⌃</span>' : '<span class="arr">⌄</span>') + '</button>')
     + (!cityId ? '<span class="csel label grow"><b>Add your city</b></span>'
-        : '<button type="button" class="csel grow" onclick="addrTogglePanel(\'cities\')"><b>' + escapeHtml(cityNameOf(cityId)) + '</b> ' + (addrPanel === 'cities' ? '<span class="arr">⌃</span>' : '<span class="arr">⌄</span>') + '</button>')
+        : '<button type="button" class="csel grow" onclick="addrTogglePanel(\'cities\')"><b>' + mpU(cityNameOf(cityId)) + '</b> ' + (addrPanel === 'cities' ? '<span class="arr">⌃</span>' : '<span class="arr">⌄</span>') + '</button>')
     + '<button type="button" class="actn primary hact" onclick="addAddrCity()"><b>＋</b> City</button>'; // ر٧٠د (N-073): فعل رئيس ثلث الصف
-  const actx = document.getElementById('addrCtx'); if (actx) actx.innerHTML = '<b>My addresses</b>' + (cityId ? ' · ' + escapeHtml(cityNameOf(cityId)) : '') + mpUnsavedTag('addresses');
+  const actx = document.getElementById('addrCtx'); if (actx) actx.innerHTML = '<b>My addresses</b>' + (cityId ? ' · ' + mpU(cityNameOf(cityId)) : '') + mpUnsavedTag('addresses');
   const cb = document.getElementById('addrCatBtn'); if (cb) cb.innerHTML = '<b>＋</b> Add address';
 
   /* ر٧٠د (N-011 · ٦/و): اللوحات الثلاث بلوحة الاختيار المشتركة — الدول بعلمها · المدن بعدّاد عناويني (الحذف بوضع التحرير = عناويني فيها) · التصنيفات الخاصة */
@@ -107,7 +107,7 @@ function renderAddresses(){
   if (addrPanel === 'cities'){
     panel = pickerPanel({ id: 'addrCities', title: 'Browse cities · ' + (addrCurrentCountry || ''), countryLabel: (countryFlag(addrCurrentCountry) ? countryFlag(addrCurrentCountry) + ' ' : '') + plCountryCode(addrCurrentCountry), onCountry: "addrTogglePanel('countries')",
       filterPlaceholder: 'Type a city…', onPick: 'pickAddrCity', onClose: 'addrTogglePanel(null)', editable: true, onDelete: 'removeAddrCity', canAdd: true, onAdd: 'addAddrCity()', emptyText: 'No city matches — add it below',
-      items: inCountry.map(c => ({ id: c, name: cityNameOf(c), count: addrCountOf(c), selected: c === cityId, custom: true })) });
+      items: inCountry.map(c => ({ id: c, name: cityNameOf(c), u: true, count: addrCountOf(c), selected: c === cityId, custom: true })) });
   } else if (addrPanel === 'countries'){
     panel = pickerPanel({ id: 'addrCountries', title: 'Browse countries', filterPlaceholder: 'Type a country…', onPick: 'pickAddrCountry', onClose: 'addrTogglePanel(null)',
       items: countries.map(c => ({ id: c, name: c, icon: countryFlag(c) || '', country: c, count: addrCities.filter(x => countryOfCity(x) === c).length, selected: c === addrCurrentCountry })) });
@@ -170,8 +170,8 @@ function addrFillCountries(selectedCityId){
 function addrModalRenderCityPanel(){
   const host = document.getElementById('addrModalCityHost'); if (!host) return;
   const cur = cityListAllCities().find(c => c.id === addrModalCity);
-  host.innerHTML = pickerRow({ id: 'addrModalCity', label: cur ? cur.name : 'Choose a city', placeholder: 'Type a city…', onPick: 'addrModalPickCity', canAdd: true, onAdd: 'addrModalAddCity()', emptyText: 'No city matches — add it below',
-    items: cityListAllCities().filter(c => c.country).map(c => ({ id: c.id, name: c.name, icon: countryFlag(c.country) || '', selected: c.id === addrModalCity })) });
+  host.innerHTML = pickerRow({ id: 'addrModalCity', label: cur ? cur.name : 'Choose a city', labelU: !!cur, placeholder: 'Type a city…', onPick: 'addrModalPickCity', canAdd: true, onAdd: 'addrModalAddCity()', emptyText: 'No city matches — add it below',
+    items: cityListAllCities().filter(c => c.country).map(c => ({ id: c.id, name: c.name, u: true, icon: countryFlag(c.country) || '', selected: c.id === addrModalCity })) });
 }
 function addrModalPickCity(id){ addrModalCity = id; pickerRowClose('addrModalCity'); addrModalRenderCityPanel(); }
 async function addrModalAddCity(){ await addAddrCity(); } /* r117-ج (وُجد بمحطته): كان يعيد ملء النافذة بمدينة تبويب العناوين بعد كل عودة — فإلغاء الإضافة يُسقط المدينة التي اختارها المستخدم في النافذة. مسار الإضافة نفسه يفتح النافذة على المدينة الجديدة عند اكتماله (openAddrModal)؛ والإلغاء لا يغيّر شيئًا */
@@ -221,7 +221,7 @@ async function openCityDeleteChooser(cityId, from){ /* r75c (البند ١٠): �
   if (!cityDelCtx || cityDelCtx.cityId !== cityId) return;   // تغيّرت أثناء القراءة
   const plural = function(n, w){ return n + ' ' + w + (n === 1 ? '' : (/s$/.test(w) ? 'es' : 's')); }; /* r75c: «addresses» لا «addresss» (كانت تجمع بـs وحدها) */
   const n2 = (from === 'addr') ? nList : nAddr;
-  const v = await mpSheet({ title: '🗑 ' + name, text: plural(nList, 'place') + ' in My List · ' + plural(nAddr, 'address') + '. Choose what to delete.',
+  const v = await mpSheet({ title: '🗑 ' + mpUt(name), text: plural(nList, 'place') + ' in My List · ' + plural(nAddr, 'address') + '. Choose what to delete.',
     ok: 'Delete everywhere · ' + plural(nList + nAddr, 'item'), danger: true, /* r75d-٢: تسميات أقصر — المدينة بالعنوان */
     alt: (from === 'addr') ? 'Remove addresses (' + nAddr + ')' : 'Clear my list (' + nList + ')',
     alt2: n2 > 0 ? ((from === 'addr') ? 'Clear my list (' + n2 + ')' : 'Remove addresses (' + n2 + ')') : null });
@@ -242,14 +242,14 @@ async function cityDelSide(other){
   let { cityId, from } = cityDelCtx || {}; if (!cityId) return;
   if (other) from = (from === 'addr') ? 'list' : 'addr';   // الزر الثاني = الوجه الآخر
   const n1 = from === 'addr' ? await cityCountAddr(cityId) : await cityCountList(cityId);
-  if (!(await mpConfirm('This cannot be undone.', { title: (from === 'addr' ? '🗑 Remove your ' + n1 + ' address' + (n1 === 1 ? '' : 'es') + ' in ' : '🗑 Clear your list of ' + n1 + ' place' + (n1 === 1 ? '' : 's') + ' in ') + cityNameOf(cityId) + '?', ok: from === 'addr' ? 'Remove addresses' : 'Clear list', danger: true }))) return; /* ب-٢-٢-أ٢ */
+  if (!(await mpConfirm('This cannot be undone.', { title: (from === 'addr' ? '🗑 Remove your ' + n1 + ' address' + (n1 === 1 ? '' : 'es') + ' in ' : '🗑 Clear your list of ' + n1 + ' place' + (n1 === 1 ? '' : 's') + ' in ') + mpUt(cityNameOf(cityId)) + '?', ok: from === 'addr' ? 'Remove addresses' : 'Clear list', danger: true }))) return; /* ب-٢-٢-أ٢ */
   if (from === 'addr'){
     let __ok = false; const __att = async function(){ try{ await mpData.privatePlaces.remove(currentUser.uid, cityId); __ok = true; return true; }catch(e){ await mpSaveFailed('addresses', e, __att, async function(){}); return __ok; } }; if (!(await __att())) return; /* r100-أ: لا تُمسّ الذاكرة إلا بعد نجاح الحذف */
     delete addrData[cityId];
     addrCities = addrCities.filter(c => c !== cityId);
     if (addrCurrentCity === cityId) addrCurrentCity = null;
     if (cityDelCtx.isCustom && (await cityCountList(cityId)) === 0) await removeCityListCity(cityId, { confirmed: true }); // منع الشبح (الخاصة فقط)
-    showToast('Removed from Addresses');
+    showToast('Removed from My Addresses');
     renderAddresses(); if (currentTab === 'Places') renderPlacesBody();
   } else {
     let __ok2 = false; const __att2 = async function(){ try{ await mpData.cityLists.remove(currentUser.uid, cityId); plListGone(cityId); __ok2 = true; return true; }catch(e){ await mpSaveFailed('places', e, __att2, async function(){}); return __ok2; } }; if (!(await __att2())) return; /* r100-أ */ try{ await syncCommunityProfile(); }catch(e){} // ر٧٢-أ-١د: إلغاء المحتوى بمدينة قياسية يزامن الملف العام أيضًا
@@ -263,7 +263,7 @@ async function cityDelSide(other){
 async function cityDelFull(){
   const { cityId } = cityDelCtx || {}; if (!cityId) return;
   const nA = await cityCountAddr(cityId), nL = await cityCountList(cityId);
-  if (!(await mpConfirm((nA + nL) + ' item' + (nA + nL === 1 ? '' : 's') + ' will be lost. This cannot be undone.', { title: '🗑 Delete ' + cityNameOf(cityId) + ' everywhere?', ok: 'Delete everywhere', danger: true }))) return; /* ب-٢-٢-أ٢ */
+  if (!(await mpConfirm((nA + nL) + ' item' + (nA + nL === 1 ? '' : 's') + ' will be lost. This cannot be undone.', { title: '🗑 Delete ' + mpUt(cityNameOf(cityId)) + ' everywhere?', ok: 'Delete everywhere', danger: true }))) return; /* ب-٢-٢-أ٢ */
   let __ok = false; const __att = async function(){ try{ await mpData.privatePlaces.remove(currentUser.uid, cityId); __ok = true; return true; }catch(e){ await mpSaveFailed('addresses', e, __att, async function(){}); return __ok; } }; if (!(await __att())) return; /* r100-أ */
   delete addrData[cityId];
   addrCities = addrCities.filter(c => c !== cityId);

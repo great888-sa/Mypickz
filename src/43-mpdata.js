@@ -407,7 +407,7 @@ const MP_MARKET_PAGE = 100, MP_OLD_STAMP = 1767225600000; /* ١ يناير ٢٠�
       }
     },
     auth: {
-      sendVerification: function(){ return auth.currentUser ? auth.currentUser.sendEmailVerification() : Promise.reject(new Error('no user')); }, // r72p (١٠)
+      sendVerification: function(){ try{ auth.languageCode = (typeof helpLang !== 'undefined' && helpLang === 'ar') ? 'ar' : 'en'; }catch(_){} /* r123: الرسالة بلغة الواجهة — الضبط لا يمنع الإرسال */ return auth.currentUser ? auth.currentUser.sendEmailVerification() : Promise.reject(new Error('no user')); }, // r72p (١٠)
       signIn: function(email, pass){ return auth.signInWithEmailAndPassword(email, pass); },
       /* r122 (ق١١-٢٦-٢٨ · ق١٢-٠١-٧٩): الدخول باسم المستخدم — الاسم وكلمة المرور إلى عامل الدخول، فيتحقق ويعيد رمز دخول؛ بريد الحساب لا يصل إلى الهاتف. الخطأ يحمل code من أربعة: name/credentials · name/locked · name/rate · name/unavailable (كل ما عداها: العامل لا يُبلَغ، ردّ بلا رمز، رمز لم يُقبل) */
       signInByName: async function(name, pass){ const fail = function(kind){ const x = new Error('name sign-in · ' + kind); x.code = 'name/' + kind; return x; };
@@ -416,7 +416,7 @@ const MP_MARKET_PAGE = 100, MP_OLD_STAMP = 1767225600000; /* ١ يناير ٢٠�
         if (res && res.ok && j && typeof j.token === 'string' && j.token){ try{ return await auth.signInWithCustomToken(j.token); }catch(e){ try{ mpSwallow(e, 'name sign-in token'); }catch(_){} throw fail('unavailable'); } }
         const k = (j && j.error) || ''; throw fail(k === 'credentials' || k === 'locked' || k === 'rate' ? k : 'unavailable'); },
       signUp: function(email, pass){ return auth.createUserWithEmailAndPassword(email, pass); },
-      sendReset: function(email){ return auth.sendPasswordResetEmail(email); },
+      sendReset: function(email){ try{ auth.languageCode = (typeof helpLang !== 'undefined' && helpLang === 'ar') ? 'ar' : 'en'; }catch(_){} /* r123: الرسالة بلغة الواجهة */ return auth.sendPasswordResetEmail(email); },
       signOut: function(){ return auth.signOut(); },
       refreshToken: function(){ return auth.currentUser ? auth.currentUser.getIdToken(true) : Promise.reject(new Error('no user')); }, /* r121 (ب-١١): Self-check — الجلسة تتجدّد؟ */
       deleteSelf: function(){ return auth.currentUser.delete(); }, // ر٥٩ — خاتمة التتالي (بعد إعادة التوثيق)
@@ -723,6 +723,10 @@ let visitCount = null;
 function mpFixAreaDot(s){ s = String(s == null ? '' : s); const m = /^([.,;:!])([^\s.,;:!].*)$/.exec(s); if (!m || /[\u0600-\u06FF]/.test(s)) return s; return m[2] + m[1]; } // ب-٦ (قرار المالك): حيٌّ مهاجر كُتب في حقل يميني فجاءت نقطته أولًا → تُنقل إلى آخره؛ الحيّ وحده، اللاتيني وحده، علامة واحدة
 function mpFixAreaPlaces(cats){ Object.keys(cats || {}).forEach(function(k){ (((cats[k] || {}).places) || []).forEach(function(p){ if (p && typeof p.area === 'string'){ const f = mpFixAreaDot(p.area); if (f !== p.area) p.area = f; } }); }); return cats; }
 function mpStripBidi(str){ return String(str == null ? '' : str).replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, ''); } // ب-٥: علامات الاتجاه الخفية (تأتي مع النص المستورد) تقلب «7th arr.» إلى «.7th arr»
+/* r123 (ق١٢-١٠-٠٤ — «ما هو خارج الكود لا يُترجم»): نص من خارج الكود (كتابة مستخدم · اسم مدينة أو مكان · رمز) يُطبع بين علامتَي العزل U+2068 … U+2069 — المترجم (mpArOf) لا يترجم ما بينهما ولو طابق الجدول، والجملة حوله تُترجم. الفارغ يبقى فارغًا */
+function mpU(str){ const s = escapeHtml(str); return s ? '\u2068' + s + '\u2069' : s; } /* لنص يدخل HTML */
+function mpUt(str){ const s = mpStripBidi(str); return s ? '\u2068' + s + '\u2069' : s; } /* لنص يُكتب بـtextContent أو في رسالة عابرة — بلا تهريب؛ علامة اتجاه داخل الاسم لا تُغلق العزل قبل آخره */
+function mpUoff(str){ return String(str == null ? '' : str).replace(/[\u2068\u2069]/g, ''); } /* لكل نص يُقرأ من الصفحة ليُخزَّن أو يُصدَّر */
 function escapeHtml(str){
   return mpStripBidi(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }

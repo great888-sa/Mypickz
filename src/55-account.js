@@ -140,7 +140,7 @@ function updateUserUI(){ /* r74b-٣: الكتلة الخفية الموروثة 
     if (chipBtn){
       chipBtn.style.display = '';
       const nick = userListData.nickname || '';
-      document.getElementById('accountChipLabel').textContent = nick || 'Account';
+      document.getElementById('accountChipLabel').textContent = nick ? mpUt(nick) : 'Account'; /* r123: اسمي لا يُترجم */
       refreshSuspendedBadge(); mpChipCurator();
     }
   } else {

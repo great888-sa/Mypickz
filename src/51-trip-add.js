@@ -58,7 +58,7 @@ function tripHasCity(t, cityId){ return tripCityIds(t).indexOf(cityId) >= 0; }
 function tripDayCount(t){ return tripHasPlan(t) ? t.plan.days.length : ((t && t.days && t.days.length) || 0); }
 function tripPlaceCount(t){ return tripHasPlan(t) ? tripPlanCount(t.plan) : 0; }
 function tripMetaLine(t){ const d = tripDayCount(t), p = tripPlaceCount(t); return d + (d === 1 ? ' day' : ' days') + ' · ' + p + (p === 1 ? ' place' : ' places'); } // بدل سطر النوع (القرار ١٣)
-function tripCardSub(t){ const c = (t && t.title) ? ((Array.isArray(t.cities) ? t.cities : []).map(function(x){ return x && x.cityName; }).filter(Boolean).join(' & ') || t.cityName || '') : ''; return (c ? escapeHtml(c) + ' · ' : '') + tripMetaLine(t); } /* r120 (ع٤-٣): سطر تفاصيل بطاقة رحلة غيري — رحلة لها اسم تحمل مدينتها هنا (الاسم صار في العنوان) */
+function tripCardSub(t){ const c = (t && t.title) ? ((Array.isArray(t.cities) ? t.cities : []).map(function(x){ return x && x.cityName; }).filter(Boolean).join(' & ') || t.cityName || '') : ''; return (c ? mpU(c) + ' · ' : '') + tripMetaLine(t); } /* r120 (ع٤-٣): سطر تفاصيل بطاقة رحلة غيري — رحلة لها اسم تحمل مدينتها هنا (الاسم صار في العنوان) */
 function tripTitle(t){ if (!t) return ''; if (t.title) return t.title; const names = (Array.isArray(t.cities) ? t.cities : []).map(function(c){ return c && c.cityName; }).filter(Boolean); /* r120 (المراجعة ٣١ — قيس): مدخل فارغ في cities لا يُسقط الشاشة (My stats يقرأ المستند الخام) */ const base = names.length ? names.join(' & ') : (t.cityName || 'Trip'); return t.customLabel ? (base + ' — ' + t.customLabel) : base; }
 function tripSpec(t){ return { cities: t.cities || [], version: t.version || 'balanced', dayPlan: !!t.dayPlan }; }
 function tripRestRowHtml(stayName, minutes, removeOn){ return '<div class="trip-rest"><span><b>Rest at ' + escapeHtml(stayName || 'your stay') + '</b> <span class="dim">· about ' + (minutes >= 90 ? (Math.round(minutes / 30) / 2) + ' h' : minutes + ' min') + '</span></span>' + (removeOn ? '<button type="button" class="actn" onclick="' + removeOn + '">Remove</button>' : '') + '</div>'; } // ب-٧: سطر الراحة بين فترتين (المسودة والعرض)
@@ -151,13 +151,13 @@ async function resolveTripPlaces(trip){
 }
 
 /* ===== وضع الإضافة القائم (ر٧٠ز) ===== */
-function activeTripLabel(){ const t = userTrips.find(tr => tr.id === activeTripId); return t ? escapeHtml(tripTitle(t)) : ''; }
+function activeTripLabel(){ const t = userTrips.find(tr => tr.id === activeTripId); return t ? mpU(tripTitle(t)) : ''; }
 let activeTripAdded = [];   // أسماء ما أُضيف بهذه الجلسة — للمراجعة قبل Done
 let activeTripAddedRefs = []; // r77: معرّفات المدخلات المضافة (للتراجع)
 function tripsEmptyGuideHtml(){ // بلا رحلة بالحساب: أبواب أربعة
   return '<div class="pl-guide"><div class="pl-guide-h">Start here — four ways to get a trip</div>'
     + '<button type="button" class="pl-guide-row" onclick="openTripBuilder()"><b>1 · Build your first trip</b><span>City, days and your places — MyPickz drafts the days, you move what you like, then approve.</span></button>'
-    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'community\')"><b>2 · Save a community trip</b><span>Other users\' public trips by city — save one to your world.</span></button>'
+    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'community\')"><b>2 · Bookmark a community trip</b><span>Other users\' public trips by city — bookmark the ones you like.</span></button>'
     + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'curators\')"><b>3 · Trips from curators</b><span>Active members whose favorites you may like</span></button>'
     + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'shared\')"><b>4 · Trips shared with you</b><span>By name, from one person — they stay between you two.</span></button>'
     + '</div>';
@@ -183,7 +183,7 @@ function updateActiveTripBanner(){
     bar.classList.add('show');
     document.getElementById('activeTripLabel').innerHTML = 'Adding to: <b>' + activeTripLabel() + '</b>' + (activeTripAdded.length ? ' · ' + activeTripAdded.length + ' added' : '');
     const list = document.getElementById('activeTripAddedRow');
-    if (list) list.innerHTML = activeTripAdded.map((n, i) => '<span class="chip label">' + escapeHtml(n) + ' <b onclick="undoTripAdd(' + i + ')">✕</b></span>').join('');
+    if (list) list.innerHTML = activeTripAdded.map((n, i) => '<span class="chip label">' + mpU(n) + ' <b onclick="undoTripAdd(' + i + ')">✕</b></span>').join('');
   } else {
     bar.classList.remove('show');
   }
@@ -225,7 +225,7 @@ function tripAddStart(cityId){
   if (trips.length === 1){ tripAddContinue(trips[0].id); return; }
   const wrap = document.getElementById('tripPickerBody');
   wrap.innerHTML = '<p class="mp-empty mini" style="margin-bottom:10px;">Which trip?</p>' + pickerPanel({ id: 'tripAddChoose', bare: true, onPick: 'tripAddContinue',
-    items: trips.map(function(t){ return { id: t.id, name: tripTitle(t), sub: tripMetaLine(t) + (t.status === 'draft' ? ' · draft' : '') }; }) })
+    items: trips.map(function(t){ return { id: t.id, name: tripTitle(t), u: true, sub: tripMetaLine(t) + (t.status === 'draft' ? ' · draft' : '') }; }) })
     + '<button type="button" class="btn btn-ghost wide" onclick="closeTripPickerModal(); openTripBuilder({ cityId: \'' + attrStr(cityId) + '\', preselect: __tripLastPending })">＋ New trip with this place</button>';
   window.__tripLastPending = pendingPlaceRef;
   document.getElementById('tripPickerBackdrop').classList.add('show');
@@ -238,7 +238,7 @@ async function tripAddContinue(tripId){
   const ref = pendingPlaceRef; pendingPlaceRef = null;
   if (!tripHasCity(trip, ref.cityId)){ // مدينة ليست في الرحلة → «أضف X قسمًا إلى هذه الرحلة؟»
     const cObj = (typeof cityListAllCities === 'function' ? cityListAllCities() : []).find(function(c){ return c.id === ref.cityId; }); const cName = cObj ? cObj.name : ref.cityId;
-    const v = await mpSheet({ title: 'Add ' + cName + ' to this trip?', text: 'The place is in ' + cName + '. It becomes a new section with one day — change the days from the trip setup.', ok: 'Add ' + cName + ' · 1 day' });
+    const v = await mpSheet({ title: 'Add ' + mpUt(cName) + ' to this trip?', text: 'The place is in ' + mpUt(cName) + '. It becomes a new section with one day — change the days from the trip setup.', ok: 'Add ' + mpUt(cName) + ' · 1 day' });
     if (v !== 'ok'){ updateActiveTripBanner(); return; }
     trip.cities.push({ cityId: ref.cityId, cityName: cName, days: 1, stay: null, arrival: null, departure: null, fallback: 'transit' });
     const built = tripPlanDays(trip.cities); built.forEach(function(d){ if (!trip.plan.days.some(function(x){ return x.cityId === d.cityId; })) trip.plan.days.push(d); });

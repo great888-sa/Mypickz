@@ -9,7 +9,7 @@ function logTiming(label){
   console.log(`[TIMING] ${label}: ${elapsed}s`);
   try{ mpDevNote(label); }catch(_){} /* r121 (ب-١٤): سطر الفعل يدخل سجل الجهاز — السجل نفسه في نسخة الإنتاج (91-timing-prod.js) */
   if (!__timingBox){
-    __timingBox = document.createElement('div'); __timingBox.id = 'mpTimingBox'; /* ب-٢-٢-أ٢: الورقة السفلية تقيس هذا الشريط لتستقر فوقه */
+    __timingBox = document.createElement('div'); __timingBox.id = 'mpTimingBox'; __timingBox.setAttribute('data-noar', ''); /* ب-٢-٢-أ٢: الورقة السفلية تقيس هذا الشريط لتستقر فوقه */
     // خ١: اللوحة فوق الشريط الخمسي (٦٤) لا فوقه؛ وتُطوى بنقرة على شريطها إلى سطر واحد حتى يظهر ما تحتها
     __timingBox.style.cssText = 'position:fixed; bottom:58px; left:0; right:0; z-index:400; background:#2a3f4f; color:#9fe8a0; padding:6px 14px 8px; font-size:11px; font-family:monospace; text-align:left; max-height:30vh; overflow-y:auto; box-shadow:0 -4px 12px rgba(0,0,0,.3); transition:max-height .2s;';
     const bar = document.createElement('div');

@@ -8,6 +8,9 @@
 // --- اسم/أيقونة التصنيف الفرعي (مشترك لكل المدن) ---
 // ر٦٩ع (N-050): مُحلّ واحد للاسم والأيقونة — يقبل المعرّف أو الاسم المعروض القديم
 function catLegacyHint(id){ const c = customItems.find(function(x){ return x.id === id; }); return (c && c.legacySection && isOwner) ? ' <span class="dim">· from ' + escapeHtml(c.legacySection) + '</span>' : ''; } // ز-١-ج-٣: أصل التصنيف المخصَّص اليتيم لصاحبه
+/* r123 (ق١٢-١٠-١٢ — وسام المنتقي D+): شريطان وقرص بحلقة ونجمة؛ يحلّ محل ✧ قبل الاسم وفي الشارة وأيقونة التبويب. المقاس: 20 قبل الاسم وشريحة الحساب · 14 في الشارة · 30 في البطاقات */
+const CUR_MEDAL_D = '<path d="M7.09 13.85 L5.6 22.5 l6.4 -3.2 l6.4 3.2 L16.91 13.85 A6.9 6.9 0 0 1 7.09 13.85 z"/><path fill-rule="evenodd" d="M12 1.5 a7.5 7.5 0 1 0 0 15 a7.5 7.5 0 1 0 0 -15 z M12 2.85 a6.15 6.15 0 1 0 0 12.3 a6.15 6.15 0 1 0 0 -12.3 z M12 3.95 a5.05 5.05 0 1 0 0 10.1 a5.05 5.05 0 1 0 0 -10.1 z M12 5.1 L12.97 7.67 L15.71 7.79 L13.57 9.51 L14.29 12.16 L12 10.65 L9.71 12.16 L10.43 9.51 L8.29 7.79 L11.03 7.67 z"/>';
+function curMedal(size){ const n = size || 20; return '<svg class="cur-medal" viewBox="0 0 24 24" width="' + n + '" height="' + n + '" fill="currentColor" aria-hidden="true">' + CUR_MEDAL_D + '</svg>'; }
 function catLabelOf(idOrName){ const all = (typeof plCatsAll === 'function') ? plCatsAll() : []; const hit = all.find(function(x){ return x.id === idOrName; }) || all.find(function(x){ return x.name === idOrName; }); return hit ? hit.name : String(idOrName || ''); } // r72r-1: بلا أيقونة (قرار المالك: أيقونات الفرعي تُحذف من التطبيق كله)
 function displayName(item){ const o = itemOverrides[item.id]; return (o && o.name) ? o.name : item.name; }
 
@@ -73,9 +76,9 @@ function mpInstallOS(){ const ua = String(navigator.userAgent || ''); if (/iPhon
 function mpInstalled(){ try{ return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true); }catch(_){ return false; } }
 function mpInstallOff(){ try{ return localStorage.getItem(MP_INSTALL_KEY) === 'no'; }catch(_){ return false; } }
 function mpInstallT(){ return helpLang === 'ar'
-  ? { p1: 'أنشئ أيقونة MyPickz على شاشة الجوال', p2: 'تفتح التطبيق منها مباشرة، دون المتصفح.', how: 'أرني الخطوات', later: 'ليس الآن', no: 'غير مهتم', inst: 'ثبّت', done: 'تمّ', ttl: '📲 شاشة الجوال', t: 'إنشاء أيقونة على شاشة الجوال', five: 'خمس خطوات في Safari', and: 'على أندرويد',
+  ? { p1: 'أنشئ أيقونة MyPickz على شاشة الجوال', p2: 'تفتح التطبيق منها مباشرة، دون المتصفح.', how: 'أرني الخطوات', later: 'ليس الآن', no: 'غير مهتم', inst: 'ثبت', done: 'تم', ttl: '📲 شاشة الجوال', t: 'إنشاء أيقونة على شاشة الجوال', five: 'خمس خطوات في Safari', and: 'على أندرويد',
       ios: [['اضغط زر القائمة في شريط Safari', 'ثلاثة خطوط داخل خانة العنوان'], ['اضغط Share', 'في بعض إصدارات آيفون هذا الزر ظاهر في الشريط مباشرة'], ['اضغط View More', 'لتظهر بقية البنود'], ['اختر Add to Home Screen', 'أي: أضف إلى شاشة الجوال'], ['اضغط Add', 'تظهر الأيقونة على شاشة الجوال']],
-      safari: 'تعمل من Safari. إن فتحتَ الرابط من داخل تطبيق آخر، افتحه في Safari أولًا.', a1: 'اضغط «ثبّت»', a1b: 'يسألك المتصفح مرة واحدة', a2: 'أو من قائمة المتصفح ⋮', a2solo: 'افتح قائمة المتصفح ⋮', a2b: 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»' }
+      safari: 'تعمل من Safari. إن فتحت الرابط من داخل تطبيق آخر، افتحه في Safari أولاً.', a1: 'اضغط «ثبت»', a1b: 'يسألك المتصفح مرة واحدة', a2: 'أو من قائمة المتصفح ⋮', a2solo: 'افتح قائمة المتصفح ⋮', a2b: 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»' }
   : { p1: 'Create a MyPickz icon on your phone screen', p2: 'Open the app from it directly, without the browser.', how: 'Show me the steps', later: 'Not now', no: 'Not interested', inst: 'Install', done: 'Done', ttl: '📲 Phone screen', t: 'Create an icon on your phone screen', five: 'Five steps in Safari', and: 'on Android',
       ios: [['Tap the menu button in the Safari bar', 'the three lines inside the address field'], ['Tap Share', 'on some iPhone versions this button is in the bar itself'], ['Tap View More', 'to see the rest of the list'], ['Choose Add to Home Screen', ''], ['Tap Add', 'the icon appears on your phone screen']],
       safari: 'Works from Safari. If you opened the link inside another app, open it in Safari first.', a1: 'Tap “Install”', a1b: 'your browser asks once', a2: 'Or from the browser menu ⋮', a2solo: 'Open the browser menu ⋮', a2b: 'choose “Install app” or “Add to Home screen”' }; }
@@ -386,7 +389,7 @@ function pickerPanel(spec){
   const items = pickerFilterItems(spec.items, st.query);
   const rows = (spec.limit ? items.slice(0, spec.limit) : items).map(it =>
     '<div class="prow' + (it.selected ? ' sel' : '') + (it.off ? ' off' : '') + '"' + (it.country ? ' data-country="' + attrVal(String(it.country).toLowerCase()) + '"' : '')
-    + (it.off ? '' : ' onclick="' + (spec.onPick || 'void') + '(\'' + attrStr(it.id) + '\')"') + '><span class="nm">' /* r105-٣: it.off = معروض بلا اختيار (السبب في sub) */ + (it.selected ? '<span class="dot"></span>' : '') + (it.icon ? escapeHtml(it.icon) + ' ' : '') + escapeHtml(it.name) + (it.sub ? '<br><span class="dim mini">' + escapeHtml(it.sub) + '</span>' : '') + '</span>'
+    + (it.off ? '' : ' onclick="' + (spec.onPick || 'void') + '(\'' + attrStr(it.id) + '\')"') + '><span class="nm">' /* r105-٣: it.off = معروض بلا اختيار (السبب في sub) */ + (it.selected ? '<span class="dot"></span>' : '') + (it.icon ? escapeHtml(it.icon) + ' ' : '') + (it.html != null ? it.html : it.u ? mpU(it.name) : escapeHtml(it.name)) /* r123: u = الاسم من خارج الكود فيُعزل · html = سطر جاهز عزل المنادي اسمه · بلا علامة = تسمية تُترجم */ + (it.sub ? '<br><span class="dim mini">' + escapeHtml(it.sub) + '</span>' : '') + '</span>'
     + '<span>' + (it.count == null ? '' : '<span class="cnt-num">' + escapeHtml(String(it.count)) + '</span>')
     + ((st.edit && it.custom) ? ' <button type="button" class="del" onclick="event.stopPropagation();' + (spec.onDelete || 'void') + '(\'' + attrStr(it.id) + '\')" title="Delete">🗑</button>' : '')
     + '</span></div>').join('');
@@ -408,7 +411,7 @@ function pickerPanel(spec){
 function pickerRow(spec){
   const id = spec.id; const st = __pk[id] || (__pk[id] = { query: '', edit: false, open: false });
   st.rowSpec = spec;
-  return '<div class="headrow pkrow"><button type="button" class="csel grow' + (st.open ? ' on' : '') + '" onclick="pickerToggle(\'' + attrStr(id) + '\')"><b>' + escapeHtml(spec.label || 'Choose a city') + '</b> ' + (st.open ? '<span class="arr">⌃</span>' : '<span class="arr">⌄</span>') + '</button>'
+  return '<div class="headrow pkrow"><button type="button" class="csel grow' + (st.open ? ' on' : '') + '" onclick="pickerToggle(\'' + attrStr(id) + '\')"><b>' + (spec.labelU ? mpU(spec.label) : escapeHtml(spec.label || 'Choose a city')) + '</b> ' + (st.open ? '<span class="arr">⌃</span>' : '<span class="arr">⌄</span>') + '</button>'
     + '<input type="text" class="csel grow psearch" placeholder="' + attrVal(spec.placeholder || 'Type a city…') + '" value="' + attrVal(st.query) + '" oninput="pickerTypeOpen(\'' + attrStr(id) + '\', this.value)" autocomplete="off"></div>'
     + '<div id="pk_' + attrVal(id) + '_host">' + pickerRowPanel(id) + '</div>';
 }
@@ -586,10 +589,10 @@ const mpBusy = {}; window.__mpBusy = mpBusy;
 async function mpBusyRun(key, fn, btn){ /* يعيد 'busy' إن كان المفتاح مشغولًا، وإلا نتيجة fn — المفتاح يُحرَّر في finally مهما حدث */
   if (mpBusy[key]) return 'busy';
   mpBusy[key] = Date.now();
-  const els = btn ? (typeof btn === 'string' ? [].slice.call(document.querySelectorAll(btn)) : [btn]) : []; const labels = els.map(function(e){ e.disabled = true; return e.innerHTML; });
+  const els = btn ? (typeof btn === 'string' ? [].slice.call(document.querySelectorAll(btn)) : [btn]) : []; const lang0 = (typeof helpLang !== 'undefined') ? helpLang : 'en'; const labels = els.map(function(e){ e.disabled = true; return [].slice.call(e.childNodes); }); /* r123 (المراجعة المستقلة ٣): عُقد الزر نفسها تُحفظ وتعود — كان innerHTML يعيد نصًّا مترجمًا في عقدة جديدة لا يعرفها المترجم، فيبقى عربيًّا بعد العودة إلى الإنجليزية */
   const slow = setTimeout(function(){ if (els[0] && mpBusy[key]) els[0].textContent = 'Saving…'; }, 400);
   try{ return await fn(); }
-  finally{ clearTimeout(slow); delete mpBusy[key]; els.forEach(function(e, i){ e.innerHTML = labels[i]; e.disabled = false; }); }
+  finally{ clearTimeout(slow); delete mpBusy[key]; els.forEach(function(e, i){ e.textContent = ''; labels[i].forEach(function(n){ e.appendChild(n); }); e.disabled = false; }); if (els.length && typeof helpLang !== 'undefined' && helpLang !== lang0 && typeof mpLangApply === 'function'){ try{ mpLangApply(); }catch(_){} } /* اللغة تبدّلت أثناء الحفظ: العقد العائدة تتبعها */ }
 }
 /* ═══ r100-د (ق١١-٠٣-٠٧): رسالة مفهومة بدل الرمز الخام · قراءة تفشل = toast + أثر + ما على الشاشة يبقى ═══ */
 const MP_QUOTA_MSG = 'MyPickz is busy today — back at 11:00 Riyadh'; /* Spark: الحصة تعود منتصف الليل بتوقيت المحيط الهادئ = ١١:٠٠ الرياض شتاءً و١٠:٠٠ صيفًا (PDT) */
