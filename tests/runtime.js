@@ -111,6 +111,31 @@ const fail = (n, w) => { fails++; console.log('FAIL  ' + n + (w ? '  →  ' + w 
         const badLay = lay.filter(x => x.err || x.out.some(o => o.gap < 0 || o.right > x.vw || o.sw > x.vw || o.av) || !x.out[0].cut || !x.out[0].cur || x.out[2].cut || x.out[2].cur);
         badLay.length === 0 ? pass('name chip never covers the wordmark or leaves the screen (360 · 390 · 430; longest name is cut, a short one is whole) ' + f) : fail('name chip layout ' + f, JSON.stringify(badLay).slice(0, 400));
       }
+      if (f === 'index-debug-test.html') {
+        // r123 (ق١٢-٠٩-١٠ … ١٨): لغة الواجهة في متصفح حقيقي — ما لا يقيسه فحص الرحلة (لا DOM حقيقي هناك): الاتجاه · المترجم والمراقب · العودة إلى الإنجليزية بلا أثر
+        await page.setViewport({ width: 390, height: 844 });
+        const lg = await page.evaluate(async () => { try {
+          const wait = (ms) => new Promise(r => setTimeout(r, ms));
+          const snap = () => { const out = []; document.querySelectorAll('.mp-topbar, .mp-tabbar, [id^="screen"], .modal-backdrop').forEach(function(root){ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())){ const el = n.parentElement; if (!el || /SCRIPT|STYLE|TEMPLATE/.test(el.tagName)) continue; out.push(n.nodeValue); } root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(function(e){ out.push([e.getAttribute('placeholder'), e.getAttribute('title'), e.getAttribute('aria-label')].join('|')); }); }); return out.join('\u0001'); };
+          const left = () => { const out = []; document.querySelectorAll('.mp-topbar, .mp-tabbar').forEach(function(root){ const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())){ const el = n.parentElement, t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (!/[A-Za-z]{2}/.test(t) || /[\u0600-\u06FF]/.test(t) || t === 'MyPickz') continue; const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || el.closest('[data-noar],[dir="auto"]')) continue; out.push(t); } }); return out; };
+          const keep = helpLang; let saved0 = null; try{ saved0 = localStorage.getItem('mp_help_lang'); }catch(_){ }
+          mpLangSet('en'); await wait(200); const s0 = snap(); const en0 = { dir: document.documentElement.getAttribute('dir'), lang: document.documentElement.getAttribute('lang'), btn: document.getElementById('mpLangBtn').textContent, obs: mpTrObs === null };
+          document.getElementById('mpLangBtn').click(); await wait(300); const tb = document.querySelector('.mp-topbar');
+          const ar = { dir: document.documentElement.getAttribute('dir'), lang: document.documentElement.getAttribute('lang'), btn: document.getElementById('mpLangBtn').textContent, hl: helpLang, over: tb.scrollWidth - tb.clientWidth, sw: document.documentElement.scrollWidth, left: left(), tabs: Array.prototype.map.call(document.querySelectorAll('#mpTabbar .mp-tab'), function(t){ return t.textContent.trim(); }).join('|'), firstTabX: Math.round(document.querySelector('#mpTabbar .mp-tab').getBoundingClientRect().left) };
+          const d = document.createElement('div'); d.id = '__lg'; d.innerHTML = '<span id="__a">Places</span><span id="__b" dir="auto">Places</span><span id="__c" data-noar>Places</span><input id="__d" placeholder="Search a place"><textarea id="__e">Places</textarea>'; document.body.appendChild(d); await wait(200);
+          const a2 = document.getElementById('__a'); const dyn = [a2.textContent, document.getElementById('__b').textContent, document.getElementById('__c').textContent, document.getElementById('__d').getAttribute('placeholder'), document.getElementById('__e').value];
+          a2.textContent = 'Trips'; await wait(150); dyn.push(a2.textContent); d.remove();
+          document.getElementById('mpLangBtn').click(); await wait(300); const s1 = snap(); const en1 = { dir: document.documentElement.getAttribute('dir'), lang: document.documentElement.getAttribute('lang'), btn: document.getElementById('mpLangBtn').textContent, obs: mpTrObs === null };
+          helpLang = keep; try{ if (saved0 == null) localStorage.removeItem('mp_help_lang'); else localStorage.setItem('mp_help_lang', saved0); }catch(_){ } mpLangApply();
+          return { en0: en0, ar: ar, dyn: dyn, en1: en1, same: s0 === s1, n: s0.length };
+        } catch (e) { return { err: String(e && e.message || e) }; } });
+        const lgOk = !lg.err && lg.en0.dir === 'ltr' && lg.en0.lang === 'en' && lg.en0.btn === 'عربي' && lg.en0.obs
+          && lg.ar.dir === 'rtl' && lg.ar.lang === 'ar' && lg.ar.btn === 'EN' && lg.ar.hl === 'ar' && lg.ar.over <= 0 && lg.ar.sw <= 390 && lg.ar.left.length === 0 && lg.ar.tabs === 'الأماكن|الرحلات|المنتقون|المجتمع|عناويني' && lg.ar.firstTabX > 195
+          && lg.dyn.join('|') === 'الأماكن|Places|Places|ابحث عن مكان|Places|الرحلات'
+          && lg.en1.dir === 'ltr' && lg.en1.lang === 'en' && lg.en1.btn === 'عربي' && lg.en1.obs && lg.same && lg.n > 500;
+        lgOk ? pass('r123 language: Arabic turns the whole page right-to-left and translates the bars (no English left in them, first tab on the right, no overflow at 390); what is drawn later is translated, user content / data-noar / textarea are not; back to English is identical to before (' + lg.n + ' chars) with no observer left ' + f)
+          : fail('r123 language ' + f, JSON.stringify(lg).slice(0, 700));
+      }
       await page.close();
     }
   } catch (e) {
