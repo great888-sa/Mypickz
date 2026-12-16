@@ -5,7 +5,7 @@
   <div class="mp-topbar" id="mpTopbar">
     <div style="display:flex; align-items:center; gap:8px; flex:1 0 auto; min-width:0;"><!-- r120 (ق١١-٢٥-٠٢): هذه المجموعة لا تنكمش — الشريحة هي التي تضيق ويُقصّ اسمها، فلا تُغطّى كلمة MyPickz بأي خط -->
       <button type="button" class="mp-burger" onclick="openAccountModal()" aria-label="Menu">☰</button>
-      <button type="button" class="mp-burger" onclick="openHelpFor(currentTab)" aria-label="Help" title="How this screen works">?</button>
+      <button type="button" class="mp-sym" id="mpHelpBtn" onclick="openHelpFor(currentTab)" aria-label="Help" title="How this screen works"><span class="mp-help-q" aria-hidden="true"></span><span class="mp-help-w">Help</span></button><!-- r124 (ق١٢-١٥-٠٣): كلمة Help بجوار علامة الاستفهام -->
       <button type="button" class="mp-sym" id="mpLangBtn" data-noar onclick="mpLangToggle()" aria-label="التبديل إلى العربية">عربي</button><!-- r123 (ق١٢-٠٩-١١ · ١٤): مبدّل اللغة مكان Symbols — زر واحد يعرض اللغة الأخرى؛ Symbols بابها داخل Help (يعدّل r87-2) -->
       <span class="mp-wordmark" style="margin-inline-start:auto; padding-inline-start:6px;">MyPickz</span>
     </div>
@@ -407,7 +407,7 @@
     <div class="modal night" style="max-width:480px;">
       <div class="hdr"><button type="button" class="bk" id="helpBackBtn" onclick="closeHelpModal()">← Back</button><span class="ttl">❓ Help</span><button type="button" class="x" onclick="mpNoReopenFor('helpBackdrop'); closeHelpModal()" aria-label="Close">✕</button></div><!-- ب-٢-٢-أ٢: القشرة — Back للدرج (حين يُفتح منه) · ✕ يغلق الكل -->
       <div class="pseg"><button type="button" class="chip" id="helpLangEnBtn" onclick="setHelpLang('en')">EN</button><button type="button" class="chip" id="helpLangArBtn" onclick="setHelpLang('ar')">عربي</button></div>
-      <button type="button" class="dash-door" id="helpSymbolsDoor" style="margin:8px 0 10px;" onclick="closeHelpModal(); openSymbols()"><span>Symbols — what each button and status means</span><span>›</span></button><!-- r123 (ق١٢-٠٩-١١ · ١٤): باب Symbols صار هنا — كان زرًّا في الشريط العلوي -->
+      <button type="button" class="dash-door help-guide" id="helpSymbolsDoor" onclick="closeHelpModal(); openSymbols()"><span class="hg-ic" aria-hidden="true">🔣</span><span class="hg-tx"><b>Icons guide</b><span class="hg-sub">What each button and status means</span></span><span>›</span></button><!-- r123 (ق١٢-٠٩-١١ · ١٤): باب Symbols صار هنا — كان زرًّا في الشريط العلوي · r124 (ق١٢-١٥-٠٣ · ٠٤): بطاقة بارزة باسم الدرج نفسه «Icons guide» -->
       <h3 id="helpTitle" style="text-align:center;"></h3>
       <div id="helpSections"></div>
       <button class="btn btn-brass" style="margin-top:14px;"  onclick="closeHelpModal()" id="helpCloseBtn">إغلاق</button>

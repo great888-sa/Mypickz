@@ -526,4 +526,7 @@ html[lang="ar"] .en-only{display:none;} /* جزء إنجليزي لا مقابل
    البريد وكلمة المرور حروفهما لاتينية (قيس في Chromium قبل الإصلاح: «sara@» تُعرض «@sara» و«abc.» تُعرض «.abc»): ما يُكتب فيهما يُرتَّب من اليسار ويبقى في جهة العربية بعيدًا عن زر العين؛ والخانة الفارغة تبقى بعربيتها */
 [dir="rtl"] #authEmail:not(:placeholder-shown), [dir="rtl"] .pw-wrap .modal-input:not(:placeholder-shown){direction:ltr; text-align:right !important;}
 [dir="rtl"] .pw-wrap .modal-input:not(:placeholder-shown){padding-inline-start:40px; padding-inline-end:12px;}
+#mpHelpBtn{display:inline-flex; align-items:center; gap:5px;} .mp-help-q::before{content:'?';} [dir="rtl"] .mp-help-q::before{content:'؟';} @media (max-width:349px){ .mp-help-w{display:none;} #mpHelpBtn{padding:0 11px;} } /* r124 (ق١٢-١٥-٠٣): كلمة Help بجوار علامة الاستفهام — قيس: تتّسع عند 360 و390؛ وعند 320 تقصّ شريحة الحساب، فتُخفى الكلمة تحت 350 وتبقى العلامة */
+.modal .dash-door.help-guide{display:flex; align-items:center; gap:11px; width:100%; margin:8px 0 12px; padding:11px 13px; border-width:1.5px; text-align:start;} .hg-ic{font-size:22px; line-height:1;} .hg-tx{flex:1; min-width:0;} .hg-tx b{display:block; font-size:14.5px;} .hg-sub{display:block; font-size:11.5px; font-weight:600; margin-top:2px;} /* r124: باب Icons guide أعلى Help */
+.ig-row{align-items:flex-start;} .ig-tx{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;} .ig-row .ig-nm{min-width:0;} .ig-live{font-size:13px; line-height:1.5;} /* r124: صفحة Icons guide الواحدة — الاسم فوق شرحه في كل الصفوف */
 </style>

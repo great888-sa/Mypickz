@@ -726,6 +726,7 @@ function mpStripBidi(str){ return String(str == null ? '' : str).replace(/[\u200
 /* r123 (ق١٢-١٠-٠٤ — «ما هو خارج الكود لا يُترجم»): نص من خارج الكود (كتابة مستخدم · اسم مدينة أو مكان · رمز) يُطبع بين علامتَي العزل U+2068 … U+2069 — المترجم (mpArOf) لا يترجم ما بينهما ولو طابق الجدول، والجملة حوله تُترجم. الفارغ يبقى فارغًا */
 function mpU(str){ const s = escapeHtml(str); return s ? '\u2068' + s + '\u2069' : s; } /* لنص يدخل HTML */
 function mpUt(str){ const s = mpStripBidi(str); return s ? '\u2068' + s + '\u2069' : s; } /* لنص يُكتب بـtextContent أو في رسالة عابرة — بلا تهريب؛ علامة اتجاه داخل الاسم لا تُغلق العزل قبل آخره */
+function mpUh(str){ return String(str == null ? '' : str).split(/([\u2068\u2069])/).map(function(x){ return (x === '\u2068' || x === '\u2069') ? x : escapeHtml(x); }).join(''); } /* r124: نص عادي فيه أسماء معزولة بـmpUt يدخل HTML — التهريب يبقي علامتَي العزل (escapeHtml وحدها تنزعهما) */
 function mpUoff(str){ return String(str == null ? '' : str).replace(/[\u2068\u2069]/g, ''); } /* لكل نص يُقرأ من الصفحة ليُخزَّن أو يُصدَّر */
 function escapeHtml(str){
   return mpStripBidi(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');

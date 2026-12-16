@@ -349,4 +349,6 @@
   .kgau .tr::before{background:var(--ink-faint);} .kgau .tr i{background:var(--saffron); border-color:var(--ivory-bright); box-shadow:0 0 0 1px var(--sand-line);}
   .kempty .ph{border-color:var(--sand-line); color:var(--sand-line);} .ktag{border-color:var(--sand-line); color:var(--ink-strong);}
   .xp-cat{color:var(--night-3);} .xp-cat input{accent-color:var(--saffron);}
+  #accountName .curvb{background:var(--saffron); border-color:var(--saffron); color:var(--ink);} #accountName .curvb .cur-medal{fill:var(--ink);} /* r124 (ق١٢-١٥-٠٣): شارة الدرج حبّة ممتلئة بنص ووسام داكنين — الإطار الزعفراني وحده كان باهتًا على سطح الدرج */
+  .modal.night .dash-door.help-guide{border-color:var(--saffron);} .hg-sub{color:var(--night-3);} .help-guide > span:last-child{color:var(--saffron);}
 </style>
