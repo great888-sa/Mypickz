@@ -479,7 +479,7 @@ function idGuard(label, s){
   check(newEmpty.length === 0, T + 'no empty rules in structure block', 'empty: ' + newEmpty.join(' | '));
   if (empty.length - newEmpty.length) warn(T + 'known empty structure rules (r42)', empty.filter(e => KNOWN_EMPTY_RULES.includes(e)).join(' | '));
   // البنية لا لون · الهوية لا بنية (حدود بسُمك/نمط · أبعاد · مسافات)
-  const colorInStructure = sRules.filter(r => Object.values(r.decl).some(v => /#[0-9a-fA-F]{3,8}\b|rgba?\(|var\(--/.test(v)));
+  const colorInStructure = sRules.filter(r => Object.values(r.decl).some(v => /#[0-9a-fA-F]{3,8}\b|rgba?\(|var\(--(?!f-)/.test(v))); /* r125: متغيّر الخط (--f-…) بنية لا لون — var(--f-head) مسموح في البنية */
   check(colorInStructure.length === 0, T + 'structure block has zero colour declarations', colorInStructure.map(r => r.sel).join(' | '));
   const structInIdentity = iRules.filter(r => Object.keys(r.decl).some(p => /^(width|height|padding|margin|font|border(?!-color|-[a-z]+-color)|border-top$|border-bottom$|position|display|top|left|right|bottom|gap)/.test(p) && !/color/.test(p) && !/^box-shadow$/.test(p)))
     .map(r => r.sel);

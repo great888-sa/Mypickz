@@ -1,5 +1,5 @@
 {
- "build": "M2-ID-r124",
+ "build": "M2-ID-r125",
  "at": "2026-12-16",
  "modes": [
   "network",
@@ -1698,7 +1698,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797392964041_2y2gg"
+     "trips/trip_1797420011326_yg2xl"
     ],
     "text": ""
    },
@@ -1723,7 +1723,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797392966217_13ip0"
+     "trips/trip_1797420013414_7e6bx"
     ],
     "text": ""
    },
@@ -1737,7 +1737,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797392967251_jrw4m"
+     "trips/trip_1797420014390_4frdc"
     ],
     "text": ""
    },
@@ -2561,8 +2561,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Could not load this person — check your connection",
-    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×1 (لا تُعدّ على الفعل)"
+    "text": "Could not load this person — check your connection"
    },
    "group": "curators",
    "kind": "read"
@@ -2868,7 +2867,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797393035011_7889jy"
+     "reports/r_1797420081253_haftaa"
     ],
     "text": "Thanks — reported"
    },
@@ -2900,7 +2899,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797393036843_wnecly"
+     "reports/r_1797420083060_6t6rr9"
     ],
     "text": "Thanks — reported"
    },
@@ -3361,7 +3360,7 @@
     "changed": [
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "nicknames/faultnick1797393062338",
+     "nicknames/faultnick1797420107813",
      "stats/users"
     ],
     "text": "Account created ✓"
@@ -3390,7 +3389,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797393063958"
+     "nicknames/faultnick1797420109415"
     ],
     "text": "Account created ✓ | Account created ✓"
    },
@@ -3407,7 +3406,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797393064690"
+     "nicknames/faultnick1797420110139"
     ],
     "text": "Account created ✓"
    },
@@ -3927,7 +3926,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797393107987_3gk6ol"
+     "reports/r_1797420152707_ogi4tb"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3952,8 +3951,8 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797393110167_uyex5f",
-     "reports/r_1797393110168_yrfevz"
+     "reports/r_1797420154760_oncfn0",
+     "reports/r_1797420154760_u18vnn"
     ],
     "text": "Thanks — we will look into it | Thanks — we will look into it"
    },
@@ -3967,7 +3966,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797393111189_7oyq9q"
+     "reports/r_1797420155755_qvmmyq"
     ],
     "text": "Thanks — we will look into it"
    },
