@@ -155,9 +155,36 @@ async function sendAddr(cityId, catId, index){
     mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */
   }catch(e){}
 }
+/* r125 (ق١٢-١٦-٠٦): نموذج العنوان يطابق Add place — الحافظة أو اللصق في خانة الرابط يمرّان بمحلّل نص المشاركة نفسه (parseMapsShare): الرابط إلى خانته · الاسم والحي يملآن الفارغ فقط (تحرير عنوان قائم لا يُمحى اسمه) · لا نداء خارجي: العنوان خاص فلا يُرسل رابطه إلى عامل الحلّ */
+/* r125 (ق١٢-١٦-١١): حي العنوان من نص المشاركة — أول جزء ليس شارعًا (رقم · كلمة شارع بأي موضع · Plus code) وليس مدينة أو دولة (آخر جزء قبل الدولة = المدينة) · لا شيء يصلح = الحي يبقى فارغًا (اختياري) بدل أن يُكتب فيه الشارع · نموذج العنوان وحده: في الأماكن يصحّح عامل الحلّ الحي، وهنا لا نداء خارجي */
+const ADDR_STREET_END = /(^|[\s.-])(st|street|rd|road|ave|avenue|lane|ln|blvd|boulevard|drive|way|highway|hwy|pkwy|parkway|terrace|crescent|mews|square|sq|plaza|platz|sokak|sk|caddesi|cd|cad)\.?$/i; /* كلمة الشارع في آخر الجزء (الإنجليزية والتركية) — «St Albans» و«Dr. Sulaiman» ليسا شارعين */
+const ADDR_STREET_START = /^(rue|quai|cours|chemin|allée|allee|impasse|place|calle|carrer|paseo|passeig|via|viale|vicolo|avenida|avenue|av\.?|boulevard|bd\.?|corso|piazza|strada|rua|rambla)\s/i; /* وفي أوله (اللاتينية) */
+function addrStreetLike(x){ x = String(x || '').trim(); if (!x || /^[\d٠-٩]/.test(x) || /[\d٠-٩]{3,}/.test(x)) return true; if (/(strasse|straße|gasse)(\s+[\d٠-٩]+\w?)?$/i.test(x)) return true; return ADDR_STREET_END.test(x) || ADDR_STREET_START.test(x) || /(^|\s)(ال)?(شارع|طريق|جادة|ممر|زقاق|نهج|مخرج)(\s|$)/.test(x); }
+function addrCountryLike(x){ const n = areaNormalize(x); if (!n) return true; if (/^[A-Z]{2,3}$/.test(String(x).trim())) return true; /* رمز ولاية أو دولة: NY · CA · UK · USA */ if (/^(المملكة|الإمارات|دولة|جمهورية|سلطنة|مملكة)(\s|$)/.test(String(x).trim())) return true; return ['england', 'scotland', 'wales', 'northern ireland', 'ksa', 'u.s.a.', 'u.k.'].concat(KNOWN_COUNTRIES).some(function(c){ return areaNormalize(c) === n; }) || WORLD_COUNTRIES.some(function(c){ return areaNormalize(c.name) === n; }); }
+function addrAreaFrom(r){ /* r = ناتج parseMapsShare */
+  const cn = areaNormalize(addrModalCity ? cityNameOf(addrModalCity) : '');
+  let l = String((r && r.address) || '').split(/[,،]\s*/).map(function(raw, idx){ raw = raw.trim(); const lead = /^[\d٠-٩]/.test(raw); /* رقم المبنى في أول الجزء = شارع — يُقرأ قبل نزع الرمز البريدي الذي يمحو أرقام ٤–٦ */ const t = raw.replace(/^[A-Z0-9]{4,8}\+[A-Z0-9]{2,3}(\s+|$)/i, '').replace(/(^|\s)[\d٠-٩]{4,6}(?=\s|$)/g, ' ').trim(); /* Plus code ملتصق بالحي يُنزع ويبقى الحي */ return { t: t, street: (lead && idx === 0) || addrStreetLike(t) }; /* رقم في أول الجزء الأول = رقم مبنى · وفي جزء لاحق («69006 Lyon») رمز بريدي ثم مدينة */ }).filter(function(p){ return !!p.t; });
+  if (l.length >= 2){ while (l.length > 1 && addrCountryLike(l[l.length - 1].t)) l.pop(); if (l.length >= 2) l.pop(); } /* صيغة Google: … الحي، [الرمز] المدينة، [الولاية]، الدولة — ما يبقى آخرًا بعد الدولة والولاية هو المدينة ولو لم تكن من مدن المستخدم */
+  l = l.filter(function(p){ return !p.street && !addrStreetLike(p.t) && !isCityOrCountry(p.t) && areaNormalize(p.t) !== cn; }); return l.length ? l[0].t : ''; }
+let addrAuto = { name: '', area: '' }; /* ما ملأه اللصق — لصق ثانٍ يبدّله، وما كتبه المستخدم بيده لا يُمسّ (مراجعة مستقلة: كان اللصق الثاني يُبقي اسم المكان الأول مع رابط الثاني) */
+function addrParseShare(text){
+  const raw = String(text || '').trim(); if (!raw){ showToast('Paste what Google Maps shared first'); return; }
+  const r = parseMapsShare(raw); if (!r.url){ showToast('No link found in the pasted text'); return; }
+  if (!isGoogleMapsUrl(r.url)){ showToast('Paste a Google Maps link'); return; } /* رابط غير Google Maps لا يدخل الخانة ولا يبدّل رابطًا قائمًا — الحفظ يرفضه أصلًا */
+  const u = document.getElementById('addrUrl'), n = document.getElementById('addrName'), a = document.getElementById('addrArea');
+  const hadUrl = !!(u.value.trim() && u.value.trim() !== r.url); u.value = r.url;
+  let gotName = false, gotArea = false;
+  if (r.name && (!n.value.trim() || n.value === addrAuto.name)){ n.value = r.name.slice(0, MP_LIMITS.name); addrAuto.name = n.value; gotName = true; mpLenShow(n, MP_LIMITS.name, false); }
+  const ar = addrAreaFrom(r);
+  if (ar && (!a.value.trim() || a.value === addrAuto.area)){ a.value = ar.slice(0, MP_LIMITS.area); addrAuto.area = a.value; gotArea = true; mpLenShow(a, MP_LIMITS.area, false); }
+  showToast(gotName && gotArea ? 'Read ✓ — name and area filled' : gotName ? 'Read ✓ — name filled' : hadUrl ? 'Link replaced ✓' : (n.value.trim() ? 'Pasted ✓' : 'Link only — type the name'));
+}
+function addrOnPaste(ev){
+  try{ const cd = ev.clipboardData || window.clipboardData; const t = (cd && cd.getData) ? cd.getData('text') : ''; if (!t || !t.trim()) return; ev.preventDefault(); addrParseShare(t.trim()); }catch(_){}
+}
 async function pasteToAddrUrl(){
-  try{ const t = await navigator.clipboard.readText(); if (!t || !t.trim()){ showToast('Clipboard is empty'); return; } document.getElementById('addrUrl').value = t.trim(); showToast('Pasted ✓'); }
-  catch(e){ showToast('Could not access clipboard — paste manually in the field'); }
+  try{ const t = await navigator.clipboard.readText(); if (!t || !t.trim()){ showToast('Clipboard is empty'); return; } addrParseShare(t.trim()); }
+  catch(e){ showToast('Could not access clipboard — paste into the link field'); }
 }
 // نافذة الإضافة/التعديل (٦/و٢): الدولة ثم المدينة بالمنهج الموحَّد — المختارة مسبقًا مدينة العناوين الحالية
 // ر٧٠د (٦/و٢): مدينة نافذة العنوان بلوحة الاختيار المشتركة — مدني كلها بعلم دولتها · المختارة مسبقًا مدينة العناوين الحالية · ＋ Add city بمسار الإضافة نفسه
@@ -175,25 +202,9 @@ function addrModalRenderCityPanel(){
 }
 function addrModalPickCity(id){ addrModalCity = id; pickerRowClose('addrModalCity'); addrModalRenderCityPanel(); }
 async function addrModalAddCity(){ await addAddrCity(); } /* r117-ج (وُجد بمحطته): كان يعيد ملء النافذة بمدينة تبويب العناوين بعد كل عودة — فإلغاء الإضافة يُسقط المدينة التي اختارها المستخدم في النافذة. مسار الإضافة نفسه يفتح النافذة على المدينة الجديدة عند اكتماله (openAddrModal)؛ والإلغاء لا يغيّر شيئًا */
-function addrSetMethod(paste){
-  const pw = document.getElementById('addrPasteWrap');
-  document.getElementById('addrMethodPaste').classList.toggle('on', paste);
-  document.getElementById('addrMethodManual').classList.toggle('on', !paste);
-  if (pw) pw.style.display = paste ? '' : 'none';
-}
-function addrParseShare(){
-  const raw = String((document.getElementById('addrShareBox') || {}).value || '');
-  if (!raw.trim()) return;
-  const um = raw.match(/https?:\/\/\S+/);
-  if (um){ const u = document.getElementById('addrUrl'); if (u) u.value = um[0]; }
-  const nameGuess = raw.replace(/https?:\/\/\S+/g, ' ').replace(/[\n\r]+/g, ' ').trim().replace(/[،,]$/, '').trim();
-  const n = document.getElementById('addrName');
-  if (n && !n.value.trim() && nameGuess) n.value = nameGuess.slice(0, 80);
-}
 function openAddrModal(cityId, catId, index){
   if (!currentUser) return;
-  const sb = document.getElementById('addrShareBox'); if (sb) sb.value = '';
-  if (document.getElementById('addrMethodPaste')) addrSetMethod(true);
+  addrAuto = { name: '', area: '' };
   if (currentUserSuspended){ showToast("Your account is suspended — you can't add addresses"); return; }
   const cats = privateCategoryList();
   addrEditRef = (cityId && catId && index !== undefined) ? { cityId, catId, index } : null;

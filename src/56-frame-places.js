@@ -527,12 +527,13 @@ async function plUseInferredCity(id){ closePlPlaceModal(); plSessionCity = id; t
 function nameSim(a, b){ a = pickerNormalize(a); b = pickerNormalize(b); if (!a || !b) return 0; if (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return 1; const g = function(x){ const o = {}; for (let i = 0; i < x.length - 2; i++) o[x.substr(i, 3)] = 1; return Object.keys(o); }; const ga = g(a), gb = g(b); if (!ga.length || !gb.length) return 0; const sb = {}; gb.forEach(function(t){ sb[t] = 1; }); let n = 0; ga.forEach(function(t){ if (sb[t]) n++; }); return (2 * n) / (ga.length + gb.length); }
 let plPasted = null; // أ-١٢-٤: ما جاء مع الرابط (الاسم · الرابط) لمطابقة الاسم ووسم الرابط
 function parseMapsShare(raw){ // المحلّل بثلاث درجات: اسم+عنوان+رابط · اسم+رابط · رابط وحده — دالة واحدة (نقطة تحول نص المشاركة)
-  raw = String(raw || '').trim(); const um = raw.match(/https?:\/\/\S+/); const url = um ? um[0] : '';
-  let lines = raw.split(/\n+/).map(function(l){ return l.replace(/https?:\/\/\S+/g, '').replace(/^(check out|see)\s+/i, '').trim(); }).filter(Boolean);
+  raw = String(raw || '').trim(); const um = raw.match(/https?:\/\/\S+/i); let url = um ? um[0] : '';
+  if (url){ url = url.replace(/[.,،;:!?»"'>]+$/, ''); if (/[)\]]$/.test(url) && !/[(\[]/.test(url)) url = url.replace(/[)\].,،;:!?]+$/, ''); } /* r125 (مراجعة مستقلة): علامة ترقيم ملتصقة بآخر الرابط («…/abc).» · «…/abc,») كانت تُحفظ معه فينكسر · HTTPS بحروف كبيرة يُقرأ */
+  let lines = raw.split(/\n+/).map(function(l){ return l.replace(/https?:\/\/\S+/gi, '').replace(/^(check out|see)\s+/i, '').trim(); }).filter(Boolean);
   let name = '', address = '';
   if (lines.length >= 2){ name = lines[0]; address = lines.slice(1).join(', '); }
-  else if (lines.length === 1){ const l = lines[0]; const i = l.indexOf(', '); if (i > 0 && i < 60){ name = l.slice(0, i); address = l.slice(i + 2); } else name = l; }
-  name = name.replace(/[,·]+$/, '').trim();
+  else if (lines.length === 1){ const l = lines[0]; const cm = l.match(/[,،]\s/); const i = cm ? cm.index : -1; if (i > 0 && i < 60){ name = l.slice(0, i); address = l.slice(i + cm[0].length); } else name = l; } /* r125: الفاصلة العربية «،» تقسم السطر الواحد كالإنجليزية — كان الاسم يبتلع العنوان كله */
+  name = name.replace(/[,،·(\[]+$/, '').trim();
   const parts = address.split(/[,،]\s*/).map(function(x){ return x.replace(/(^|\s)[\d٠-٩]{4,6}(?=\s|$)/g, ' ').trim(); }).filter(Boolean); /* r84-4: الفاصلة العربية تقطع كالإنجليزية · الرمز البريدي بالأرقام العربية يُزال أيضًا */
   const area = parts.length ? parts[0] : (parisArrFrom(address) || ''); // باريس: الدائرة من الرمز البريدي حين لا حي بالحروف
   return { url: url, name: name, address: address, area: area, parts: parts, grade: (name && address) ? 3 : (name ? 2 : (url ? 1 : 0)) };

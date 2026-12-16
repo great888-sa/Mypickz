@@ -82,9 +82,9 @@ function inputModalFilter(){
   const q = inputModalTouched ? cur : '';   // القيمة المسبقة لا تُصفّي — القائمة كاملة حتى يكتب المستخدم
   // ر٧٠ب-٢: الخيارات نصوص أو كائنات {name, alt} (المعجم المرجعي) — الترشيح بالتطبيع والأسماء البديلة (pickerFilterItems)
   const items = inputModalOptions.map(o => (typeof o === 'string') ? { name: o } : o);
-  const rows = (q ? pickerFilterItems(items, q) : items).slice(0, 40);
+  const all = q ? pickerFilterItems(items, q) : items; const rows = all.slice(0, 40); /* r125 (ق١٢-١٦-٠٤): المعروض ٤٠ فقط — سطر تحت القائمة يقول كم الموجود وأن الكتابة تُظهر الباقي (المستخدم الجديد كان يظن القائمة الظاهرة كل المتاح) */
   l.innerHTML = rows.length
-    ? rows.map(o => '<div class="prow' + (pickerNormalize(o.name) === pickerNormalize(cur) ? ' on' : '') + '" onclick="inputModalPick(\'' + attrStr(o.name) + '\')"><span>' + (typeof countryFlag === 'function' && countryFlag(o.name) ? countryFlag(o.name) + ' ' : '') + escapeHtml(o.name) + '</span><span></span></div>').join('')
+    ? (all.length > rows.length ? '<div class="prow dim label" id="inputModalMore"><span>Showing ' + rows.length + ' of ' + all.length + ' — type the first letters to find the one you want</span><span></span></div>' : '') /* ق١٢-١٦-٠٧: السطر أعلى القائمة — في آخرها كان بعد ٤٠ صفًّا فلا يُرى من النظرة الأولى */ + rows.map(o => '<div class="prow' + (pickerNormalize(o.name) === pickerNormalize(cur) ? ' on' : '') + '" onclick="inputModalPick(\'' + attrStr(o.name) + '\')"><span>' + (typeof countryFlag === 'function' && countryFlag(o.name) ? countryFlag(o.name) + ' ' : '') + escapeHtml(o.name) + '</span><span></span></div>').join('')
     : '<div class="prow dim label"><span>No match — Confirm adds it as a new city</span><span></span></div>';
 }
 function inputModalPick(v){

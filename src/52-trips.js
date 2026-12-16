@@ -353,12 +353,15 @@ function exportCardModel2(kind, id){
 function tripXcSrc(e){ const p = (e && e._p) || {}; return { name: p.name || e.name || 'Place', area: p.area || '', url: p.url || '', picks: p.picks || [], note: e.alert || p.note || '', flags: p.flags || [] }; } // مدخل الخطة → مصدر بطاقة التصدير (التنبيه يحل محل الملاحظة)
 function xcWrap(g, text, maxW, maxLines){ const words = String(text || '').split(/\s+/); const lines = []; let cur = ''; words.forEach(function(w){ const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur); if (lines.length > maxLines){ lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/.{3}$/, '…'); } return lines; }
 function xcIsRtl(t){ return /[\u0600-\u06FF]/.test(String(t || '')); }
+function xcF(font, t){ return xcIsRtl(t) ? String(font).replace('Cairo, sans-serif', 'Tajawal, Cairo, sans-serif') : font; } /* r125 (ق١٢-١٦-١٠): النص العربي في البطاقة المصدَّرة بخط Tajawal كالواجهة (كاف Cairo المسطّحة) — اللاتيني والشعار على Cairo */
+let __xcFontsOk = false;
+async function xcFontsLoad(){ if (__xcFontsOk) return; try{ if (document.fonts && document.fonts.load) await Promise.all(['500 28px Tajawal', '700 24px Tajawal', '800 32px Tajawal'].map(function(f){ return document.fonts.load(f, 'أماكني'); })); }catch(e){} __xcFontsOk = true; } /* canvas لا يحمّل الخط بنفسه — وزن لم يُستعمل في الصفحة يسقط بصمت إلى البديل */
 function exportCardCanvases(kind, id){
   const m = exportCardModel2(kind, id); const L = XC_T[exportLang]; const rtl = exportLang === 'ar';
   const W = 1080, pad = 64, QR = 132; const cs = getComputedStyle(document.documentElement); const C = function(v){ return (cs.getPropertyValue(v) || '').trim(); };
   const IVORY = C('--ivory'), IVB = C('--ivory-bright'), SAFF = C('--saffron'), INK = C('--ink'), INKS = C('--ink-soft'), NIGHT = C('--paper'), NIGHT2 = C('--night-2');
   const probe = document.createElement('canvas').getContext('2d');
-  const entryH = function(e){ probe.font = '500 30px Cairo, sans-serif'; let h = 58; if (e.area) h += 38; if (e.picks.length) h += 52 + e.picks.length * 34; if (e.note) h += 52 + xcWrap(probe, e.note, W - pad * 2 - 40 - (e.url ? QR + 24 : 0), 3).length * 34; return Math.max(h, e.url ? QR + 40 : 0) + 16; }; // ر٧٠ك-٢: مسافات أوسع بين الاسم والاختيارات والملاحظات
+  const entryH = function(e){ probe.font = xcF('500 30px Cairo, sans-serif', e.note); let h = 58; if (e.area) h += 38; if (e.picks.length) h += 52 + e.picks.length * 34; if (e.note) h += 52 + xcWrap(probe, e.note, W - pad * 2 - 40 - (e.url ? QR + 24 : 0), 3).length * 34; return Math.max(h, e.url ? QR + 40 : 0) + 16; }; // ر٧٠ك-٢: مسافات أوسع بين الاسم والاختيارات والملاحظات
   // التقسيم إلى صفحات بحسب الارتفاع (رأس ٣٠٠ · تذييل ١٨٠ · سقف ١٧٠٠ للجسم)
   const CAP = 1700; const pages = []; let page = [], used = 0;
   m.groups.forEach(function(gr){ let first = true, entries = gr.entries.slice(); while (entries.length){ let take = []; let h = gr.label ? 48 : 0; while (entries.length){ const eh = entryH(entries[0]); if (used + h + eh > CAP && (take.length || page.length)) break; take.push(entries.shift()); h += eh; }
@@ -368,7 +371,7 @@ function exportCardCanvases(kind, id){
   pages.forEach(function(secs, pi){
     let body = 0; secs.forEach(function(sc){ body += (sc.label ? 48 : 0); sc.entries.forEach(function(e){ body += entryH(e); }); });
     const FQ = m.open ? 168 : 0, FH = FQ ? 204 : 140; /* r116-هـ: تذييل أعلى حين يحمل رمز الفتح */ const H = 300 + body + FH + 40 + 24; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-    const tx = function(t, x, y, font, color, align){ g.font = font; g.fillStyle = color; const r = xcIsRtl(t) || (rtl && !/[A-Za-z]/.test(t)); g.direction = r ? 'rtl' : 'ltr'; g.textAlign = align || (rtl ? 'right' : 'left'); g.fillText(String(t), align ? x : (rtl ? W - x : x), y); };
+    const tx = function(t, x, y, font, color, align){ g.font = xcF(font, t); g.fillStyle = color; const r = xcIsRtl(t) || (rtl && !/[A-Za-z]/.test(t)); g.direction = r ? 'rtl' : 'ltr'; g.textAlign = align || (rtl ? 'right' : 'left'); g.fillText(String(t), align ? x : (rtl ? W - x : x), y); };
     g.fillStyle = IVORY; g.fillRect(0, 0, W, H); g.fillStyle = IVB; g.beginPath(); g.roundRect(32, 32, W - 64, H - 64, 40); g.fill();
     g.fillStyle = SAFF; g.beginPath(); if (rtl) g.roundRect(W - 32 - 300, 32, 300, 64, [0, 40, 0, 24]); else g.roundRect(32, 32, 300, 64, [40, 0, 24, 0]); g.fill();
     tx(L[m.type], 60, 76, '800 26px Cairo, sans-serif', INK);
@@ -378,21 +381,21 @@ function exportCardCanvases(kind, id){
     let y = 300, num = 0;
     const chip = function(text, x, yBase, font){ g.font = font; const w = g.measureText(text).width + 28; const cx = rtl ? (W - x - w) : x; g.fillStyle = SAFF; g.beginPath(); g.roundRect(cx, yBase - 26, w, 36, 18); g.fill(); g.fillStyle = INK; g.direction = 'ltr'; g.textAlign = 'left'; g.fillText(text, cx + 14, yBase); return w; }; // شريحة زعفرانية
     secs.forEach(function(sc){ if (sc.label){ tx(sc.label, pad, y + 30, '800 26px Cairo, sans-serif', INKS);
-        if (m.type === 'place' && sc.entries.some(function(e){ return e.fine; })){ g.font = '800 26px Cairo, sans-serif'; const lw = g.measureText(sc.label).width; chip('Fine dining', pad + lw + 18, y + 30, '800 22px Cairo, sans-serif'); } // ر٧٠ك-٢: العلامة بجوار التصنيف الفرعي
+        if (m.type === 'place' && sc.entries.some(function(e){ return e.fine; })){ g.font = xcF('800 26px Cairo, sans-serif', sc.label); const lw = g.measureText(sc.label).width; chip('Fine dining', pad + lw + 18, y + 30, '800 22px Cairo, sans-serif'); } // ر٧٠ك-٢: العلامة بجوار التصنيف الفرعي
         y += 48; }
       sc.entries.forEach(function(e){ const h = entryH(e); g.fillStyle = IVORY; g.beginPath(); g.roundRect(pad, y, W - pad * 2, h - 16, 18); g.fill();
         const textW = W - pad * 2 - 40 - (e.url ? QR + 24 : 0); let ty = y + 42; num++;
         tx((m.type === 'list' ? num + '. ' : '') + e.name, pad + 20, ty, '800 32px Cairo, sans-serif', INK);
-        if (e.fine && m.type !== 'place'){ g.font = '800 32px Cairo, sans-serif'; const nw = g.measureText((m.type === 'list' ? num + '. ' : '') + e.name).width; chip('Fine dining', pad + 20 + nw + 16, ty, '800 20px Cairo, sans-serif'); } // القوائم والرحلات: بجوار الاسم
+        if (e.fine && m.type !== 'place'){ g.font = xcF('800 32px Cairo, sans-serif', e.name); const nw = g.measureText((m.type === 'list' ? num + '. ' : '') + e.name).width; chip('Fine dining', pad + 20 + nw + 16, ty, '800 20px Cairo, sans-serif'); } // القوائم والرحلات: بجوار الاسم
         if (e.area){ ty += 38; tx(e.area, pad + 20, ty, '500 28px Cairo, sans-serif', INKS); }
         if (e.picks.length){ ty += 52; tx(L.picks, pad + 20, ty, '800 24px Cairo, sans-serif', SAFF); e.picks.forEach(function(pk){ ty += 34; tx('• ' + pk, pad + 20, ty, '500 28px Cairo, sans-serif', INK); }); }
-        if (e.note){ ty += 52; tx(L.notes, pad + 20, ty, '800 24px Cairo, sans-serif', SAFF); g.font = '500 28px Cairo, sans-serif'; xcWrap(g, e.note, textW, 3).forEach(function(ln){ ty += 34; tx(ln, pad + 20, ty, '500 28px Cairo, sans-serif', INK); }); }
+        if (e.note){ ty += 52; tx(L.notes, pad + 20, ty, '800 24px Cairo, sans-serif', SAFF); g.font = xcF('500 28px Cairo, sans-serif', e.note); xcWrap(g, e.note, textW, 3).forEach(function(ln){ ty += 34; tx(ln, pad + 20, ty, '500 28px Cairo, sans-serif', INK); }); }
         if (e.url){ const q = mpQR(e.url); if (q){ const qx = rtl ? pad + 20 : W - pad - 20 - QR, qy = y + 20, cell = QR / (q.size + 2); g.fillStyle = IVB; g.fillRect(qx, qy, QR, QR); g.fillStyle = INK; for (let r = 0; r < q.size; r++) for (let c = 0; c < q.size; c++) if (q.modules[r][c]) g.fillRect(qx + (c + 1) * cell, qy + (r + 1) * cell, cell + 0.5, cell + 0.5); } }
         y += h; }); });
     g.fillStyle = NIGHT; g.beginPath(); g.roundRect(32, H - 32 - FH, W - 64, FH, [0, 0, 40, 40]); g.fill();
-    let fx = pad; if (FQ){ const q = mpQR(m.open); if (q){ const qx = pad, qy = H - 32 - FH + (FH - FQ) / 2, cell = FQ / (q.size + 4); /* هامش هادئ بوحدتين حول الرمز: رابطه أطول من رابط المكان */ g.fillStyle = IVB; g.beginPath(); g.roundRect(qx, qy, FQ, FQ, 10); g.fill(); g.fillStyle = INK; for (let r = 0; r < q.size; r++) for (let c = 0; c < q.size; c++) if (q.modules[r][c]) g.fillRect(qx + (c + 2) * cell, qy + (r + 2) * cell, cell + 0.5, cell + 0.5); fx = pad + FQ + 28; g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'left'; g.fillStyle = IVB; g.font = '700 24px Cairo, sans-serif'; g.fillText(L.scan, fx, H - 32 - FH + 60); } }
+    let fx = pad; if (FQ){ const q = mpQR(m.open); if (q){ const qx = pad, qy = H - 32 - FH + (FH - FQ) / 2, cell = FQ / (q.size + 4); /* هامش هادئ بوحدتين حول الرمز: رابطه أطول من رابط المكان */ g.fillStyle = IVB; g.beginPath(); g.roundRect(qx, qy, FQ, FQ, 10); g.fill(); g.fillStyle = INK; for (let r = 0; r < q.size; r++) for (let c = 0; c < q.size; c++) if (q.modules[r][c]) g.fillRect(qx + (c + 2) * cell, qy + (r + 2) * cell, cell + 0.5, cell + 0.5); fx = pad + FQ + 28; g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'left'; g.fillStyle = IVB; g.font = xcF('700 24px Cairo, sans-serif', L.scan); g.fillText(L.scan, fx, H - 32 - FH + 60); } }
     g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = SAFF; g.font = '800 40px Cairo, sans-serif'; g.fillText('MyPickz', fx, H - 96); g.fillStyle = NIGHT2; g.font = '500 24px Cairo, sans-serif'; g.fillText('mypickz.app' + (pages.length > 1 ? '  ·  ' + (pi + 1) + '/' + pages.length : ''), fx, H - 60);
-    if (m.owner){ g.textAlign = 'right'; g.direction = rtl ? 'rtl' : 'ltr'; g.fillStyle = NIGHT2; g.font = '500 24px Cairo, sans-serif'; g.fillText(L.from, W - pad, H - 104); g.fillStyle = IVB; g.font = '800 36px Cairo, sans-serif'; g.direction = 'ltr'; g.fillText('@' + m.owner, W - pad, H - 60);
+    if (m.owner){ g.textAlign = 'right'; g.direction = rtl ? 'rtl' : 'ltr'; g.fillStyle = NIGHT2; g.font = xcF('500 24px Cairo, sans-serif', L.from); g.fillText(L.from, W - pad, H - 104); g.fillStyle = IVB; g.font = '800 36px Cairo, sans-serif'; g.direction = 'ltr'; g.fillText('@' + m.owner, W - pad, H - 60);
       const ox = W - pad - g.measureText('@' + m.owner).width - 56, oy = H - 74; g.strokeStyle = IVB; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.arc(ox + 12, oy - 12, 8, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(ox - 2, oy + 12); g.quadraticCurveTo(ox + 12, oy - 4, ox + 26, oy + 12); g.stroke(); g.beginPath(); g.moveTo(ox + 34, oy - 14); g.lineTo(ox + 34, oy + 2); g.moveTo(ox + 26, oy - 6); g.lineTo(ox + 42, oy - 6); g.stroke(); }
     out.push(cv); });
   return { canvases: out, model: m };
@@ -407,6 +410,7 @@ let __xcLast = null;
 function setExportLang(l){ exportLang = (l === 'ar') ? 'ar' : 'en'; if (__xcLast) openExportPreview(__xcLast.kind, __xcLast.id); }
 async function sendExportCard(kind, id){
   try{ if (document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
+  await xcFontsLoad();
   let r; try{ r = exportCardCanvases(kind, id); }catch(e){ showToast('Could not draw the card'); return; }
   const blobs = []; for (const cv of r.canvases){ const b = await new Promise(function(res){ cv.toBlob(res, 'image/png'); }); if (b) blobs.push(b); }
   if (!blobs.length){ showToast('Could not draw the card'); return; }
@@ -421,6 +425,7 @@ function openExportPreview(kind, id){ /* r109-ب (المراجعة): بطاقة 
   openExportPreviewNow(kind, id); }
 function openExportPreviewNow(kind, id){
   const bd = document.getElementById('tripShareBackdrop'); shareModalKind = 'export'; __xcLast = { kind: kind, id: id }; // ر٧٠ح
+  if (!__xcFontsOk) xcFontsLoad().then(function(){ if (shareModalKind === 'export' && __xcLast && __xcLast.kind === kind && __xcLast.id === id && bd.classList.contains('show')) openExportPreviewNow(kind, id); }); /* r125: المعاينة تُعاد مرة بعد تحميل أوزان Tajawal */
   bd.innerHTML = '<div class="modal night"><div class="hdr"><button type="button" class="bk hidden">← Back</button><span class="ttl">📤 Send</span><button type="button" class="x" onclick="closeExportPreview()" aria-label="Close">✕</button></div>' + exportCardHtml(kind, id) /* r75c (البند ١٠): معاينة الإرسال على القشرة الليلية */
     + ((kind === 'trip') /* r79 (ج · القرار ١) · r79-٢ (قرار المالك): لرحلتي المخطط أولًا ممتلئًا ثم الصورة؛ لغيرها الصورة أولًا · r122 (ق١٢-٠١-٤٩): رحلة غيري بلا مخطط — صفحة بكل محطاتها ليست لي */
         ? '<button type="button" class="cta wide" style="margin-top:12px" onclick="sendTripItinerary(\'' + kind + '\', \'' + attrStr(id || '') + '\')">Send as itinerary</button><div class="xc-hint">a page that opens offline, with a map sketch and a QR code for every stop</div>'

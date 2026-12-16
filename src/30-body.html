@@ -37,7 +37,7 @@
   <div class="modal-backdrop" id="plPlaceBackdrop"><div class="modal night"><!-- r75c (البند ١٠): نموذج المكان على القشرة الليلية — الحقول عاجية · Save مملوء · ✕ يلغي -->
     <div class="hdr"><button type="button" class="bk hidden">← Back</button><span class="ttl" id="plPlaceTitle">➕ Add a place</span><button type="button" class="x" onclick="closePlPlaceModal()" aria-label="Close">✕</button></div>
     <label class="flabel">City</label>
-    <div id="plModalCity" style="font-family:'Cairo',sans-serif; font-weight:700; font-size:12px;"></div>
+    <div id="plModalCity" style="font-family:var(--f-head); font-weight:700; font-size:12px;"></div>
     <div id="plCityHint" class="pl-sub" style="display:none; margin:6px 0 0;"></div><!-- r84-3: تحت سطر المدينة — الرابط يُحلّ هنا -->
     <label class="flabel">Google Maps link</label><!-- r93-٣ (ق١٠-٢٩-٠١): خانة واحدة أولًا — اللصق فيها يقرأ نص المشاركة (الاسم · العنوان · الرابط) · «Enter manually» وصندوق المشاركة حُذفا -->
     <div style="display:flex; gap:6px; align-items:center;">
@@ -45,7 +45,7 @@
       <button type="button" class="pl-actbtn" id="plPasteBtn" onclick="plPasteUrl()" title="Paste what Google Maps shared">📋 Paste</button>
     </div>
     <div class="dim" id="plUrlLine" style="font-size:12px; margin-top:4px;"></div>
-    <div class="pl-sub" style="margin:4px 0 0;">In Google Maps: Share → Copy, then tap 📋 Paste — the name and area fill in. No link? Just type the name below.</div>
+    <div class="pl-sub" style="margin:4px 0 0;">In Google Maps: Share → Copy, then tap 📋 Paste — the name and area fill in.</div><!-- r125 (ق١٢-١٦-١٢): «No link? Just type the name below» حُذفت — الحفظ يشترط الرابط -->
     <div class="tb-grid2" style="margin-top:2px;">
       <label class="flabel">Plus code<span style="display:flex; gap:6px; align-items:center;"><input id="plPlusCode" class="modal-input" dir="ltr" placeholder="GV74+C3 London" style="flex:1; text-align:left; margin-top:0;" autocapitalize="characters" autocorrect="off" onchange="plPlusChanged()"><button type="button" class="pl-actbtn" onclick="plPastePlusCode()" title="Paste the Plus code from the clipboard">📋</button></span></label><!-- r87 · r93-٣: الرمز يثبّت المكان ويقرأ الحي من موضعه -->
       <label class="flabel">Area<input id="plArea" class="modal-input" placeholder="reads from the pin · or type" style="margin-top:0;"></label>
@@ -200,13 +200,11 @@
       <div style="height:10px"></div>
       <label class="flabel">Category</label>
       <div class="addr-chips" id="addrModalCats" style="margin:4px 0 10px;"></div>
-      <div class="chiprow" style="margin-bottom:9px;"><button type="button" class="chip on" id="addrMethodPaste" onclick="addrSetMethod(true)">📋 Paste from Maps</button><button type="button" class="chip" id="addrMethodManual" onclick="addrSetMethod(false)">✍️ Enter manually</button></div>
-      <div id="addrPasteWrap"><label class="flabel">Paste what Google Maps shared</label>
-      <input type="text" id="addrShareBox" class="modal-input" placeholder="Fakeeh Hospital, https://maps.app.goo.gl/…" autocomplete="off" oninput="addrParseShare()"></div>
+      <label class="flabel">Google Maps link</label><!-- r125 (ق١٢-١٦-٠٦): مطابق لنموذج Add place — خانة رابط واحدة أولًا واللصق فيها يملأ الاسم والحي · حبّتا الطريقة وصندوق «Paste what Google Maps shared» حُذفت -->
+      <div style="display:flex; gap:6px; align-items:center;"><input id="addrUrl" class="modal-input" dir="ltr" placeholder="https://maps.app.goo.gl/…" inputmode="url" autocomplete="off" style="flex:1; text-align:left; margin-top:0;" onpaste="addrOnPaste(event)"><button type="button" class="pl-actbtn" onclick="pasteToAddrUrl()" title="Paste what Google Maps shared">📋 Paste</button></div>
+      <div class="pl-sub" style="margin:4px 0 0;">In Google Maps: Share → Copy, then tap 📋 Paste — the name and area fill in.</div><!-- بلا «No link? Just type the name»: العنوان لا يُحفظ بلا رابط (مراجعة مستقلة) -->
       <label class="flabel">Name</label>
       <input id="addrName" class="modal-input" placeholder="e.g. Home" autocomplete="off">
-      <label class="flabel">Google Maps link</label>
-      <div style="display:flex; gap:6px; align-items:center;"><input id="addrUrl" class="modal-input" placeholder="https://maps.app.goo.gl/…" inputmode="url" autocomplete="off" style=" flex:1;"><button type="button" class="chip" onclick="pasteToAddrUrl()" title="Paste link from clipboard">📋 Paste from Maps</button></div>
       <label class="flabel">Area (optional)</label><!-- r75c: الحي سطرًا بدبوس على بطاقة العنوان — الحقل area كان محفوظًا فارغًا -->
       <input id="addrArea" class="modal-input" placeholder="e.g. Al Olaya" autocomplete="off">
       <label class="flabel">Note (optional)</label>
