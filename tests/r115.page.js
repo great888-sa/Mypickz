@@ -161,7 +161,7 @@
     /* الجدول: كل موضوع بلغتيه · لا وسم بناء في نص ظاهر · أسماء ui في اللغتين */
     var tagRe = /\br\d{2,3}[a-z]?(-[\u0600-\u06FF]+)?\b/; o.table = [HELP_TOPICS.length, HELP_TOPICS.filter(function(t){ return !(t.en && t.en.h && t.en.b && t.ar && t.ar.h && t.ar.b); }).map(function(t){ return t.id; }), HELP_TOPICS.filter(function(t){ return tagRe.test(t.en.h + t.en.b + t.ar.h + t.ar.b); }).map(function(t){ return t.id; }), HELP_TOPICS.filter(function(t){ return t.ui.some(function(n){ return t.en.b.indexOf(n) < 0 || t.ar.b.indexOf(n) < 0; }); }).map(function(t){ return t.id; }), HELP_TOPICS.reduce(function(a, t){ return a + t.tags.length; }, 0), HELP_TOPICS.reduce(function(a, t){ return a + t.ui.length; }, 0)];
     openSymbols(); var sy7 = document.getElementById('dashBody').innerHTML; openIconsGuide(); var ig7 = document.getElementById('dashBody').innerHTML; closeModalById('dashBackdrop');
-    o.oneSource = [CARD_ACTIONS.length, CARD_ACTIONS.every(function(a){ return sy7.indexOf(a[2]) >= 0 && ig7.indexOf(a[2]) >= 0 && sy7.indexOf('<b>' + a[1] + '</b>') >= 0 && ig7.indexOf('<span class="ig-nm">' + a[1] + '</span>') >= 0; }), tagRe.test(sy7.replace(/<[^>]+>/g, ' ')), /Add from My places|Save this day/.test(sy7)];
+    o.oneSource = [CARD_ACTIONS.length, CARD_ACTIONS.every(function(a){ return sy7.indexOf(a[2]) >= 0 && ig7.indexOf(a[2]) >= 0 && sy7.indexOf('<span class="ig-nm">' + a[1] + '</span>') >= 0 && ig7.indexOf('<span class="ig-nm">' + a[1] + '</span>') >= 0; }), tagRe.test(sy7.replace(/<[^>]+>/g, ' ')), /Add from My places|Save this day/.test(sy7)];
   }catch(e){ o.errG = String(e && e.stack || e); }
 
   /* ── (ح) ما وجدته المراجعة المستقلة (١١ نوفمبر) — كل بند بقياسه ── */
