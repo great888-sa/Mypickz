@@ -1,0 +1,46 @@
+# MyPickz — Vendor fonts (أداة بيئة المنفِّذ فقط · ١٦ ديسمبر ٢٠٢٦)
+# الغاية: بيئة المنفِّذ لا تصل إلى Google Fonts، فتُرسم صوره بخط بديل تختلف عروضه عن الهاتف.
+#   هذا السير يجمع ملفات خطَّي التطبيق (Cairo · Tajawal) وأربعة خطوط عربية للمقارنة، ويرفعها Artifact
+#   ليُنزَّل ويُرفق بالمحادثة. لا يمسّ المستودع ولا الأصول المنشورة ولا الأسرار. يُشغَّل يدويًّا فقط.
+# بيد المالك: Actions → Vendor fonts → Run workflow → بعد الاخضرار: Artifacts → fonts-vendor → إرفاق.
+name: Vendor fonts
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the font packages into a scratch folder
+        run: |
+          mkdir -p /tmp/fonts && cd /tmp/fonts
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund --save-exact @fontsource/cairo @fontsource/tajawal @fontsource/ibm-plex-sans-arabic @fontsource/noto-sans-arabic @fontsource/almarai @fontsource/noto-kufi-arabic
+          node -e "const p=require('./package.json').dependencies; console.log(JSON.stringify(p,null,1))"
+      - name: Keep only the Arabic and Latin woff2 files
+        run: |
+          cd /tmp/fonts
+          mkdir -p out
+          for d in node_modules/@fontsource/*; do
+            n=$(basename "$d"); mkdir -p "out/$n"
+            cp "$d"/files/*-arabic-*-normal.woff2 "out/$n/" 2>/dev/null || true
+            cp "$d"/files/*-latin-*-normal.woff2 "out/$n/" 2>/dev/null || true
+            cp "$d"/LICENSE "out/$n/" 2>/dev/null || true
+          done
+          cp package.json package-lock.json out/
+          find out -type f | sort
+          tar -czf fonts-vendor.tgz -C out .
+          sha256sum fonts-vendor.tgz | tee fonts-vendor.sha256
+          ls -la fonts-vendor.tgz
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fonts-vendor
+          path: |
+            /tmp/fonts/fonts-vendor.tgz
+            /tmp/fonts/fonts-vendor.sha256
+          retention-days: 7
