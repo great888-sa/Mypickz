@@ -1,6 +1,6 @@
 {
- "build": "M2-ID-r125",
- "at": "2026-12-16",
+ "build": "M2-ID-r126",
+ "at": "2026-12-17",
  "modes": [
   "network",
   "permission",
@@ -1107,7 +1107,7 @@
      "userCityLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_fmA",
      "userCityListCats/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_fmA_coffee"
     ],
-    "text": "Faultville → Faultburg · 4 places ✓ — Undo is in City | City deleted | Faultville → Faultburg · 4 places ✓ — Undo is in City | Undone · Faultville ✓"
+    "text": "Could not delete “Faultville” — it is still in your cities. Try again | Faultville → Faultburg · 4 places ✓ — Undo is in City | City deleted | Faultville → Faul"
    },
    "group": "places",
    "kind": "write"
@@ -1698,7 +1698,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797420011326_yg2xl"
+     "trips/trip_1797498755562_mavrv"
     ],
     "text": ""
    },
@@ -1723,7 +1723,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797420013414_7e6bx"
+     "trips/trip_1797498757654_91zlb"
     ],
     "text": ""
    },
@@ -1737,7 +1737,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797420014390_4frdc"
+     "trips/trip_1797498758631_tqgrn"
     ],
     "text": ""
    },
@@ -2867,7 +2867,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797420081253_haftaa"
+     "reports/r_1797498825186_olwv43"
     ],
     "text": "Thanks — reported"
    },
@@ -2899,7 +2899,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797420083060_6t6rr9"
+     "reports/r_1797498827005_2g9jcq"
     ],
     "text": "Thanks — reported"
    },
@@ -3251,7 +3251,7 @@
      "communityProfiles/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userPrivatePlaces/uBBBBBBBBBBBBBBBBBBBBBBBBBBB_fmAd"
     ],
-    "text": "City deleted | 🗑 Addrtown | 🗑 Addrtown | 🗑 Delete Addrtown everywhere? | 🗑 Delete Addrtown everywhere?"
+    "text": "City deleted | City deleted | 🗑 Addrtown | 🗑 Addrtown | 🗑 Delete Addrtown everywhere? | 🗑 Delete Addrtown everywhere?"
    },
    "group": "addresses",
    "kind": "write"
@@ -3360,7 +3360,7 @@
     "changed": [
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "nicknames/faultnick1797420107813",
+     "nicknames/faultnick1797498851728",
      "stats/users"
     ],
     "text": "Account created ✓"
@@ -3389,7 +3389,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797420109415"
+     "nicknames/faultnick1797498853327"
     ],
     "text": "Account created ✓ | Account created ✓"
    },
@@ -3406,7 +3406,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797420110139"
+     "nicknames/faultnick1797498854055"
     ],
     "text": "Account created ✓"
    },
@@ -3926,7 +3926,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797420152707_ogi4tb"
+     "reports/r_1797498896676_om6l54"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3951,8 +3951,8 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797420154760_oncfn0",
-     "reports/r_1797420154760_u18vnn"
+     "reports/r_1797498898772_h2ku98",
+     "reports/r_1797498898773_om5pf1"
     ],
     "text": "Thanks — we will look into it | Thanks — we will look into it"
    },
@@ -3966,7 +3966,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797420155755_qvmmyq"
+     "reports/r_1797498899785_cxdrkm"
     ],
     "text": "Thanks — we will look into it"
    },
