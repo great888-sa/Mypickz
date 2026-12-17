@@ -34,19 +34,25 @@ const mpTrack = (function(){
       const k = kind + ':' + id; if (m.s[k]) return false; if (Object.keys(m.s).length < ONCE_MAX){ m.s[k] = 1; try{ localStorage.setItem(ONCE_KEY, JSON.stringify(m)); }catch(_){} } return true; }catch(_){ return true; } }
   /* r121 (أ-٢١ — تحمّل قواعد v3.18 في الدقائق بين رفع البناء ونشر v3.19): مستند فيه مفتاح جديد ترفضه القواعد المنشورة كله، والرفض يحذفه من الطابور بما فيه من عدّ قائم.
      العلاج عند الرفض وحده (لا كلفة على الطريق السليم): المستند المرفوض الذي فيه مفتاح جديد يُعاد بمفاتيحه القديمة وحدها؛ فإن قُبل ثبت أن المانع هو المفتاح الجديد — يسقط وحده، وتتوقف المفاتيح الجديدة لبقية الجلسة (لا تدخل الطابور ولا تُرسل). الجلسة التالية تجرّب من جديد. */
-  const NEW19 = { stats_curators: { bm_list: 1, bm_trip: 1, from_community: 1, from_link: 1, from_curator: 1, place_open: 1, fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, visitor_day: 1, visit_day: 1 }, stats_trips: { open_app: 1, open_community: 1, open_curator: 1 }, stats_places: { bm: 1 }, stats_lists: { place_open_w: 1 },
+  const NEW19 = { stats_curators: { bm_list: 1, bm_trip: 1, from_community: 1, from_link: 1, from_curator: 1, place_open: 1, fol_community: 1, fol_link: 1, fol_curator: 1, place_bm: 1, visitor_day: 1, visit_day: 1, event_open: 1, spot_open: 1 /* r126 · قواعد v3.21: قبل نشرها يُرفض المفتاحان — يسقطان وحدهما (NEW21 أسفله) ويبقى كل ما سواهما */ }, stats_trips: { open_app: 1, open_community: 1, open_curator: 1 }, stats_places: { bm: 1 }, stats_lists: { place_open_w: 1 },
     events: { pub_list_open: 1, pub_trip_open: 1, acct_open: 1, curator_open: 1, list_bm: 1, trip_bm: 1, place_bm: 1, follow_add: 1 } };
   let newHold = false;
+  const NEW21 = { event_open: 1, spot_open: 1 }; let hold21 = false; /* r126 (المراجعة المستقلة ٣): مفتاحا v3.21 طبقة أحدث — رفضهما قبل نشر القواعد يُسقطهما وحدهما لبقية الجلسة، ولا يمسّ مفاتيح v3.19 التي تقبلها القواعد المنشورة */
+  function is21(path, k){ return /^stats_curators\//.test(path) && NEW21[k] === 1; }
+  function drop21(){ hold21 = true; Array.from(buf.keys()).forEach(function(path){ const f = buf.get(path); if (!f) return; for (const k in f){ if (is21(path, k)) delete f[k]; } if (!Object.keys(f).length) buf.delete(path); }); }
   function newGroup(path){ const m = /^(stats_curators|stats_trips|stats_places|stats_lists)\//.exec(path); return m ? m[1] : (/^analytics\/events_/.test(path) ? 'events' : ''); }
   function isNewKey(path, k){ const g = newGroup(path); return !!(g && NEW19[g][k]); }
   function newDrop(path){ const f = buf.get(path); if (!f) return; for (const k in f){ if (isNewKey(path, k)) delete f[k]; } if (!Object.keys(f).length) buf.delete(path); }
   function newHoldOn(){ newHold = true; Array.from(buf.keys()).forEach(newDrop); }
+  function incOnly(path, o){ const oi = {}; for (const k in o) oi[k] = firebase.firestore.FieldValue.increment(o[k]); return mpData.analytics.batchInc([[path, oi]]); } /* r126: إعادة مفاتيح بعينها للمستند نفسه — للطبقتين */
   async function oldOnly(w, okW){ /* ⇒ 1: المستند لا يُحذف من الطابور — قُبل قديمه وحده، أو لم يكن في حصّته إلا جديد فسقط الجديد وحده وبقي ما لم يُرسل من قديمه (المراجعة المستقلة ١) · 2: خطأ عابر: يبقى · 0: لا مفتاح جديد فيه، أو رُفض قديمه أيضًا (المانع غير المفتاح) */
     const path = w[0], olds = {}; let had = false; for (const k in w[1]){ if (isNewKey(path, k)) had = true; else olds[k] = w[1][k]; }
     if (!had) return 0;
+    { const rest = {}; let had21 = false; for (const k in w[1]){ if (is21(path, k)) had21 = true; else rest[k] = w[1][k]; } /* r126: أولًا بلا مفتاحَي v3.21 وحدهما */
+      if (had21){ if (!Object.keys(rest).length){ drop21(); return 1; } try{ await incOnly(path, rest); okW.push([path, rest]); drop21(); return 1; }catch(e4){ if (!(e4 && e4.code === 'permission-denied')) return 2; /* رُفض الباقي أيضًا: يُكمل بآلية v3.19 أسفله */ } } }
     if (!Object.keys(olds).length){ if (/^analytics\/events_/.test(path)) newHoldOn(); /* مستند الأحداث لا شرط عليه غير القاعدة نفسها: رفض مفتاحه الجديد كافٍ للتوقف */ else newDrop(path); return 1; }
-    const oi = {}; for (const k in olds) oi[k] = firebase.firestore.FieldValue.increment(olds[k]); /* إعادة للمستند نفسه — لا تُحسب من ميزانية الجلسة (المراجعة المستقلة ٩: كانت تأكل مقعد الإغلاق المحجوز) */
-    try{ await mpData.analytics.batchInc([[path, oi]]); }catch(e3){ return (e3 && e3.code === 'permission-denied') ? 0 : 2; }
+    /* إعادة للمستند نفسه — لا تُحسب من ميزانية الجلسة (المراجعة المستقلة ٩: كانت تأكل مقعد الإغلاق المحجوز) */
+    try{ await incOnly(path, olds); }catch(e3){ return (e3 && e3.code === 'permission-denied') ? 0 : 2; }
     okW.push([path, olds]); newHoldOn(); return 1; }
   let diag = null; /* يُسند بنسخة الاختبار فقط (أسفل الملف) */
   const dayStr = function(){ return mpDayKey(); }; /* r120: كان يوم الجهاز */
@@ -58,6 +64,7 @@ const mpTrack = (function(){
   const catSlug = function(s){ if (/^tk:/i.test(String(s || ''))) return 'all'; /* r115 (مراجعة مستقلة): تصنيف قائمة مستورَدة معرّفه «tk:اسم قائمة المستخدم في Google» — اسم خاص لا يدخل معرّف مستند القياس */ const v = String(s || 'all').toLowerCase().replace(/[^a-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40); return v || 'all'; };
   function add(path, field, n){
     try{
+      if (hold21 && is21(path, field)) return; /* r126 */
       if (newHold && isNewKey(path, field)) return; /* r121 (أ-٢١): القواعد المنشورة لا تقبل المفاتيح الجديدة بعد */
       let f = buf.get(path); if (!f){ f = {}; buf.set(path, f); }
       f[field] = (f[field] || 0) + (n || 1);
@@ -262,6 +269,7 @@ const mpTrack = (function(){
       const a = ev.target && ev.target.closest ? ev.target.closest('a[data-mpsrc]') : null; /* r115 (مراجعة مستقلة): الصنف place-link لا يحمله في الواجهة إلا رابط اسم المستخدم (ownerLink) — كان ضغط اسم مستخدم يُعدّ «فتح مكان». بلاطة الخريطة وحدها فتح مكان */ /* r115-د (٤): بلاطة الخريطة هي فتح المكان — كان الالتقاط ينتظر صنفًا لا تحمله أي بلاطة، فبقي بُعد التصنيف فارغًا */
       if (!a) return;
       const d = a.dataset || {};
+      if (d.mpev){ if (typeof mpEvOpenCount === 'function') mpEvOpenCount(d.mpev, d.mpevid); return; } /* r126 (ق١٢-١٧-١١): بلاطة الخريطة في بطاقة فعالية — عدّادها event_open وحده، لا «فتح مكان» */
       if (d.mppersonal === '1'){ hit('personal_place_open', { personal: true }); return; }
       if (d.mpown === '1' || d.mpsrc === 'mine'){ hit('personal_place_open', { cat: d.mpcat, city: d.mpcity }); return; } /* r122 (ق١٢-٠١-٦٧ — ع٢١): «Places opened» يعدّ أماكن الغير وحدها — مكاني (من قائمتي أو رحلتي) يُسجَّل بمفتاح أماكني، بتصنيفه ومدينته */
       hit('place_open', { cat: d.mpcat, city: d.mpcity });
@@ -280,7 +288,7 @@ const mpTrack = (function(){
     get _buf(){ const o = {}; buf.forEach(function(f, path){ o[path] = Object.assign({}, f); }); return o; }, /* r115: لقطة قراءة لما ينتظر الإرسال — للتشخيص والمحطات */
     _sent: carrySent, _beat: carryBeat, _portions: portionsOf, _flush: function(fresh){ if (fresh){ writesUsed = 0; } return flush(true); }, /* للمحطات: إرسال فوري (وبميزانية جلسة جديدة) */
     get _stats(){ return { writesUsed: writesUsed, errUsed: errUsed, buffered: buf.size, cap: VISIT_CAP, batch: BATCH_MAX, carry: Object.assign({}, carry), carrySid: CARRY_SID }; },
-    get _visit(){ return visit ? JSON.parse(JSON.stringify(visit)) : null; }, _visitOpen: visitOpen, _hold: function(v){ if (v === false) newHold = false; return newHold; } /* r121: للمحطات */
+    get _visit(){ return visit ? JSON.parse(JSON.stringify(visit)) : null; }, _visitOpen: visitOpen, _hold: function(v){ if (v === false){ newHold = false; hold21 = false; } return newHold; }, _hold21: function(){ return hold21; } /* r121: للمحطات */
   };
 })();
 

@@ -454,13 +454,57 @@ async function plCityEmptyAsk(){ /* r94 (ق١٠-٢٩-٠٩ — ملاحظة ال�
 /* نافذة المكان الموحدة: إضافة · تحرير · نقل بين التصنيفات · لصق ما شاركته الخرائط */
 /* r93-٣ (ق١٠-٢٩-٠١): «Enter manually» وصندوق نص المشاركة حُذفا — خانة الرابط أولًا وتقرأ نص المشاركة عند اللصق (plSetMethod زالت) */
 function openPlPlaceModal(catId, index){
-  if (mpBusy['place-save']){ showToast('One moment — still working on the previous place'); return false; } /* r120 (ب-١٧ · ق١١-١٧-١٦ — قيس): فتح النافذة يبدّل plEdit والنموذج؛ وحفظٌ جارٍ (بعد ✓ في خطوة الخريطة) يقرؤهما — فكان التأكيد يسقط بصمت */
+  if (mpBusy['place-save']){ showToast('One moment — still working on the previous place'); return false; }
+  plEvCtx = null; /* r126: نافذة المكان العادية ليست وضع الفعالية — وضع الفعالية بابه plEvOpen وحده · بعد فحص الانشغال (المراجعة المستقلة ١٠): فتحٌ مرفوض لا يمسّ حفظ فعالية جاريًا */ /* r120 (ب-١٧ · ق١١-١٧-١٦ — قيس): فتح النافذة يبدّل plEdit والنموذج؛ وحفظٌ جارٍ (بعد ✓ في خطوة الخريطة) يقرؤهما — فكان التأكيد يسقط بصمت */
   plResolvedAddr = ''; plGeoConfirmed = false; plGeoResult = null; // ز-١-ب
   if (catId != null && index != null){ plEditSet(catId, index); plModalCat = catId; } /* r100-أ: undefined كـnull — كان index غير المعرَّف يُعامل تحريرًا فيُكتب على places[undefined] ويضيع المكان مع toast «Saved» (كشفه المسار) */
   else { plEdit = null; plModalCat = catId; }
   if (!catId) plModalSec = null;
   const __pe = plEdit ? ((((myCityListData || {}).categories || {})[plEdit.catId] || { places: [] }).places[plEdit.index] || null) : null; plFillModal(!plEdit || !(__pe && __pe.geo && typeof __pe.geo.lat === 'number')); if (!plEdit && typeof mpShareInTake === 'function'){ const __sh = mpShareInTake(); if (__sh) plParseShare(__sh); } /* r116-ز: نص شاركته خرائط جوجل ينتظر — نافذة الإضافة تقرؤه كاللصق، مرة */ /* r86-8 (كلمة المالك ١٢:١٧): الإضافة تفتح على Paste from map · التحرير كذلك حين لا دبوس — والمثبَّت يفتح يدويًّا (اسمه وتصنيفه أولًا) */
 }
+let plEvOpening = false; let plEvPinFor = null; const MP_EV_MAX = 50; /* سقف القاعدة v3.21 */
+let plEvCtx = null; /* { cityId, id|null, obj|null } — الفعالية المفتوحة في النافذة */
+function plIsEv(){ return plModalCat === MP_EVENT_CAT && !!plEvCtx; }
+let plEvPicks = [];
+function plEvPicksRead(){ plEvPicks.forEach(function(x, i){ const n = document.getElementById('plEvPn' + i), t = document.getElementById('plEvPt' + i); if (n) x.name = n.value; if (t) x.text = t.value; }); }
+function plEvPicksRender(){ const host = document.getElementById('plEvPicks'); if (!host) return; host.innerHTML = plEvPicks.map(function(x, i){ return '<div class="ev-pick"><div class="ev-pick-top"><input type="text" id="plEvPn' + i + '" class="modal-input" placeholder="Item — e.g. the saffron tea stall" value="' + attrVal(x.name || '') + '" autocomplete="off"><button type="button" class="actn ico" onclick="plEvPickDel(' + i + ')" title="Remove this item">✕</button></div><input type="text" id="plEvPt' + i + '" class="modal-input" placeholder="A line about it (optional)" value="' + attrVal(x.text || '') + '" autocomplete="off"></div>'; }).join('') + '<button type="button" class="chip" onclick="plEvPickAdd()">＋ Add item</button>'; plEvPicks.forEach(function(x, i){ mpLenWatch('plEvPn' + i, MP_LIMITS.pick); mpLenWatch('plEvPt' + i, MP_LIMITS.evPickText); }); }
+function plEvPickAdd(){ plEvPicksRead(); plEvPicks.push({ name: '', text: '' }); plEvPicksRender(); const el = document.getElementById('plEvPn' + (plEvPicks.length - 1)); if (el) try{ el.focus(); }catch(_){} }
+function plEvPickDel(i){ plEvPicksRead(); plEvPicks.splice(i, 1); plEvPicksRender(); }
+function plEvFill(pl){ /* وضع الفعالية في نافذة المكان: التاريخان والتعريف وPicks بالخانات مكان التصنيف ومربع Picks الحر */ const ev = plIsEv(); const show = function(id, on){ const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; }; show('plEvBox', ev); ['plCatLabel', 'plModalCats', 'plPicksLabel', 'plPicks', 'plPlusHint'].forEach(function(id){ show(id, !ev); }); const __pl = document.getElementById('plPlusCode'); const __lab = __pl && __pl.closest ? __pl.closest('label') : null; if (__lab) __lab.style.display = ev ? 'none' : ''; /* الفعالية بلا خطوة دبوس في نسختها الأولى */ if (!ev) return;
+  const __c = (cityListAllCities().concat(typeof allCities === 'function' ? allCities() : [])).find(function(x){ return x.id === plEvCtx.cityId; }); document.getElementById('plModalCity').textContent = '🏙 ' + mpUt((__c && __c.name) || plEvCtx.cityId); const __del = document.getElementById('plDeleteBtn'); if (__del) __del.style.display = plEvCtx.id ? '' : 'none';
+  document.getElementById('plPlaceTitle').textContent = plEvCtx.id ? '✏️ Edit event' : '➕ Add an event'; document.getElementById('plEvStarts').value = mpEvYmdOk(pl.starts) ? pl.starts : ''; document.getElementById('plEvEnds').value = mpEvYmdOk(pl.ends) ? pl.ends : ''; document.getElementById('plEvAbout').value = pl.about || ''; plEvPicks = (pl.picks || []).filter(function(x){ return x && x.name; }).map(function(x){ return { name: String(x.name), text: typeof x.text === 'string' ? x.text : '' }; }); plEvPicksRender(); mpLenWatch('plEvAbout', MP_LIMITS.evAbout); plModalFine = false; plModalTop = false; plModalTown = false; }
+function plEvCheck(){ /* قبل خطوة الخريطة: التاريخان إلزاميان وصالحان والنهاية لا تسبق البداية · الحدود */ const s = document.getElementById('plEvStarts').value, e = document.getElementById('plEvEnds').value; if (!mpEvYmdOk(s) || !mpEvYmdOk(e)){ showToast('An event needs its start and end dates'); return false; } if (e < s){ showToast('The end date is before the start date'); return false; } plEvPicksRead(); let ok = mpLenOk('plEvAbout', MP_LIMITS.evAbout); plEvPicks.forEach(function(x, i){ if (!(mpLenOk('plEvPn' + i, MP_LIMITS.pick) & mpLenOk('plEvPt' + i, MP_LIMITS.evPickText))) ok = false; }); if (!ok) return false; if (plEvPicks.some(function(x){ return !String(x.name || '').trim() && String(x.text || '').trim(); })){ showToast('Each item needs a name'); return false; } return true; }
+function plEvWrite(place){ place.starts = document.getElementById('plEvStarts').value; place.ends = document.getElementById('plEvEnds').value; const a = mpStripBidi(document.getElementById('plEvAbout').value).trim(); if (a) place.about = a; else delete place.about; place.picks = plEvPicks.map(function(x){ const n = String(x.name || '').trim(), t = String(x.text || '').trim(); if (!n) return null; const o = { name: n }; if (t) o.text = t; return o; }).filter(Boolean); if (!place.picks.length) delete place.picks; delete place.flags; delete place.topPlace; delete place.topAt; }
+async function plEvOpen(cityId, evId){ /* ＋ Add event · Edit — من صفحة المنتقي للمدينة، بلا مغادرتها */
+  if (!currentUser) return; if (!(mpIsVerified(currentUser.uid) === true)){ showToast('Events are for curators'); return; }
+  const __busy = !!mpBusy['place-save']; if (__busy){ showToast('One moment — still working on the previous place'); return; }
+  if (plEvOpening) return; plEvOpening = true; /* ضغطتان: الثانية لا تعيد ملء نموذج بدأ صاحبه الكتابة فيه */
+  let list; try{ list = await curEvLoad(currentUser.uid, cityId, true); }catch(e){ mpErrToast('Could not load your events', e); return; } finally { plEvOpening = false; } /* قراءة حديثة — المحرّر لا يكتب فوق قائمة قديمة أو فاشلة */
+  const obj = evId ? (list.find(function(p){ return p && p.id === evId; }) || null) : null; if (evId && !obj){ showToast('That event is no longer there'); renderCuratorsBody(); return; }
+  plEvCtx = { cityId: cityId, id: obj ? obj.id : null, obj: obj }; plEdit = null; plModalCat = MP_EVENT_CAT; plResolvedAddr = ''; plGeoConfirmed = false; plGeoResult = null; plFillModal(!obj);
+}
+async function plEvSaveRun(){ /* حفظ الفعالية — مسارها وحدها: لا خطوة دبوس ولا تكرار أماكن ولا قائمة أماكني */
+  if (!(mpIsVerified(currentUser.uid) === true)){ showToast('Events are for curators'); return; }
+  const name = mpStripBidi(document.getElementById('plName').value).trim(); if (name !== mpStripTags(name)){ showToast("Names can't contain < or > tags"); return; }
+  const url = document.getElementById('plUrl').value.trim(); if (!(name && url)){ showToast('Name and Google Maps link are required'); return; } if (!isGoogleMapsUrl(url)){ showToast('Only Google Maps links are allowed'); return; }
+  if (!(mpLenOk('plName', MP_LIMITS.name) & mpLenOk('plArea', MP_LIMITS.area) & mpLenOk('plNote', MP_LIMITS.note))) return; if (!plEvCheck()) return;
+  const ctx = plEvCtx, uid = currentUser.uid, key = uid + '__' + ctx.cityId; let list; try{ list = (await curEvLoad(uid, ctx.cityId, true)).slice(); }catch(e){ mpSwallow(e, 'event save read'); mpErrToast('Could not save', e); return; } /* قراءة حديثة قبل الكتابة: فعالية أُضيفت من جهاز آخر لا تُمحى */
+  const orig = ctx.id ? (list.find(function(p){ return p && p.id === ctx.id; }) || null) : null;
+  if (!ctx.id && list.length >= MP_EV_MAX){ showToast('A city can hold up to 50 events — delete an old one first'); return; }
+  if (ctx.id && !orig){ showToast('That event is no longer there — nothing was saved'); closePlPlaceModal(); renderCuratorsBody(); return; }
+  const place = orig ? Object.assign({}, orig) : { id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) };
+  place.name = name; place.url = url; const ar = mpFixAreaDot(mpStripBidi(document.getElementById('plArea').value).trim()); if (ar) place.area = ar; else delete place.area; const nt = document.getElementById('plNote').value.trim(); if (nt) place.note = nt; else delete place.note; place.updatedAt = Date.now(); plEvWrite(place); { const nm = cityNameOf(ctx.cityId); if (nm && nm !== ctx.cityId) place.cn = nm; else if (!place.cn) place.cn = ctx.cityId; } /* اسم المدينة مع الفعالية: زائر لا يعرف مدينة مخصَّصة ليست في قوائم المنتقي العامة */
+  { const hadPin = !!(orig && orig.geo && typeof orig.geo.lat === 'number'); if (plGeoConfirmed && plEvPinFor !== url){ plGeoConfirmed = false; plGeoResult = null; } /* دبوس أُكِّد لرابط آخر لا يُستعمل */ if (hadPin && !plGeoConfirmed && orig.url === url){ plGeoConfirmed = true; plGeoResult = null; plEvPinFor = url; } /* (ق١٢-١٧-١٤ ٤) خطوة الدبوس كما في المكان: رابط لم يتغيّر ودبوس قائم = بلا خطوة */
+    if (!plGeoConfirmed){ plEvPinFor = url; plTownGeo = null; await openGeoStep(place); if (!plGeoConfirmed) return; /* الخريطة مفتوحة: ✓ أو Skip يعودان إلى هذا الحفظ */ }
+    if (plGeoResult){ if (plGeoResult.geo) place.geo = plGeoResult.geo; else delete place.geo; } }
+  const next = orig ? list.map(function(p){ return (p && p.id === ctx.id) ? place : p; }) : list.concat([place]);
+  try{ await mpData.events.save(uid, ctx.cityId, next); }catch(e){ mpSwallow(e, 'event save'); mpErrToast('Could not save', e); return; } finally { plGeoConfirmed = false; plGeoResult = null; }
+  curEvCache[key] = next; curEvCitySync(uid, ctx.cityId); closePlPlaceModal(); showToast('Event saved ✓'); if (typeof renderCuratorsBody === 'function' && currentTab === 'Curators') renderCuratorsBody();
+}
+async function plEvDelete(){ const ctx = plEvCtx; if (!ctx || !ctx.id || !currentUser) return; const uid = currentUser.uid, key = uid + '__' + ctx.cityId; const obj = (curEvCache[key] || []).find(function(p){ return p && p.id === ctx.id; }); closePlPlaceModal(); if (!obj){ showToast('Already removed'); return; } if (currentUserSuspended){ showToast('Your account is suspended — you can’t save changes'); return; }
+  return mpBusyRun('place-delete', async function(){ if (!(await mpConfirm('', { title: '🗑 Delete "' + (obj.name ? mpUt(obj.name) : 'this event') + '"?', ok: 'Delete', danger: true }))) return;
+    let next; try{ next = (await curEvLoad(uid, ctx.cityId, true)).filter(function(p){ return !(p && p.id === ctx.id); }); await mpData.events.save(uid, ctx.cityId, next); }catch(e){ mpSwallow(e, 'event delete'); mpErrToast('Could not delete', e); return; }
+    curEvCache[key] = next; curEvCitySync(uid, ctx.cityId); showToast('Event deleted'); if (currentTab === 'Curators') renderCuratorsBody(); }); }
 function plFillModal(pasteMode){
   document.getElementById('plPlaceTitle').textContent = plEdit ? '✏️ Edit place' : '➕ Add a place';
   const delBtn = document.getElementById('plDeleteBtn'); if (delBtn) delBtn.style.display = plEdit ? '' : 'none'; // ر٦١: الحذف داخل التحرير
@@ -469,7 +513,7 @@ function plFillModal(pasteMode){
   plModalMainId = null; if (plModalCat){ const c0 = plCatsAll().find(c => c.id === plModalCat); if (c0) plModalSec = c0.section; else if (plEdit) plModalSec = null; } /* r94: الرئيسي يُشتق من المستند لا من الجلسة السابقة */
   const __ul = document.getElementById('plUrlLine'); if (__ul) __ul.textContent = ''; plAreaAuto = ''; // خ-٤
   plPlusErrShow(''); /* r94 */
-  const pl = plEdit ? ((userGetEntry(plEdit.catId).places || [])[plEdit.index] || {}) : {};
+  const pl = plIsEv() ? (plEvCtx.obj || {}) : (plEdit ? ((userGetEntry(plEdit.catId).places || [])[plEdit.index] || {}) : {}); /* r126: الفعالية من قائمتها هي */
   document.getElementById('plName').value = pl.name || '';
   document.getElementById('plUrl').value = pl.url || '';
   document.getElementById('plArea').value = pl.area || '';
@@ -477,9 +521,10 @@ function plFillModal(pasteMode){
   document.getElementById('plPicks').value = (pl.picks || []).map(function(x){ return x && x.name ? x.name : ''; }).filter(Boolean).join('\n'); // ر٧٠ح
   plModalFine = (pl.flags || []).indexOf('fine_dining') >= 0; plModalTop = !!pl.topPlace; plMoveMode = false; catPairClose('plModal'); // ر٧٠ط
   plModalTown = !!pl.town; plTownChipRender(); plTownGeo = null; plTownFound = null; plTownSeq++; /* r84-2: مفتاح «Outside the city» · r84-3: لا مركز بلدة من نافذة سابقة */
+  plEvFill(pl); /* r126 */
   plRenderModalCats(); /* r98b (ق١١-٠٣-٠١ · ملاحظة المالك ١): الشرائح تُرسم بعد قراءة علامات المكان — كانت تُرسم قبلها فتبقى Fine dining/⭐/Outside مضاءة من النافذة السابقة */
   plPasted = null; const ch = document.getElementById('plCityHint'); if (ch){ ch.style.display = 'none'; ch.innerHTML = ''; ch.dataset.kind = ''; } // أ-١٢-٤
-  document.getElementById('plDeleteBtn').style.display = plEdit ? '' : 'none';
+  document.getElementById('plDeleteBtn').style.display = (plIsEv() ? !!plEvCtx.id : !!plEdit) ? '' : 'none';
   document.getElementById('plPlaceBackdrop').classList.add('show');
   mpLenWatch('plName', MP_LIMITS.name); mpLenWatch('plArea', MP_LIMITS.area); mpLenWatch('plNote', MP_LIMITS.note); mpLinesWatch('plPicks', MP_LIMITS.picks, MP_LIMITS.pick); /* r100-ج: العدّاد عند الاقتراب · picks يُنظَّف ويُراقَب */
   if (pasteMode && !plEdit) setTimeout(() => { const u = document.getElementById('plUrl'); if (u) u.focus(); }, 60); /* r93-٣: التركيز على خانة الرابط */
@@ -522,7 +567,7 @@ async function plMovePlaceTo(catId){ // ر٧٠ط (N-083): نقل المكان ا
   if (!(await saveMyCityList())) return; /* r100-أ */ const c = plCatsAll().find(function(x){ return x.id === catId; }); showToast('Moved to ' + (c ? c.name : catId) + ' ✓');
   closePlPlaceModal(); renderPlacesMine();
 }
-function closePlPlaceModal(){ document.getElementById('plPlaceBackdrop').classList.remove('show'); plEdit = null; }
+function closePlPlaceModal(){ document.getElementById('plPlaceBackdrop').classList.remove('show'); plEdit = null; if (plEvCtx){ plEvCtx = null; plModalCat = null; } }
 async function plUseInferredCity(id){ closePlPlaceModal(); plSessionCity = id; try{ await selectCityListCity(id); }catch(e){} renderPlacesMine(); showToast('City set to ' + mpUt((cityListAllCities().find(function(c){ return c.id === id; }) || {}).name) + ' — add the place again here'); }
 function nameSim(a, b){ a = pickerNormalize(a); b = pickerNormalize(b); if (!a || !b) return 0; if (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return 1; const g = function(x){ const o = {}; for (let i = 0; i < x.length - 2; i++) o[x.substr(i, 3)] = 1; return Object.keys(o); }; const ga = g(a), gb = g(b); if (!ga.length || !gb.length) return 0; const sb = {}; gb.forEach(function(t){ sb[t] = 1; }); let n = 0; ga.forEach(function(t){ if (sb[t]) n++; }); return (2 * n) / (ga.length + gb.length); }
 let plPasted = null; // أ-١٢-٤: ما جاء مع الرابط (الاسم · الرابط) لمطابقة الاسم ووسم الرابط
@@ -548,7 +593,8 @@ function plParseShare(text){ /* r93-٣: النص يأتي من اللصق في �
   if (r.name && !document.getElementById('plName').value) document.getElementById('plName').value = r.name;
   if (r.area && !document.getElementById('plArea').value) document.getElementById('plArea').value = r.area; // العنوان إلى المنطقة (الحي أو الشارع) لا إلى الملاحظة
   const hint = document.getElementById('plCityHint'); const c = inferCityFrom(r.parts);
-  if (hint){ if (c && c.id !== cityListCityId){ hint.style.display = ''; hint.dataset.kind = 'mine'; hint.innerHTML = 'Looks like <b>' + mpU(c.name) + '</b> — <button type="button" class="linklike" onclick="plUseInferredCity(\'' + attrStr(c.id) + '\')">switch city</button>'; } else { hint.style.display = 'none'; hint.innerHTML = ''; hint.dataset.kind = ''; if (r.parts.length) plTownDetect(r.parts); /* r84-3: بلدة مجاورة من أجزاء العنوان الملصوق */ } }
+  if (hint && plIsEv()){ hint.style.display = 'none'; hint.innerHTML = ''; hint.dataset.kind = ''; /* r126 (المراجعة المستقلة ٦): في وضع الفعالية المدينة محدَّدة — لا اقتراح تبديل مدينة «أماكني» ولا كشف بلدة مجاورة لها */ }
+  else if (hint){ if (c && c.id !== cityListCityId){ hint.style.display = ''; hint.dataset.kind = 'mine'; hint.innerHTML = 'Looks like <b>' + mpU(c.name) + '</b> — <button type="button" class="linklike" onclick="plUseInferredCity(\'' + attrStr(c.id) + '\')">switch city</button>'; } else { hint.style.display = 'none'; hint.innerHTML = ''; hint.dataset.kind = ''; if (r.parts.length) plTownDetect(r.parts); /* r84-3: بلدة مجاورة من أجزاء العنوان الملصوق */ } }
   if (r.url) plPasteBtnState(true); /* غ-٢: الزر يصير «Pasted ✓» معطَّلًا بعد القراءة من الصندوق أو الزر — فلا يُضغط مرتين */
   showToast(r.url ? (hadUrl ? 'Link replaced ✓' : (r.grade === 3 ? 'Read ✓ — name and area filled' : r.grade === 2 ? 'Read ✓ — name filled' : 'Link only — type the name')) : 'No link found in the pasted text');
 }
@@ -850,7 +896,7 @@ async function renderInlineMap(elId, places, labelOf, srcOf){ /* r122: srcOf (ا
 }
 // ═══ ز-١-ج-٣: أماكن بتصنيف لا يعرضه التطبيق (هجرة الدليل · استيراد Takeout · نسخ) → صندوق بشاشة الأماكن يوطّنها صاحبها بنفسه بعدّ متطابق — ولا يختفي مكان أبدًا
 const plUnsortedOpen = {}; // ز-١-ج-٣: الصفوف المفتوحة بالصندوق (للجلسة)
-function plKnownCatIds(){ const ids = {}; DATA.forEach(function(sec){ (sec.items || []).forEach(function(it){ ids[it.id] = true; }); }); customItems.forEach(function(c){ if (c && c.id) ids[c.id] = true; }); return ids; }
+function plKnownCatIds(){ const ids = {}; DATA.forEach(function(sec){ (sec.items || []).forEach(function(it){ ids[it.id] = true; }); }); customItems.forEach(function(c){ if (c && c.id) ids[c.id] = true; }); ids[MP_EVENT_CAT] = true; /* r126: الفعاليات تصنيف معروف — لا تدخل صندوق «بلا تصنيف» */ return ids; }
 function plUnknownCats(){ if (!myCityListData || !myCityListData.categories) return []; const known = plKnownCatIds(); return Object.keys(myCityListData.categories).filter(function(k){ const e = myCityListData.categories[k]; return !known[k] && e && Array.isArray(e.places) && e.places.some(function(q){ return q && (q.name || q.url) && plTownHit(q); }); }).map(function(k){ return { id: k, n: myCityListData.categories[k].places.filter(function(q){ return q && (q.name || q.url) && plTownHit(q); }).length }; }); }
 function plCatOptionsHtml(withPrivate, sel){ return '<option value="">Choose a category…</option>' + DATA.map(function(sec){ return '<optgroup label="' + attrVal(sectionDisplay(sec).name) + '">' + (sec.items || []).filter(function(it){ return !isPrivateCategoryId(it.id); }).map(function(it){ return '<option value="' + attrVal(it.id) + '"' + (sel && it.id === sel ? ' selected' : '') + '>' + escapeHtml(catLabelOf(it.id)) + '</option>'; }).join('') + '</optgroup>'; }).join('') + (withPrivate ? '<optgroup label="🔒 Addresses (private — not on the map, not shared)">' + (typeof privateCategoryList === 'function' ? privateCategoryList() : []).map(function(it){ return '<option value="' + attrVal(it.id) + '">' + escapeHtml(it.name) + '</option>'; }).join('') + '</optgroup>' : ''); } /* r87-4d (قرار المالك ١٠:٢٠): مكان واحد يمكن أن يذهب إلى العناوين الخاصة — لا مجموعة كاملة ولا الفرز الآلي */ /* r87-3: قائمة التصنيفات الواحدة — الصندوق وخطوة ما بعد الدبوس */
 async function plMoveOne(key, newId){ if (!newId || !myCityListData || !myCityListData.categories) return false; if (isPrivateCategoryId(newId)) return plMoveToAddresses(key, newId); const loc = (function(){ let f = null; Object.keys(myCityListData.categories).forEach(function(k){ ((myCityListData.categories[k] || {}).places || []).forEach(function(q, i){ if (q && plSugKey(q) === key) f = { catId: k, index: i, p: q }; }); }); return f; })(); if (!loc || loc.catId === newId) return false; const cats = myCityListData.categories; const before = Object.keys(cats).reduce(function(a, k){ return a + ((cats[k] || {}).places || []).length; }, 0); const src = cats[loc.catId].places; src.splice(loc.index, 1); const p = loc.p; if (typeof tkAutoFixLog === 'function') tkAutoFixLog(p, newId); if (!p.fromCat) p.fromCat = loc.catId; p.updatedAt = Date.now(); delete p.autoCat; p.searchKey = placeSearchKey(p, newId); const dst = userEnsurePlaces(newId); dst.active = true; dst.places.push(p); if (!src.length && !plKnownCatIds()[loc.catId]){ delete cats[loc.catId]; if (myCityListOldKeys.indexOf(loc.catId) < 0) myCityListOldKeys.push(loc.catId); } const after = Object.keys(cats).reduce(function(a, k){ return a + ((cats[k] || {}).places || []).length; }, 0); if (after !== before){ showToast('Count mismatch — nothing saved'); await loadMyCityList(cityListCityId); renderPlacesMine(); return false; } try{ if (!(await saveMyCityList())) throw Object.assign(new Error('not saved'), { code: 'not-saved' }); /* r100-أ */ showToast((p.name ? mpUt(p.name) : 'Place') + ' → ' + catLabelOf(newId) + ' ✓'); }catch(e){ mpSwallow(e, 'move-one'); showToast('Could not save'); return false; } renderPlacesMine(); return true; } /* r87-3 (البند ٢): نقل مكان واحد بالعدّ — المجموعة الفارغة تُحذف كما في الصندوق */
@@ -908,14 +954,15 @@ async function plResortUnknown(oldId, newId){ // النقل بالعدّ: قبل
   renderPlacesMine();
 }
 function cmOpenPersonCityMap(cityId, focusId){ const c = (viewingUserCities || []).find(function(x){ return x.id === cityId; }); const catOf = new Map(); const places = c ? Object.keys(c.categories || {}).flatMap(function(k){ const ps = ((c.categories[k] || {}).places || []); ps.forEach(function(p){ catOf.set(p, k); }); return ps; }) : []; const srcOf = new Map(); if (currentUser && viewingUserUid && viewingUserUid !== currentUser.uid) places.forEach(function(p){ srcOf.set(p, { cityId: cityId, catId: catOf.get(p), list: viewingUserUid + '_' + cityId }); }); /* r122 (ق١٢-٠١-٦٨) */ openContextMap(places, ((viewingUserData && viewingUserData.nickname) ? mpUt(viewingUserData.nickname) : 'User') + ' · ' + (c ? mpUt(c.name) : ''), focusId, catOf, srcOf); }
+function plGeoCity(){ return (plIsEv() && plEvCtx) ? plEvCtx.cityId : cityListCityId; } /* r126: خطوة الدبوس للفعالية في مدينتها هي لا مدينة شاشة «أماكني» */
 async function openGeoStep(place){
   if (window.__geoAuto){ plGeoResult = window.__geoAuto === 'confirm' ? { geo: { lat: 24.7, lng: 46.7, source: 'user_pin' }, openId: null } : { geo: null, openId: null }; plGeoConfirmed = true; return; } /* r100-ب: لا نداء متداخل — المستدعي يكمل */ // قناة المحاكاة (لا واجهة)
   const bd = document.getElementById('geoBackdrop'); if (!bd) { plGeoConfirmed = true; return; } /* r100-ب */
   document.getElementById('geoTitle').textContent = place.name ? mpUt(place.name) : 'Place'; document.getElementById('geoStatus').textContent = 'Finding it on the map…'; document.getElementById('geoCands').innerHTML = ''; geoPick = null; geoCands = [];
   bd.classList.add('show');
-  const g = plTownGeo || await cityGeoOf(cityListCityId); // ز-١-ج-٢: مركز المدينة ونصف قطرها من المعجم · r84-3: أو مركز البلدة المجاورة حين اختار «keep under · outside» (المكان خارج نطاق المدينة فلا يُطابَق بمركزها)
-  let res = { candidates: [] }, timedOut = false; try{ res = await mpData.geo.match(cityListCityId, place.name, plResolvedAddr || place.area || '', g); }catch(e){ timedOut = true; mpSwallow(e, 'match'); }
-  let known = null; const idKey = mpData.identity.keyOf(cityListCityId, place.name); try{ known = await mpData.identity.get(idKey); }catch(_){} // سجل الهوية: موضع مصدَّق سابقًا
+  const g = plTownGeo || await cityGeoOf(plGeoCity()); // ز-١-ج-٢: مركز المدينة ونصف قطرها من المعجم · r84-3: أو مركز البلدة المجاورة حين اختار «keep under · outside» (المكان خارج نطاق المدينة فلا يُطابَق بمركزها)
+  let res = { candidates: [] }, timedOut = false; try{ res = await mpData.geo.match(plGeoCity(), place.name, plResolvedAddr || place.area || '', g); }catch(e){ timedOut = true; mpSwallow(e, 'match'); }
+  let known = null; const idKey = mpData.identity.keyOf(plGeoCity(), place.name); try{ known = await mpData.identity.get(idKey); }catch(_){} // سجل الهوية: موضع مصدَّق سابقًا
   if (known && typeof known.lat === 'number'){ const kc = { id: known.openId || ('mp:' + idKey), name: place.name + ' · confirmed', addr: '', lat: known.lat, lng: known.lng, score: 1, known: true }; res.candidates = [kc].concat((res.candidates || []).filter(function(c){ return !(Math.abs(c.lat - kc.lat) < 0.0005 && Math.abs(c.lng - kc.lng) < 0.0005); })); if (!res.auto) res.auto = kc; }
   geoBanned = (typeof tkGeoBanned === 'function') && tkGeoBanned(res); if (geoBanned){ res.auto = null; } /* r85 (ضوابط المحتوى §١): مرشَّح أكيد بفئة ممنوعة → لا اقتراح يُثبَّت؛ Skip يبقى (ليس هذا المكان) */
   geoCands = (res.candidates || []).slice(0, 3); const auto = res.auto || null; geoPick = (place.geo && typeof place.geo.lat === 'number') ? { lat: place.geo.lat, lng: place.geo.lng, id: place.openId || null, name: place.name, addr: place.area || '', keep: true } : (auto || geoCands[0] || null);
@@ -936,8 +983,8 @@ async function geoConfirmRun(){
   const src = geoPick.dragged ? 'user_pin' : (geoPick.keep ? ((myCityListData && plEdit && (userGetEntry(plEdit.catId).places || [])[plEdit.index] || {}).geo || {}).source || 'user_pin' : 'overture');
   plGeoResult = { geo: { lat: +geoPick.lat.toFixed(5), lng: +geoPick.lng.toFixed(5), source: src }, openId: geoPick.dragged ? null : (geoPick.id || null), rv: (!geoPick.dragged && geoPick.cat && typeof tkCatWatch === 'function' && tkCatWatch(geoPick.cat)) ? String(geoPick.cat) : '' }; /* r120 (ق١١-٢٤-١٥): تثبيت يدوي على مطابقة تصنيفها ملتبس — يُثبَّت، ويُرسل تنبيهه عند الحفظ */
   plGeoConfirmed = true; closeModalById('geoBackdrop'); if (plGeoResult && plGeoResult.geo && plView === 'map') plMapFocus = { lat: plGeoResult.geo.lat, lng: plGeoResult.geo.lng };
-  try{ if (plGeoResult && plGeoResult.geo){ const ar = document.getElementById('plArea'); if (ar && (!ar.value.trim() || ar.value === plAreaAuto)){ const a = (await tkAreaFor(cityListCityId, plGeoResult.geo.lat, plGeoResult.geo.lng)).area; if (a){ ar.value = a; plAreaAuto = a; } } } }catch(e){ mpSwallow(e, 'area'); } /* r96: الدالة الواحدة */ // خ-٤: الحي من الموضع — لا يستبدل ما كتبه المستخدم
-  try{ if (currentUser && plGeoResult && plGeoResult.geo){ const nm = (document.getElementById('plName') || {}).value || ''; const key = mpData.identity.keyOf(cityListCityId, nm); let prev = null; try{ prev = await mpData.identity.get(key); }catch(_){} const far = prev && typeof prev.lat === 'number' && geoDistM(prev, plGeoResult.geo) > 1000; if (!far){ const rec = { lat: plGeoResult.geo.lat, lng: plGeoResult.geo.lng, source: plGeoResult.geo.source === 'user_pin' ? 'user_pin' : 'overture', n: nm.slice(0, 120), cityId: String(cityListCityId || '').slice(0, 40), at: Date.now() }; if (plGeoResult.openId && /^ovt:/.test(plGeoResult.openId)) rec.openId = plGeoResult.openId.slice(0, 80); await mpData.identity.put(key, rec); } } }catch(e){ mpSwallow(e, 'identity'); } // v3.11: آخر مؤكِّد يفوز — إلا إن ابتعد > ١ كم عن المسجَّل
+  try{ if (plGeoResult && plGeoResult.geo){ const ar = document.getElementById('plArea'); if (ar && (!ar.value.trim() || ar.value === plAreaAuto)){ const a = (await tkAreaFor(plGeoCity(), plGeoResult.geo.lat, plGeoResult.geo.lng)).area; if (a){ ar.value = a; plAreaAuto = a; } } } }catch(e){ mpSwallow(e, 'area'); } /* r96: الدالة الواحدة */ // خ-٤: الحي من الموضع — لا يستبدل ما كتبه المستخدم
+  try{ if (currentUser && plGeoResult && plGeoResult.geo && !plIsEv() /* r126 (المراجعة المستقلة ٥): الفعالية ليست مكانًا — لا سجل هوية مشتركًا باسمها */){ const nm = (document.getElementById('plName') || {}).value || ''; const key = mpData.identity.keyOf(cityListCityId, nm); let prev = null; try{ prev = await mpData.identity.get(key); }catch(_){} const far = prev && typeof prev.lat === 'number' && geoDistM(prev, plGeoResult.geo) > 1000; if (!far){ const rec = { lat: plGeoResult.geo.lat, lng: plGeoResult.geo.lng, source: plGeoResult.geo.source === 'user_pin' ? 'user_pin' : 'overture', n: nm.slice(0, 120), cityId: String(cityListCityId || '').slice(0, 40), at: Date.now() }; if (plGeoResult.openId && /^ovt:/.test(plGeoResult.openId)) rec.openId = plGeoResult.openId.slice(0, 80); await mpData.identity.put(key, rec); } } }catch(e){ mpSwallow(e, 'identity'); } // v3.11: آخر مؤكِّد يفوز — إلا إن ابتعد > ١ كم عن المسجَّل
   await savePlPlaceRun(true);
 }
 function geoDistM(a, b){ const R = 6371000, t = function(x){ return x * Math.PI / 180; }; const dLat = t(b.lat - a.lat), dLng = t(b.lng - a.lng); const q = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2); return 2 * R * Math.asin(Math.sqrt(q)); }
@@ -945,7 +992,7 @@ let geoAreaSeq = 0;
 async function geoShowArea(lat, lng, prefix){ // خ-٤: ما تحت الدبوس (أقرب مكان · الشارع من بلاطاتنا) + الحي من حدود الأحياء — يُعرض بسطر الحالة قبل التأكيد
   const seq = ++geoAreaSeq; const near = (geoMap && geoMap.featuresAt) ? geoMap.featuresAt([lat, lng]) : { poi: '', road: '' }; const st = document.getElementById('geoStatus');
   const parts = []; if (near.poi) parts.push('near ' + near.poi); if (near.road) parts.push(near.road); if (st) st.textContent = prefix + (parts.length ? ' · ' + parts.join(' · ') : '') + '.';
-  const a = (await tkAreaFor(cityListCityId, lat, lng)).area; if (seq !== geoAreaSeq) return; if (a) parts.push('📍 ' + a); /* r96 */ if (st) st.textContent = prefix + (parts.length ? ' · ' + parts.join(' · ') : '') + '.';
+  const a = (await tkAreaFor(plGeoCity(), lat, lng)).area; if (seq !== geoAreaSeq) return; if (a) parts.push('📍 ' + a); /* r96 */ if (st) st.textContent = prefix + (parts.length ? ' · ' + parts.join(' · ') : '') + '.';
 }
 function geoHere(){ // ز-١-ج-٢: موضع الجهاز بإذن المتصفح → دبوس user_pin (لا طرف ثالث)
   if (!navigator.geolocation){ showToast('Location is not available on this device'); return; }
@@ -961,6 +1008,7 @@ async function savePlPlace(){ return mpBusyRun('place-save', savePlPlaceRun, '#p
 let plSaveTgt = null; /* r120 (ب-١٨ · ب-١٩ · ق١١-١٧-١٧ — المراجعة ٢٨): المكان الذي يحرّره الحفظ الجاري، بهويته — يُمسك قبل خطوة الخريطة ويُحلّ من جديد بعدها */
 async function savePlPlaceRun(cont){
   if (currentUserSuspended){ showToast("Your account is suspended — you can't save changes"); return; }
+  if (plIsEv()) return plEvSaveRun(); /* r126: الفعالية كيان مستقل بمسار حفظه */
   const name = mpStripBidi(document.getElementById('plName').value).trim(); // ب-٥
   if (mpStripTags(name) !== name){ showToast("Names can't contain < or > tags"); return; } /* r100-ج: رفض لا تعديل صامت */
   const url = document.getElementById('plUrl').value.trim();
@@ -1017,6 +1065,7 @@ async function savePlPlaceRun(cont){
   if (!ed) mpInstallAfterSave(); /* r121 (ب-٣): بعد حفظ مكان جديد */
 }
 function deletePlPlaceFromModal(){ // ر٦٣: مسار حذف واحد — الحذف داخل التحرير يمر بمسار الصف نفسه (تأكيد واحد)
+  if (plIsEv()){ plEvDelete(); return; } /* r126 */
   if (!plEdit) return;
   const __at = plEditNow(); if (__at === false){ plEditGone(); return; } const c = __at.catId, i = __at.index;
   closePlPlaceModal();
@@ -1079,7 +1128,7 @@ function resetSessionState(){ try{ mpDelRun++; mpDelFlag(false); __delReauthAt =
     if (typeof cmForgetSession === 'function') cmForgetSession(); /* r109: تبدّل الحساب يمسح ذاكرة الجلسة */ if (typeof plVisState !== 'undefined') Object.keys(plVisState).forEach(function(k){ delete plVisState[k]; });
     communityUsers = []; viewingUserUid = null; viewingUserData = null; viewingUserCities = []; communityUserTrips = []; communityViewingCityId = null;
     curators = null; curPage = null; curCity = null; curArchiveOf = null; personLayerOnly = null; Object.keys(curData).forEach(function(k){ delete curData[k]; }); cmSecCollapsed = {}; /* خ-٦ */
-    allUsersCache = []; Object.keys(cmCache.lists || {}).forEach(function(k){ delete cmCache.lists[k]; }); Object.keys(cmCache.trips || {}).forEach(function(k){ delete cmCache.trips[k]; }); Object.keys(cmCache.places || {}).forEach(function(k){ delete cmCache.places[k]; }); /* r109 (المراجعة الثانية): رحلات السوق وأماكنه المحمَّلة لحساب لا تبقى لحساب بعده */ Object.keys(curNotesCache).forEach(function(k){ delete curNotesCache[k]; }); // r72p
+    if (typeof curEvCache !== 'undefined'){ Object.keys(curEvCache).forEach(function(k){ delete curEvCache[k]; }); Object.keys(curEvAll).forEach(function(k){ delete curEvAll[k]; }); } /* r126 */ allUsersCache = []; Object.keys(cmCache.lists || {}).forEach(function(k){ delete cmCache.lists[k]; }); Object.keys(cmCache.trips || {}).forEach(function(k){ delete cmCache.trips[k]; }); Object.keys(cmCache.places || {}).forEach(function(k){ delete cmCache.places[k]; }); /* r109 (المراجعة الثانية): رحلات السوق وأماكنه المحمَّلة لحساب لا تبقى لحساب بعده */ Object.keys(curNotesCache).forEach(function(k){ delete curNotesCache[k]; }); // r72p
     ['plBody', 'myTripsBody', 'communityBody', 'curatorsBody'].forEach(function(id){ const el = document.getElementById(id); if (el) el.innerHTML = '<div class="mp-empty mini">Loading…</div>'; });
   }catch(e){ mpSwallow(e, 'reset session'); }
 }

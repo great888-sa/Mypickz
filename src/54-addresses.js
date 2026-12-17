@@ -423,6 +423,7 @@ async function doAccountDelete(){
       await need('your addresses', function(){ return mpData.privatePlaces.remove(uid, cid); }); /* العناوين: قاعدتها بمعرّف المستند (لا تقرأ بياناته) — حذف غير الموجود مقبول، ففشله فشل حقيقي يوقف في كل مدينة لا في مدن الفهرس وحدها (المراجعة ٢٣: مدينة غابت عن الفهرس كان فشلها يُتجاهل بلا عدّ ولا سطر) */
     }
     await need('your lists', function(){ return mpData.cityLists.removeOrphanCats(uid); });
+    await need('your events', function(){ return mpData.events.removeAll(uid); }); /* r126: فعاليات المنتقي في كل مدنه */
     if (must.length){ stop('left', must); return; }
     // ٤ — هويتي: الملف والاسم، ثم سجل الحساب، ثم مستند الحساب أخيرًا (المرايا والفهارس تسكنه — وبقاؤه يُبقي الحساب قابلًا للتحميل والإعادة)
     await need('your public profile', function(){ return mpData.profiles.remove(uid); });

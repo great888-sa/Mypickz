@@ -351,4 +351,7 @@
   .xp-cat{color:var(--night-3);} .xp-cat input{accent-color:var(--saffron);}
   #accountName .curvb{background:var(--saffron); border-color:var(--saffron); color:var(--ink);} #accountName .curvb .cur-medal{fill:var(--ink);} /* r124 (ق١٢-١٥-٠٣): شارة الدرج حبّة ممتلئة بنص ووسام داكنين — الإطار الزعفراني وحده كان باهتًا على سطح الدرج */
   .modal.night .dash-door.help-guide{border-color:var(--saffron);} .hg-sub{color:var(--night-3);} .help-guide > span:last-child{color:var(--saffron);}
+/* r126 (ق١٢-١٦-٢٠) */ .pg-head, .stickyhead .ctx, #plCtx{border-color:var(--line-strong); background:var(--bar);}
+/* r126 · Spotlight */ .hl-cell.on{border-color:var(--saffron);} .hl-cell{border-color:var(--line-strong); background:var(--surf); color:var(--on-night);} .hl-b{color:var(--night-3);} .hl-go, .hl-more{color:var(--saffron);} .hl-more, .hl-ed{border-color:var(--line-strong);}
+/* r126 · Event */ .ev-chip{border-color:var(--line-strong); color:var(--night-3);} .ev-chip.on{border-color:var(--saffron); background:var(--saffron); color:var(--ink);} .ev-chip.soon{border-color:var(--saffron); color:var(--brass);} .ev-dates{color:var(--ink);} .ev-item span{color:var(--ink-soft);} .ev-pick{border-color:var(--line-strong);}
 </style>
