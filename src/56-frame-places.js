@@ -1094,7 +1094,7 @@ function openPolicyModal(kind){ /* ب-٢-٢-أ٢: سطح ليلي بالقشرة
   if (k === 'rules'){
     body.innerHTML = `<p class="pmeta">Last updated: December 2026</p>
       <h4>1. Prohibited places and events</h4><p>Nightclubs and beach clubs · bars and pubs · shisha lounges · gambling · adult content. In addition, anything that violates the laws or values of the Kingdom of Saudi Arabia.</p>
-      <h4>2. Prohibited practices</h4><p>Link not matching the place · fake or closed places · other people's private addresses · offensive or misleading text · disguised advertising · counter inflation.</p>
+      <h4>2. Prohibited practices</h4><p>Link not matching the place · fake or closed places · other people's private addresses · offensive or misleading text · counter inflation.</p>
       <h4>3. On violations</h4><p>Our usual actions in the Terms apply, at our discretion.</p>`;
   } else if (k === 'sources'){ /* سطور الرخص تبقى بإنجليزيتها ويسارها (ق١٢-١٠-٠٦): نصوص إسناد بأسماء أصحابها */
     body.innerHTML = `<div class="help-attr" id="dataAttribution"><span data-noar dir="ltr" style="display:block;text-align:left;">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · Map tiles by <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a><br>Place suggestions from <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> — CDLA Permissive 2.0; records sourced from Foursquare are Apache 2.0 (© Foursquare Labs, Inc.; transformed to the Overture schema)<br>City index and city names from <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</span></div>`;
@@ -1105,7 +1105,7 @@ function openPolicyModal(kind){ /* ب-٢-٢-أ٢: سطح ليلي بالقشرة
         <li><b>What we collect.</b> Your email and username — that is all we ask for — and what you add to the app, such as places, lists, trips, events, addresses and notes. The app also records how it is used, such as what you follow and save, and view counts. If you send a problem report, we receive it.</li>
         <li><b>Why.</b> To run your account, to show your content to you — and to others when you make it public or share it — and to show usage figures in the app.</li>
         <li><b>Where it is kept.</b> In a database inside Saudi Arabia, with backup copies kept by our hosting provider outside it, for as long as your account exists.</li>
-        <li><b>What others see.</b> Your username, and whatever you make public or share. Your addresses are private.</li>
+        <li><b>What others see.</b> Your username, and whatever you make public or share. They do not see your email or your addresses. The app team can access account data when needed to run the app.</li>
         <li><b>Editing and deleting.</b> You can edit or delete what you added at any time. Settings › Delete account removes your account and your content.</li>
         <li><b>Contact.</b> <a href="mailto:support@mypickz.app" data-noar dir="ltr">support@mypickz.app</a><span>, or Report a problem in the menu.</span></li></ol>
       <h4>Terms</h4><ol class="pol-list">
