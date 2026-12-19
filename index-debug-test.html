@@ -940,6 +940,7 @@ html[lang="ar"] .en-only{display:none;} /* جزء إنجليزي لا مقابل
 /* r126 · Event */ .ev-chip{border-color:var(--line-strong); color:var(--night-3);} .ev-chip.on{border-color:var(--saffron); background:var(--saffron); color:var(--ink);} .ev-chip.soon{border-color:var(--saffron); color:var(--brass);} .ev-dates{color:var(--ink);} .ev-item span{color:var(--ink-soft);} .ev-pick{border-color:var(--line-strong);}
 /* r127 */ .hl-cell{border-inline-start-color:var(--saffron);} .hl-title{color:var(--night-3);} .hl-btn{border-color:var(--line-strong); color:var(--saffron);} .hl-city{color:var(--saffron);}
 /* r128 */ .evdel{border-color:var(--danger-night); color:var(--danger-night);}
+/* r129 (ق١٢-١٨-٠٨): الاسم في الشرائح الست بصفحة المنتقي بالزعفراني — اسم المنتقي في العليا واسم المدينة في شرائحها */ .curchip .curnm, .cursw3 .c small{color:var(--saffron);}
 </style>
 </head>
 <body class="auth-pending">
@@ -1124,7 +1125,7 @@ html[lang="ar"] .en-only{display:none;} /* جزء إنجليزي لا مقابل
         <button class="btn btn-brass" id="authLoginBtn" style="flex:1" onclick="doSignIn()">Log In</button>
         <button class="btn btn-brass" id="authSignupBtn" style="flex:1; display:none;" onclick="doSignUp()">Create Account</button>
       </div>
-      <p id="authAgree" class="ctx" style="display:none;">By creating an account you agree to the <button type="button" class="lnk" onclick="openPolicyModal('policy')">Terms</button>.</p><!-- r123 (ق١٢-١٠-١٠): سطر القبول — في وضع إنشاء الحساب وحده -->
+      <p id="authAgree" class="ctx" style="display:none;">By creating an account you agree to the <button type="button" class="lnk" onclick="openPolicyModal('policy')">Terms and Privacy Policy</button>.</p><!-- r123 (ق١٢-١٠-١٠): سطر القبول — في وضع إنشاء الحساب وحده -->
       <p id="authVerifyHint" class="ctx" style="display:none; font-size:10.5px; margin-top:8px;">We'll email you a verification link after sign-up.</p>
       </div>
     </div>
@@ -1495,7 +1496,7 @@ async function initFirebase(){
    ========================================================= */
 /* r75c (البند ١١): زال ثابت CITIES (دليل المدن القياسية الموروث) — المدن كلها من معجم المستخدم (cityListAllCities) منذ ز-١-ج-٢؛ لا مستعمل له بالكود ولا بالمحطات */
 
-const MP_BUILD = 'r128'; /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء في النسختين — منه يُكتب version.json عند البناء (scripts/build.js)، وبه يقارن Self-check ما على الجهاز بالمنشور. يُغيَّر مع كل دفعة رفع، هنا وحده */
+const MP_BUILD = 'r129'; /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء في النسختين — منه يُكتب version.json عند البناء (scripts/build.js)، وبه يقارن Self-check ما على الجهاز بالمنشور. يُغيَّر مع كل دفعة رفع، هنا وحده */
 let customCities = []; // مدن أضفتها لاحقًا: [{id, name, country}]
 let customCountries = []; // دول أضفتها بدون مدن بعد: ["اسم1", "اسم2"]
 let customCountryFlags = {}; // أعلام الدول اللي أضفتها لاحقًا: { "اسم الدولة": "🇦🇪" }
@@ -4155,6 +4156,16 @@ const MP_AR = {
   "not on your page yet": "ليست في صفحتك بعد",
   "Paste the full Plus code (8 characters before +) or the code with its town": "الصق رمز Plus الكامل (8 خانات قبل +) أو الرمز مع اسم بلدته",
   "Paste the full Plus code (8 characters before +) or the code with its town — nothing was saved.": "الصق رمز Plus الكامل (8 خانات قبل +) أو الرمز مع اسم بلدته — لم يحفظ شيء.",
+  "1. Prohibited places and events": "1. أماكن وفعاليات محظورة",
+  "Nightclubs and beach clubs · bars and pubs · shisha lounges · gambling · adult content. In addition, anything that violates the laws or values of the Kingdom of Saudi Arabia.": "النوادي الليلية والشاطئية · البارات والحانات · صالات الشيشة · القمار · محتوى البالغين. وإضافة إلى ذلك كل ما يخالف أنظمة المملكة العربية السعودية أو قيمها.",
+  "Your email and username — that is all we ask for — and what you add to the app, such as places, lists, trips, events, addresses and notes. The app also records how it is used, such as what you follow and save, and view counts. If you send a problem report, we receive it.": "بريدك واسم المستخدم، ولا نطلب غيرهما، وما تضيفه إلى التطبيق مثل الأماكن والقوائم والرحلات والفعاليات والعناوين والملاحظات. ويسجل التطبيق كيف يستعمل، مثل من تتابعهم وما تحفظه وأعداد المشاهدات. وإن أرسلت بلاغاً عن مشكلة فإنه يصلنا.",
+  "To run your account, to show your content to you — and to others when you make it public or share it — and to show usage figures in the app.": "لتشغيل حسابك، ولعرض محتواك لك، ولغيرك حين تجعله عاماً أو تشاركه، ولعرض أرقام الاستخدام في التطبيق.",
+  "In a database inside Saudi Arabia, with backup copies kept by our hosting provider outside it, for as long as your account exists.": "في قاعدة بيانات داخل المملكة العربية السعودية، مع نسخ احتياطية لدى مزود الاستضافة خارجها، ما دام حسابك قائماً.",
+  "Editing and deleting.": "التعديل والحذف.",
+  "You can edit or delete what you added at any time. Settings › Delete account removes your account and your content.": "تعدل وتحذف ما أضفته في أي وقت. و«الإعدادات ‹ حذف الحساب» يزيل حسابك ومحتواك.",
+  ", or Report a problem in the menu.": "، أو «الإبلاغ عن مشكلة» في القائمة.",
+  "Places, lists, trips and events are added by users. We do not verify them and do not guarantee that they are correct or up to date. Check for yourself before relying on them.": "الأماكن والقوائم والرحلات والفعاليات يضيفها المستخدمون. لا نتحقق منها ولا نضمن صحتها أو حداثتها. تحقق بنفسك قبل الاعتماد عليها.",
+  "Terms and Privacy Policy": "الشروط وسياسة الخصوصية",
   "Home": "المنزل",
   "Work": "العمل",
   "Family": "العائلة",
@@ -4379,11 +4390,9 @@ const MP_AR = {
   "No email, no place names, no text from your lists.": "بلا بريد، بلا أسماء أماكن، بلا نص من قوائمك.",
   "What we will send": "ما سنرسله",
   "What went wrong?": "ما الذي حدث؟",
-  "1. Prohibited places": "1. أماكن محظورة",
   "2. Prohibited practices": "2. ممارسات محظورة",
   "3. On violations": "3. عند المخالفة",
   "Link not matching the place · fake or closed places · other people's private addresses · offensive or misleading text · disguised advertising · counter inflation.": "رابط لا يطابق المكان · أماكن وهمية أو مغلقة · عناوين خاصة لآخرين · نص مسيء أو مضلل · إعلان مقنع · تضخيم العدادات.",
-  "Nightclubs and beach clubs · venues serving alcohol · shisha lounges · gambling · adult content.": "النوادي الليلية ونوادي الشاطئ · أماكن تقديم الكحول · صالات الشيشة · القمار · محتوى البالغين.",
   "Our usual actions in the Terms apply, at our discretion.": "تسري إجراءاتنا المعتادة في الشروط، بحسب تقديرنا.",
   "Privacy": "الخصوصية",
   "Terms": "الشروط",
@@ -4455,20 +4464,13 @@ const MP_AR = {
   "You have sent five reports today — try again tomorrow": "أرسلت خمسة بلاغات اليوم — حاول غداً",
   "Thanks — the report was sent": "شكراً — أرسل البلاغ",
   "Copied ✓": "نسخ ✓",
-  "Last updated: August 2026": "آخر تحديث: أغسطس 2026",
   "Data sources": "مصادر البيانات",
   "What we collect.": "ما نجمعه.",
-  "Your email and username, and what you add to the app: places, lists, trips, addresses and notes. If you send a problem report, we receive it.": "بريدك واسم المستخدم، وما تضيفه إلى التطبيق: الأماكن والقوائم والرحلات والعناوين والملاحظات. وإن أرسلت بلاغ مشكلة فإنه يصلنا.",
   "Why.": "لماذا.",
-  "To run your account and to show your content to you — and to others when you make it public or share it.": "لتشغيل حسابك وعرض محتواك لك — ولغيرك حين تجعله عاماً أو تشاركه.",
   "Where it is kept.": "أين يحفظ.",
-  "On the servers of our hosting providers, for as long as your account exists.": "على خوادم مزودي الاستضافة الذين نتعامل معهم، ما دام حسابك قائماً.",
   "What others see.": "ما يراه الآخرون.",
   "Your username, and whatever you make public or share. Your addresses are private.": "اسم المستخدم، وما تجعله عاماً أو تشاركه. عناوينك خاصة.",
-  "Deleting.": "الحذف.",
-  "Settings › Delete account removes your account and your content.": "الإعدادات › حذف الحساب يزيل حسابك ومحتواك.",
   "Contact.": "التواصل.",
-  "Use Report a problem in the menu.": "من «الإبلاغ عن مشكلة» في القائمة.",
   "You undertake to comply fully with all applicable laws and regulations — including personal data protection laws and those governing information and online publishing — in everything you enter, add or publish.": "يتعهد المستخدم بالالتزام التام بجميع الأنظمة واللوائح المعمول بها — ومنها أنظمة حماية البيانات الشخصية وما يتعلق بالمعلومات والنشر الإلكتروني — في كل ما يدخله أو يضيفه أو ينشره من معلومات وبيانات.",
   "You are fully responsible for everything entered, added or published through your account, and you confirm that you have the right to do so. The Content rules apply.": "المستخدم مسؤول مسؤولية كاملة عن جميع ما يدخل أو يضاف أو ينشر عبر حسابه، ويقر بأن له الحق في ذلك. وتسري قواعد المحتوى.",
   "The app is provided as it is, without warranties. You use it at your own risk.": "التطبيق مقدم كما هو، بلا ضمانات، واستعماله على مسؤولية المستخدم.",
@@ -9229,8 +9231,8 @@ function openPolicyModal(kind){ /* ب-٢-٢-أ٢: سطح ليلي بالقشرة
   if (!document.getElementById('policyBackdrop').classList.contains('show')) __policyBack = !!window.__mpFromDrawer; /* Back يظهر فقط حين تُفتح من الدرج (من البوابة لا طبقة خلفها) */
   const bk = document.getElementById('policyBackBtn'); if (bk) bk.classList.toggle('hidden', !__policyBack);
   if (k === 'rules'){
-    body.innerHTML = `<p class="pmeta">Last updated: August 2026</p>
-      <h4>1. Prohibited places</h4><p>Nightclubs and beach clubs · venues serving alcohol · shisha lounges · gambling · adult content.</p>
+    body.innerHTML = `<p class="pmeta">Last updated: December 2026</p>
+      <h4>1. Prohibited places and events</h4><p>Nightclubs and beach clubs · bars and pubs · shisha lounges · gambling · adult content. In addition, anything that violates the laws or values of the Kingdom of Saudi Arabia.</p>
       <h4>2. Prohibited practices</h4><p>Link not matching the place · fake or closed places · other people's private addresses · offensive or misleading text · disguised advertising · counter inflation.</p>
       <h4>3. On violations</h4><p>Our usual actions in the Terms apply, at our discretion.</p>`;
   } else if (k === 'sources'){ /* سطور الرخص تبقى بإنجليزيتها ويسارها (ق١٢-١٠-٠٦): نصوص إسناد بأسماء أصحابها */
@@ -9239,15 +9241,16 @@ function openPolicyModal(kind){ /* ب-٢-٢-أ٢: سطح ليلي بالقشرة
     body.innerHTML = `<p class="pmeta">Last updated: December 2026</p>
       <h4>Who we are</h4><p id="policyWho">MyPickz is an independent app. It is not affiliated or connected with any other party.</p>
       <h4>Privacy</h4><ol class="pol-list">
-        <li><b>What we collect.</b> Your email and username, and what you add to the app: places, lists, trips, addresses and notes. If you send a problem report, we receive it.</li>
-        <li><b>Why.</b> To run your account and to show your content to you — and to others when you make it public or share it.</li>
-        <li><b>Where it is kept.</b> On the servers of our hosting providers, for as long as your account exists.</li>
+        <li><b>What we collect.</b> Your email and username — that is all we ask for — and what you add to the app, such as places, lists, trips, events, addresses and notes. The app also records how it is used, such as what you follow and save, and view counts. If you send a problem report, we receive it.</li>
+        <li><b>Why.</b> To run your account, to show your content to you — and to others when you make it public or share it — and to show usage figures in the app.</li>
+        <li><b>Where it is kept.</b> In a database inside Saudi Arabia, with backup copies kept by our hosting provider outside it, for as long as your account exists.</li>
         <li><b>What others see.</b> Your username, and whatever you make public or share. Your addresses are private.</li>
-        <li><b>Deleting.</b> Settings › Delete account removes your account and your content.</li>
-        <li><b>Contact.</b> Use Report a problem in the menu.</li></ol>
+        <li><b>Editing and deleting.</b> You can edit or delete what you added at any time. Settings › Delete account removes your account and your content.</li>
+        <li><b>Contact.</b> <a href="mailto:support@mypickz.app" data-noar dir="ltr">support@mypickz.app</a><span>, or Report a problem in the menu.</span></li></ol>
       <h4>Terms</h4><ol class="pol-list">
         <li>You undertake to comply fully with all applicable laws and regulations — including personal data protection laws and those governing information and online publishing — in everything you enter, add or publish.</li>
         <li>You are fully responsible for everything entered, added or published through your account, and you confirm that you have the right to do so. The Content rules apply.</li>
+        <li>Places, lists, trips and events are added by users. We do not verify them and do not guarantee that they are correct or up to date. Check for yourself before relying on them.</li>
         <li>The app is provided as it is, without warranties. You use it at your own risk.</li>
         <li>We are not liable for any loss or damage arising from use of the app, whether suffered by you or by anyone else, nor for any claims or demands that follow from it.</li>
         <li>You alone bear any claim or demand arising from your content or from your use of the app.</li>
@@ -10800,7 +10803,7 @@ function curHeadHtml(u, d){
     ;
 }
 function curChipsHtml(u, d){ // r72q-1 (قرار المالك): الشرائح مشتقة من اسم الحساب والمدينة المختارة لحظة الرسم
-  const nm = curName(u); const poss = '<span dir="auto">' + escapeHtml(nm) + '</span><span class="en-only" data-noar>' + (/s$/i.test(nm) ? '’' : '’s') + '</span>'; const allEn = '<span class="en-only" data-noar>All </span>'; /* r123 (ق١٢-١٠-٠٢): الاسم كتابة مستخدم لا تُترجم · «’s» و«All» جزء إنجليزي لا مقابل له — يختفي في العربية (.en-only) والسطر الثاني يقول «جميع …» */ const nPlaces = d.cities.reduce(function(a, c){ return a + c.count; }, 0);
+  const nm = curName(u); const poss = '<span dir="auto" class="curnm">' + escapeHtml(nm) + '</span><span class="en-only" data-noar>' + (/s$/i.test(nm) ? '’' : '’s') + '</span>'; const allEn = '<span class="en-only" data-noar>All </span>'; /* r123 (ق١٢-١٠-٠٢): الاسم كتابة مستخدم لا تُترجم · «’s» و«All» جزء إنجليزي لا مقابل له — يختفي في العربية (.en-only) والسطر الثاني يقول «جميع …» */ const nPlaces = d.cities.reduce(function(a, c){ return a + c.count; }, 0);
   const chip = function(id, top, sub, on){ return '<button type="button" class="curchip' + (curChip === id ? ' on' : '') + '" onclick="' + on + '"><b>' + top + '</b>' + sub + '</button>'; };
   const cityNow = curCity ? (curCityAny(d, curCity) || {}).name : null; const __evC = (d.evCities || []);
   return '<div class="curchips">'
@@ -12439,7 +12442,7 @@ function renderHelpModal(){
       + helpTopicsOf(helpView).map(helpTopicHtml).join('');
   }
   wrap.innerHTML = h;
-  wrap.innerHTML += '<div class="chipgrid c3" style="margin-top:6px;"><button type="button" class="pl-src" onclick="closeHelpModal(); copyLink();">🔗 Copy link</button><button type="button" class="pl-src" onclick="closeHelpModal(); showQR();">🀄 QR</button><a class="pl-src" href="mailto:mypickz.app@gmail.com?subject=MyPickz%20Feedback">✉️ Contact us</a></div>'; // ر٧٢-أ-١: «Share the app» داخل Help (المرجع §٧)
+  wrap.innerHTML += '<div class="chipgrid c3" style="margin-top:6px;"><button type="button" class="pl-src" onclick="closeHelpModal(); copyLink();">🔗 Copy link</button><button type="button" class="pl-src" onclick="closeHelpModal(); showQR();">🀄 QR</button><a class="pl-src" href="mailto:support@mypickz.app?subject=MyPickz%20Feedback">✉️ Contact us</a></div>'; // ر٧٢-أ-١: «Share the app» داخل Help (المرجع §٧)
   const cb = document.getElementById('helpCloseBtn'); cb.textContent = currentUser ? data.closeLabel : data.gotIt; // أ-١٢-٢: للزائر «Got it — sign in»
 }
 /* ═══ r115-أ (ق١١-١١-٠٤ «الشرح متحرك» · بيان r115 §٢-ب): الشرح المتحرّك — كل خطوة تُرسم بدوال الشاشة الحقيقية نفسها على بيانات نموذجية، داخل مسرح مصغَّر، ومؤشّر يتحرّك إلى الزر المقصود.
@@ -13545,7 +13548,7 @@ const MP_SRC_OK = { app: 1, ulist: 1, trip: 1, community: 1, curator: 1 }; const
 const MP_TO_RE = /^(l\.[A-Za-z0-9]{4,40}_[A-Za-z0-9_]{1,60}|t\.[A-Za-z0-9]{4,40}\.[A-Za-z0-9_]{4,60}|c\.[A-Za-z0-9]{4,40})$/; /* r128 (ق١٢-١٨-٠٦): c.<uid> = صفحة منتقٍ */ const MP_BY_RE = /^[0-9a-f]{10}$/;
 let mpSharer = ''; let mpSharerFor = '';
 async function mpSharerInit(){ try{ const uid = currentUser && currentUser.uid; if (!uid){ mpSharer = ''; mpSharerFor = ''; return ''; } if (mpSharerFor === uid) return mpSharer; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mp-sharer:' + uid)); mpSharer = Array.from(new Uint8Array(h)).map(function(b){ return b.toString(16).padStart(2, '0'); }).join('').slice(0, 10); mpSharerFor = uid; return mpSharer; }catch(_){ mpSharer = ''; return ''; } }
-function mpShareBase(){ try{ return /(^|\.)mypickz\.app$/.test(location.hostname) ? location.origin + '/' : 'https://mypickz.app/'; }catch(_){ return 'https://mypickz.app/'; } } /* موقع الاختبار يُخرج روابطه إلى نفسه */
+function mpShareBase(){ try{ if (!/(^|\.)mypickz\.app$/.test(location.hostname)) return 'https://mypickz.app/'; const pth = String(location.pathname || '/'); return location.origin + ((/\.html$/i.test(pth) && !/\/index\.html$/i.test(pth)) ? pth : '/'); /* r129 (ق١٢-١٨-٠٨): موقع الاختبار يعمل من صفحة باسمها لا من الجذر — الرابط كان يصل إلى جذر بلا صفحة (404)؛ الإنتاج يبقى على الجذر */ }catch(_){ return 'https://mypickz.app/'; } } /* موقع الاختبار يُخرج روابطه إلى نفسه */
 function mpShareUrl(o){ o = o || {}; const q = []; if (MP_SRC_OK[o.src]) q.push('src=' + o.src); q.push('ref=' + (MP_REF_OK[o.ref] ? o.ref : 'link')); if (currentUser && mpSharerFor === currentUser.uid && mpSharer) q.push('by=' + mpSharer); if (o.to && MP_TO_RE.test(o.to)) q.push('to=' + o.to); return mpShareBase() + '?' + q.join('&'); }
 const MP_ARRIVAL_MS = 7 * 86400000; /* r115 (مراجعة مستقلة): ما حمله الرابط يسقط بعد أسبوع — ويُستهلك عند أول دخول مكتمل (mpArrivalOpen) */
 function mpArrivalRead(){ try{ const a = JSON.parse(localStorage.getItem('mp_arrival') || 'null'); if (!a || typeof a !== 'object') return null; if (!(a.at > 0) || Date.now() - a.at > MP_ARRIVAL_MS){ localStorage.removeItem('mp_arrival'); return null; } return a; }catch(_){ return null; } }
@@ -14719,7 +14722,7 @@ async function faGroupRemove(i){ if (!isOwner || !faLast || !faLast.reports || f
   showToast(failed ? 'Removed ' + done + ' · ' + failed + ' could not be removed' : 'Removed ' + done); if (gen === __dashGen) faShow(); }
 
 /* ── ب-١٨ · زر التواصل في نافذة الدخول والتسجيل: لمن تعذّر عليه الدخول — لا حساب له فلا بلاغ. يفتح بريده هو برسالة يولّدها التطبيق (الخطوة · نص الخطأ الظاهر · البناء وصنف المتصفح · فحوص ما لا يحتاج حسابًا)؛ لا كلمة مرور، ولا البريد ولا الاسم اللذان كتبهما. والعنوان نصًّا يُنسخ لمن لا بريد مضبوطًا عنده. ── */
-const MP_CONTACT = 'mypickz.app@gmail.com';
+const MP_CONTACT = 'support@mypickz.app'; /* r129 (ق١٢-١٨-٠٩): بريد الدعم الرسمي على النطاق — يُحوَّل عند Cloudflare */
 const MP_SC_GUEST = ['conn', 'rules', 'build', 'cities', 'map', 'worker', 'device'];
 function authContactClose(){ const el = document.getElementById('authContact'); if (el){ el.hidden = true; el.innerHTML = ''; } }
 function authContactBody(sc){ const val = function(id){ const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }; let shown = String(mpEnText(document.getElementById('authError')) || '').trim() /* r123: نص الخطأ بإنجليزيته في رسالة التواصل */;
@@ -14949,5 +14952,5 @@ async function mpAuthChanged(user){
 })();
 </script>
 </body>
-<!-- MyPickz build · profile=test · src=727a45d5 · parts=33 · built from src/ by scripts/build.js — do not edit this file by hand -->
+<!-- MyPickz build · profile=test · src=19f9c6dc · parts=33 · built from src/ by scripts/build.js — do not edit this file by hand -->
 </html>
