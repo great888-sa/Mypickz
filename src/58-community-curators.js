@@ -648,7 +648,7 @@ function curHeadHtml(u, d){
     ;
 }
 function curChipsHtml(u, d){ // r72q-1 (قرار المالك): الشرائح مشتقة من اسم الحساب والمدينة المختارة لحظة الرسم
-  const nm = curName(u); const poss = '<span dir="auto">' + escapeHtml(nm) + '</span><span class="en-only" data-noar>' + (/s$/i.test(nm) ? '’' : '’s') + '</span>'; const allEn = '<span class="en-only" data-noar>All </span>'; /* r123 (ق١٢-١٠-٠٢): الاسم كتابة مستخدم لا تُترجم · «’s» و«All» جزء إنجليزي لا مقابل له — يختفي في العربية (.en-only) والسطر الثاني يقول «جميع …» */ const nPlaces = d.cities.reduce(function(a, c){ return a + c.count; }, 0);
+  const nm = curName(u); const poss = '<span dir="auto" class="curnm">' + escapeHtml(nm) + '</span><span class="en-only" data-noar>' + (/s$/i.test(nm) ? '’' : '’s') + '</span>'; const allEn = '<span class="en-only" data-noar>All </span>'; /* r123 (ق١٢-١٠-٠٢): الاسم كتابة مستخدم لا تُترجم · «’s» و«All» جزء إنجليزي لا مقابل له — يختفي في العربية (.en-only) والسطر الثاني يقول «جميع …» */ const nPlaces = d.cities.reduce(function(a, c){ return a + c.count; }, 0);
   const chip = function(id, top, sub, on){ return '<button type="button" class="curchip' + (curChip === id ? ' on' : '') + '" onclick="' + on + '"><b>' + top + '</b>' + sub + '</button>'; };
   const cityNow = curCity ? (curCityAny(d, curCity) || {}).name : null; const __evC = (d.evCities || []);
   return '<div class="curchips">'

@@ -235,7 +235,7 @@ function renderHelpModal(){
       + helpTopicsOf(helpView).map(helpTopicHtml).join('');
   }
   wrap.innerHTML = h;
-  wrap.innerHTML += '<div class="chipgrid c3" style="margin-top:6px;"><button type="button" class="pl-src" onclick="closeHelpModal(); copyLink();">🔗 Copy link</button><button type="button" class="pl-src" onclick="closeHelpModal(); showQR();">🀄 QR</button><a class="pl-src" href="mailto:mypickz.app@gmail.com?subject=MyPickz%20Feedback">✉️ Contact us</a></div>'; // ر٧٢-أ-١: «Share the app» داخل Help (المرجع §٧)
+  wrap.innerHTML += '<div class="chipgrid c3" style="margin-top:6px;"><button type="button" class="pl-src" onclick="closeHelpModal(); copyLink();">🔗 Copy link</button><button type="button" class="pl-src" onclick="closeHelpModal(); showQR();">🀄 QR</button><a class="pl-src" href="mailto:support@mypickz.app?subject=MyPickz%20Feedback">✉️ Contact us</a></div>'; // ر٧٢-أ-١: «Share the app» داخل Help (المرجع §٧)
   const cb = document.getElementById('helpCloseBtn'); cb.textContent = currentUser ? data.closeLabel : data.gotIt; // أ-١٢-٢: للزائر «Got it — sign in»
 }
 /* ═══ r115-أ (ق١١-١١-٠٤ «الشرح متحرك» · بيان r115 §٢-ب): الشرح المتحرّك — كل خطوة تُرسم بدوال الشاشة الحقيقية نفسها على بيانات نموذجية، داخل مسرح مصغَّر، ومؤشّر يتحرّك إلى الزر المقصود.

@@ -1092,8 +1092,8 @@ function openPolicyModal(kind){ /* ب-٢-٢-أ٢: سطح ليلي بالقشرة
   if (!document.getElementById('policyBackdrop').classList.contains('show')) __policyBack = !!window.__mpFromDrawer; /* Back يظهر فقط حين تُفتح من الدرج (من البوابة لا طبقة خلفها) */
   const bk = document.getElementById('policyBackBtn'); if (bk) bk.classList.toggle('hidden', !__policyBack);
   if (k === 'rules'){
-    body.innerHTML = `<p class="pmeta">Last updated: August 2026</p>
-      <h4>1. Prohibited places</h4><p>Nightclubs and beach clubs · venues serving alcohol · shisha lounges · gambling · adult content.</p>
+    body.innerHTML = `<p class="pmeta">Last updated: December 2026</p>
+      <h4>1. Prohibited places and events</h4><p>Nightclubs and beach clubs · bars and pubs · shisha lounges · gambling · adult content. In addition, anything that violates the laws or values of the Kingdom of Saudi Arabia.</p>
       <h4>2. Prohibited practices</h4><p>Link not matching the place · fake or closed places · other people's private addresses · offensive or misleading text · disguised advertising · counter inflation.</p>
       <h4>3. On violations</h4><p>Our usual actions in the Terms apply, at our discretion.</p>`;
   } else if (k === 'sources'){ /* سطور الرخص تبقى بإنجليزيتها ويسارها (ق١٢-١٠-٠٦): نصوص إسناد بأسماء أصحابها */
@@ -1102,15 +1102,16 @@ function openPolicyModal(kind){ /* ب-٢-٢-أ٢: سطح ليلي بالقشرة
     body.innerHTML = `<p class="pmeta">Last updated: December 2026</p>
       <h4>Who we are</h4><p id="policyWho">MyPickz is an independent app. It is not affiliated or connected with any other party.</p>
       <h4>Privacy</h4><ol class="pol-list">
-        <li><b>What we collect.</b> Your email and username, and what you add to the app: places, lists, trips, addresses and notes. If you send a problem report, we receive it.</li>
-        <li><b>Why.</b> To run your account and to show your content to you — and to others when you make it public or share it.</li>
-        <li><b>Where it is kept.</b> On the servers of our hosting providers, for as long as your account exists.</li>
+        <li><b>What we collect.</b> Your email and username — that is all we ask for — and what you add to the app, such as places, lists, trips, events, addresses and notes. The app also records how it is used, such as what you follow and save, and view counts. If you send a problem report, we receive it.</li>
+        <li><b>Why.</b> To run your account, to show your content to you — and to others when you make it public or share it — and to show usage figures in the app.</li>
+        <li><b>Where it is kept.</b> In a database inside Saudi Arabia, with backup copies kept by our hosting provider outside it, for as long as your account exists.</li>
         <li><b>What others see.</b> Your username, and whatever you make public or share. Your addresses are private.</li>
-        <li><b>Deleting.</b> Settings › Delete account removes your account and your content.</li>
-        <li><b>Contact.</b> Use Report a problem in the menu.</li></ol>
+        <li><b>Editing and deleting.</b> You can edit or delete what you added at any time. Settings › Delete account removes your account and your content.</li>
+        <li><b>Contact.</b> <a href="mailto:support@mypickz.app" data-noar dir="ltr">support@mypickz.app</a><span>, or Report a problem in the menu.</span></li></ol>
       <h4>Terms</h4><ol class="pol-list">
         <li>You undertake to comply fully with all applicable laws and regulations — including personal data protection laws and those governing information and online publishing — in everything you enter, add or publish.</li>
         <li>You are fully responsible for everything entered, added or published through your account, and you confirm that you have the right to do so. The Content rules apply.</li>
+        <li>Places, lists, trips and events are added by users. We do not verify them and do not guarantee that they are correct or up to date. Check for yourself before relying on them.</li>
         <li>The app is provided as it is, without warranties. You use it at your own risk.</li>
         <li>We are not liable for any loss or damage arising from use of the app, whether suffered by you or by anyone else, nor for any claims or demands that follow from it.</li>
         <li>You alone bear any claim or demand arising from your content or from your use of the app.</li>

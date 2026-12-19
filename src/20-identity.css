@@ -356,4 +356,5 @@
 /* r126 · Event */ .ev-chip{border-color:var(--line-strong); color:var(--night-3);} .ev-chip.on{border-color:var(--saffron); background:var(--saffron); color:var(--ink);} .ev-chip.soon{border-color:var(--saffron); color:var(--brass);} .ev-dates{color:var(--ink);} .ev-item span{color:var(--ink-soft);} .ev-pick{border-color:var(--line-strong);}
 /* r127 */ .hl-cell{border-inline-start-color:var(--saffron);} .hl-title{color:var(--night-3);} .hl-btn{border-color:var(--line-strong); color:var(--saffron);} .hl-city{color:var(--saffron);}
 /* r128 */ .evdel{border-color:var(--danger-night); color:var(--danger-night);}
+/* r129 (ق١٢-١٨-٠٨): الاسم في الشرائح الست بصفحة المنتقي بالزعفراني — اسم المنتقي في العليا واسم المدينة في شرائحها */ .curchip .curnm, .cursw3 .c small{color:var(--saffron);}
 </style>

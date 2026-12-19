@@ -161,7 +161,7 @@ async function faGroupRemove(i){ if (!isOwner || !faLast || !faLast.reports || f
   showToast(failed ? 'Removed ' + done + ' · ' + failed + ' could not be removed' : 'Removed ' + done); if (gen === __dashGen) faShow(); }
 
 /* ── ب-١٨ · زر التواصل في نافذة الدخول والتسجيل: لمن تعذّر عليه الدخول — لا حساب له فلا بلاغ. يفتح بريده هو برسالة يولّدها التطبيق (الخطوة · نص الخطأ الظاهر · البناء وصنف المتصفح · فحوص ما لا يحتاج حسابًا)؛ لا كلمة مرور، ولا البريد ولا الاسم اللذان كتبهما. والعنوان نصًّا يُنسخ لمن لا بريد مضبوطًا عنده. ── */
-const MP_CONTACT = 'mypickz.app@gmail.com';
+const MP_CONTACT = 'support@mypickz.app'; /* r129 (ق١٢-١٨-٠٩): بريد الدعم الرسمي على النطاق — يُحوَّل عند Cloudflare */
 const MP_SC_GUEST = ['conn', 'rules', 'build', 'cities', 'map', 'worker', 'device'];
 function authContactClose(){ const el = document.getElementById('authContact'); if (el){ el.hidden = true; el.innerHTML = ''; } }
 function authContactBody(sc){ const val = function(id){ const e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }; let shown = String(mpEnText(document.getElementById('authError')) || '').trim() /* r123: نص الخطأ بإنجليزيته في رسالة التواصل */;
