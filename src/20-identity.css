@@ -357,4 +357,6 @@
 /* r127 */ .hl-cell{border-inline-start-color:var(--saffron);} .hl-title{color:var(--night-3);} .hl-btn{border-color:var(--line-strong); color:var(--saffron);} .hl-city{color:var(--saffron);}
 /* r128 */ .evdel{border-color:var(--danger-night); color:var(--danger-night);}
 /* r129 (ق١٢-١٨-٠٨): الاسم في الشرائح الست بصفحة المنتقي بالزعفراني — اسم المنتقي في العليا واسم المدينة في شرائحها */ .curchip .curnm, .cursw3 .c small{color:var(--saffron);}
+/* r131: شارة «الآن» زعفرانية وأختاها بلون الخط · باب «محتواي» بحد زعفراني */
+.ms-kind{border-color:var(--line-night); color:var(--ivory-bright);} .kp-def{border-color:var(--saffron); color:var(--ivory-bright);} .ms-kind.isnow{border-color:var(--saffron); color:var(--saffron);} .dash-door.mine-top{border-color:var(--saffron);} .dash-door.mine-top span:last-child{color:var(--saffron);}
 </style>
