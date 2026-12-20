@@ -1500,7 +1500,7 @@ async function initFirebase(){
    ========================================================= */
 /* r75c (البند ١١): زال ثابت CITIES (دليل المدن القياسية الموروث) — المدن كلها من معجم المستخدم (cityListAllCities) منذ ز-١-ج-٢؛ لا مستعمل له بالكود ولا بالمحطات */
 
-const MP_BUILD = 'r131'; /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء في النسختين — منه يُكتب version.json عند البناء (scripts/build.js)، وبه يقارن Self-check ما على الجهاز بالمنشور. يُغيَّر مع كل دفعة رفع، هنا وحده */
+const MP_BUILD = 'r132'; /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء في النسختين — منه يُكتب version.json عند البناء (scripts/build.js)، وبه يقارن Self-check ما على الجهاز بالمنشور. يُغيَّر مع كل دفعة رفع، هنا وحده */
 let customCities = []; // مدن أضفتها لاحقًا: [{id, name, country}]
 let customCountries = []; // دول أضفتها بدون مدن بعد: ["اسم1", "اسم2"]
 let customCountryFlags = {}; // أعلام الدول اللي أضفتها لاحقًا: { "اسم الدولة": "🇦🇪" }
@@ -10868,11 +10868,15 @@ function curCityPub(d, id){ return (d && ((d.cities || []).find(function(x){ ret
 function curCityAny(d, id){ return (d && ((d.cities || []).find(function(x){ return x.id === id; }) || (d.evCities || []).find(function(x){ return x.id === id; }) || curMyRest(d).find(function(x){ return x.id === id; }))) || null; }
 function curEvCitySync(uid, cityId){ /* مدن «الفعاليات وحدها» في صفحة المنتقي تتبع ما في الذاكرة: تدخل حين يكون للمدينة فعالية وليست بين قوائمه العامة، وتخرج حين تفرغ */ const d = curData[uid]; if (!d) return; d.evCities = d.evCities || []; const evs = curEvCache[uid + '__' + cityId] || []; const inLists = (d.cities || []).some(function(c){ return c.id === cityId; }); const at = d.evCities.findIndex(function(c){ return c.id === cityId; }); const want = evs.length > 0 && !inLists;
   if (want && at < 0){ const nm = (typeof cityNameOf === 'function') ? cityNameOf(cityId) : cityId; const cn = (evs.find(function(e){ return e && typeof e.cn === 'string' && e.cn; }) || {}).cn; d.evCities.push({ id: cityId, name: (nm && nm !== cityId) ? nm : (cn || cityId), count: 0, categories: {}, evOnly: true, _full: true }); } else if (!want && at >= 0){ d.evCities.splice(at, 1); if (!inLists && typeof curPage !== 'undefined' && curPage && curPage.uid === uid && curCity === cityId) curCity = null; /* مدينة الفعاليات وحدها فرغت: الصفحة تعود إلى اختيار المدينة لا إلى «City not found» */ } }
-function curPlaceMap(uid, cityId, focusId){ /* r131 (ملاحظة المالك ١٩ ديسمبر: «Pin on map» من بطاقة في صفحة المنتقي يفتح خريطة بلا دبوس): الأماكن من بيانات الصفحة المحمَّلة نفسها — كانت البلاطة تنادي cmOpenPersonCityMap، وهذه تقرأ viewingUserCities التي لا تُملأ إلا عند فتح «All places» وتُفرَّغ عند الرجوع */
-  const d = curData[uid], c = d && (d.cities || []).find(function(x){ return x && x.id === cityId; }); if (!c){ showToast('Could not open the map — open the list and try from there'); return; }
+let curPlaceMapBusy = false; /* r132: ضغطة ثانية أثناء إكمال المدينة لا تفتح قراءة ثانية ولا خريطتين */
+async function curPlaceMap(uid, cityId, focusId){ /* r131 (ملاحظة المالك ١٩ ديسمبر: «Pin on map» من بطاقة في صفحة المنتقي يفتح خريطة بلا دبوس): الأماكن من بيانات الصفحة المحمَّلة نفسها — كانت البلاطة تنادي cmOpenPersonCityMap، وهذه تقرأ viewingUserCities التي لا تُملأ إلا عند فتح «All places» وتُفرَّغ عند الرجوع */
+  const d = curData[uid], c = d && (d.cities || []).find(function(x){ return x && x.id === cityId; }); if (!c){ showToast('Could not open the map — open the list and try from there'); return false; }
+  if (c._full === false){ /* r132 (ملاحظة المالك ٢٠ ديسمبر: الدبوس لا يظهر من «Latest updates» إلا لمدينة سبق فتحها): المدينة تأتي من الفهرس الخفيف بلا إحداثيات حتى تُختار — تُكمَّل هنا أولًا (القراءة نفسها التي يجريها فتح المدينة، مرة بالجلسة) ثم تُفتح الخريطة؛ مدينة مكتملة تبقى بلا انتظار */
+    if (curPlaceMapBusy) return false; curPlaceMapBusy = true; try{ await curEnsureCity(uid, cityId); }finally{ curPlaceMapBusy = false; }
+    if (c._full !== true || curData[uid] !== d){ showToast('Could not open the map — open the list and try from there'); return false; } /* القراءة تعذّرت أو الصفحة أُعيد تحميلها أثناء الانتظار: يُقال، ولا تُفتح خريطة بلا دبابيس */ }
   const catOf = new Map(), srcOf = new Map(); const places = Object.keys(c.categories || {}).flatMap(function(k){ const ps = ((c.categories[k] || {}).places || []); ps.forEach(function(p){ catOf.set(p, k); }); return ps; });
   if (currentUser && uid !== currentUser.uid) places.forEach(function(p){ srcOf.set(p, { cityId: cityId, catId: catOf.get(p), list: uid + '_' + cityId }); });
-  const u = (curators || []).find(function(x){ return x && x.uid === uid; }) || ((curPage && curPage.uid === uid) ? curPage : {}); openContextMap(places, (u.nickname ? mpUt(u.nickname) : 'User') + ' · ' + mpUt(c.name || ''), focusId, catOf, srcOf); }
+  const u = (curators || []).find(function(x){ return x && x.uid === uid; }) || ((curPage && curPage.uid === uid) ? curPage : {}); openContextMap(places, (u.nickname ? mpUt(u.nickname) : 'User') + ' · ' + mpUt(c.name || ''), focusId, catOf, srcOf); return true; }
 function curEvMap(uid, cityId, evId){ /* Pin on map لفعالية: خريطتنا على دبوسها وحده — ليست من أماكن المدينة */ const p = (curEvCache[uid + '__' + cityId] || []).find(function(x){ return x && x.id === evId; }); if (!p || !p.geo || typeof p.geo.lat !== 'number') return false; openContextMap([p], mpUt(p.name || 'Event'), p.id, new Map(), new Map()); return true; }
 async function curEvLoad(uid, cityId, fresh){ const k = uid + '__' + cityId; if (!fresh && (k in curEvCache)) return curEvCache[k]; if (!fresh && curEvAll[uid]) return []; let list = []; try{ list = await mpData.events.get(uid, cityId); }catch(e){ mpSwallow(e, 'events read'); if (fresh) throw e; /* المحرّر لا يبني على قراءة فاشلة */ return []; /* ولا تُحفظ في الذاكرة — الفتح التالي يقرأ من جديد */ } curEvCache[k] = list; return list; }
 function mpEvOpenCount(uid, evId){ /* r126 (ق١٢-١٧-١١): زائر فتح فعالية — مرة لكل فعالية في الجلسة، وصاحبها لا يُعدّ */ try{ if (!currentUser || currentUserSuspended || !uid || uid === currentUser.uid) return false; if (!mpViewOnce('ev', uid + ':' + evId)) return false; mpTrack.statsCurator(uid, 'event_open'); return true; }catch(e){ mpSwallow(e, 'event open count'); return false; } }
@@ -14989,5 +14993,5 @@ async function mpAuthChanged(user){
 })();
 </script>
 </body>
-<!-- MyPickz build · profile=test · src=9bb94398 · parts=33 · built from src/ by scripts/build.js — do not edit this file by hand -->
+<!-- MyPickz build · profile=test · src=8bddc4e3 · parts=33 · built from src/ by scripts/build.js — do not edit this file by hand -->
 </html>
