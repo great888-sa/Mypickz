@@ -5,6 +5,7 @@ package-lock.json
 *.md
 *.txt
 mypickz-*-prototype.html
+Mypickz-STEPS-marked-*.html
 workers/
 .github/
 .git/
