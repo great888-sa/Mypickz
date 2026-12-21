@@ -11,7 +11,7 @@ const ROW = [ /* أفعال صف المحطة — بترتيب رسمها في t
   { key: 'down', label: '▼', city: 'tbNudge', linear: 'tbDTMove', when: 'siblings' },
   { key: 'move', label: 'Move', city: 'tbMove', linear: 'tbMove', linearWhen: 'multi', linearElse: 'خطة يوم واحد — لا يوم آخر يُنقل إليه' },
   { key: 'edit', label: '✎ Edit', city: 'tbStopSheet', linear: 'tbStopSheet', when: 'typed' },
-  { key: 'alert', label: '⚠ Alert', city: 'tbAlert', linear: 'التنبيه لا موضع له في صف المسار الخطّي ولا في عرضه — فرق قائم مسمّى (r110)', when: 'saved' },
+  { key: 'alert', label: '💬 Add a note', city: 'tbAlert', linear: 'التنبيه لا موضع له في صف المسار الخطّي ولا في عرضه — فرق قائم مسمّى (r110)', when: 'saved', field: true /* r135: خانة فوق شريط الأفعال لا زر فيه — ترسمها tbRowActs نفسها وتقيسها محطة r135 */ },
   { key: 'optional', label: 'optional', city: 'داخل المدينة يُعبَّر عن الاختياري بالبدائل (Options) لا بعلامة', linear: 'tbDTToggleOptional' },
   { key: 'again', label: 'Add again', city: 'tbAgain', linear: 'tbDTAddAgain', when: 'notAlt' },
   { key: 'remove', label: '✕', city: 'tbRemove', linear: 'tbDTRemove' },
@@ -35,7 +35,7 @@ const OUTSIDE = {
   city: {
     'click:tbPickDay': 'شرائح الأيام', 'click:tbVersion': 'شرائح الإيقاع (Calm · Balanced · Full)', 'click:tbVersionSheet': 'ورقة الإيقاع حين تضيق الشرائح',
     'click:tbRestAdd': 'إضافة استراحة بعد فترة — الفترات للمدينة وحدها', 'click:tbRestRemove': 'حذف الاستراحة', 'click:tripAltsOpen': 'طيّ البدائل وفتحها — البدائل للمدينة وحدها',
-    'click:tbMove': 'صينية «No day yet»: وضع مكان بلا يوم', 'click:tbArrangeStart': 'الصينية: Arrange it myself', 'click:tbAutoFill': 'الصينية: Auto-fill the rest',
+    'click:tbMove': 'صينية «No day yet»: وضع مكان بلا يوم', 'click:tbAlert': 'خانة ملاحظة المحطة فوق شريط الأفعال — للمكان المحفوظ داخل المدينة (r135)', 'click:tbArrangeStart': 'الصينية: Arrange it myself', 'click:tbAutoFill': 'الصينية: Auto-fill the rest',
   },
   linear: {
     'click:tbSetOrder': 'ترتيب المسار (My order · Nearest first)', 'click:tbDTEndSheet': 'نقطة النهاية (＋ End point)', 'change:tbDTTime': 'وقت الانطلاق',
@@ -48,6 +48,7 @@ const isFn = v => /^[A-Za-z_$][\w$]*$/.test(String(v || ''));
 function expectLabels(c){
   return ROW.filter(function(r){
     const h = c.shape === 'linear' ? r.linear : r.city; if (!isFn(h)) return false;
+    if (r.field) return false; /* r135: خانة لا زر — خارج شريط الأفعال */
     if (c.alt && (r.key === 'up' || r.key === 'down' || r.key === 'again')) return false;
     if (r.when === 'alt' && !c.alt) return false;
     if (r.when === 'siblings' && !c.siblings) return false;

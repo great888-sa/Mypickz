@@ -1,6 +1,6 @@
 {
- "build": "M2-ID-r133",
- "at": "2026-12-20",
+ "build": "M2-ID-r135",
+ "at": "2026-12-21",
  "modes": [
   "network",
   "permission",
@@ -407,7 +407,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -419,7 +419,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -490,7 +490,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -502,7 +502,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -571,7 +571,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "🗑 Delete \"Second Cafe\"? | Not saved | Not saved",
+    "text": "🗑 Delete \"Second Cafe\"? | Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -583,7 +583,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "🗑 Delete \"Second Cafe\"? | Not saved | Not saved",
+    "text": "🗑 Delete \"Second Cafe\"? | Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -650,7 +650,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -662,7 +662,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -734,7 +734,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -746,7 +746,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -1137,7 +1137,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -1149,7 +1149,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "places",
@@ -1622,6 +1622,7 @@
    "why": "",
    "detail": {
     "text": "Pick at least one place first",
+    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×2 (لا تُعدّ على الفعل)",
     "note": "لم يلمس المخزن — يعمل من الذاكرة"
    },
    "group": "trips",
@@ -1698,7 +1699,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797769265290_nzlaq"
+     "trips/trip_1797869362264_ca29p"
     ],
     "text": ""
    },
@@ -1723,7 +1724,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797769267376_oxp07"
+     "trips/trip_1797869364313_73hmi"
     ],
     "text": ""
    },
@@ -1737,7 +1738,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797769268324_tqtxg"
+     "trips/trip_1797869365280_85utj"
     ],
     "text": ""
    },
@@ -2066,7 +2067,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "import",
@@ -2078,7 +2079,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "Not saved | Not saved",
+    "text": "Not saved | Not saved | Not saved yet — save it again.",
     "note": "الذاكرة تحمل تعديلًا موسومًا Unsaved (صادق)"
    },
    "group": "import",
@@ -2867,7 +2868,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797769335502_m0pc6j"
+     "reports/r_1797869431708_squ0m8"
     ],
     "text": "Thanks — reported"
    },
@@ -2899,7 +2900,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797769337360_i1wts9"
+     "reports/r_1797869433545_lqqiv9"
     ],
     "text": "Thanks — reported"
    },
@@ -3360,7 +3361,7 @@
     "changed": [
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "nicknames/faultnick1797769362765",
+     "nicknames/faultnick1797869458328",
      "stats/users"
     ],
     "text": "Account created ✓"
@@ -3389,7 +3390,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797769364382"
+     "nicknames/faultnick1797869459971"
     ],
     "text": "Account created ✓ | Account created ✓"
    },
@@ -3406,7 +3407,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797769365125"
+     "nicknames/faultnick1797869460718"
     ],
     "text": "Account created ✓"
    },
@@ -3580,7 +3581,7 @@
    "why": "",
    "detail": {
     "text": "Could not sign out — you don't have access",
-    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×2 (لا تُعدّ على الفعل)"
+    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×1 (لا تُعدّ على الفعل)"
    },
    "group": "account",
    "kind": "write"
@@ -3926,7 +3927,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797769408018_vuje8k"
+     "reports/r_1797869503319_2lhcwu"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3951,8 +3952,8 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797769410110_exne3t",
-     "reports/r_1797769410110_425ico"
+     "reports/r_1797869505401_zr8gha",
+     "reports/r_1797869505401_pxrddb"
     ],
     "text": "Thanks — we will look into it | Thanks — we will look into it"
    },
@@ -3966,7 +3967,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797769411103_r2l0bh"
+     "reports/r_1797869506383_imrvub"
     ],
     "text": "Thanks — we will look into it"
    },
