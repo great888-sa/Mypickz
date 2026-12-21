@@ -51,6 +51,8 @@
     document.getElementById('lang-ar').className = lang === 'ar' ? 'on' : '';
   }
   function setLang(l){ lang = l === 'ar' ? 'ar' : 'en'; try{ localStorage.setItem('mp_help_lang', lang); }catch(_){} applyLang(); }
+  /* r134 (م-١٦): على موقع الاختبار صفحة التطبيق ليست في الجذر — الزر كان يعود إلى هذه الصفحة نفسها */
+  try{ if (/^test\./i.test(location.hostname)) document.getElementById('t-go').setAttribute('href', '/index-debug-test'); }catch(_){}
   applyLang();
 </script>
 </body>
