@@ -27,7 +27,7 @@ async function mpAuthChanged(user){
   resolveAuthReady();
   if (user){ try{ await mpSharerInit(); mpArrivalOpen(); }catch(_){} try{ mpShareInOpen(); }catch(_){} } /* r115-د (٥): رمز المشارك جاهز · والرابط يفتح محتواه بعد الدخول */
   try{ if (currentTab === 'Community') renderCommunityModal(); else if (currentTab === 'Curators') renderCuratorsBody(); else if (currentTab === 'Trips') renderTripsBody(); }catch(_){} try{ if (currentTab === 'Addresses') loadAddresses(true); }catch(_){} /* r120: العناوين تُحمَّل بفهرس الحساب الذي وصل */ /* r119: شاشة رُسمت قبل اكتمال تحميل الحساب تُعاد الآن بحاله (التمييز · الحفظ · المتابعة) */
-  try{ if (typeof mpWarnCheck === 'function') mpWarnCheck(); }catch(_){} /* r120 (ق١١-٢٤-١٥ و): إنذار المحتوى — مرة عند الفتح التالي، بلا انتظار */
+  try{ if (typeof mpWarnCheck === 'function') Promise.resolve(mpWarnCheck()).then(function(){ try{ mpSuspNoticeOnce(); }catch(_){} }, function(){}); }catch(_){} /* r134 (المراجعة المستقلة ١): بعد جواب إنذار المحتوى تُعرض ورقة الإيقاف إن كانت تلك حسمتها */ /* r120 (ق١١-٢٤-١٥ و): إنذار المحتوى — مرة عند الفتح التالي، بلا انتظار */
   if (currentTab === 'Places') renderPlacesBody(); // خ٥/م٢-ج: أول تحميل واستعادة الجلسة والدخول والخروج — الوجهة الجديدة تتحدث مع كل تغيّر حالة
   enforceNickname(); // لا ننتظرها — تعمل فوق المحتوى الظاهر
 }

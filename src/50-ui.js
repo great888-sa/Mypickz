@@ -550,13 +550,25 @@ function isSelfTripBookmarked(id){ return !!(userListData && userListData.tripSe
 function addrModalDelete(){ if (!addrEditRef) return; const r = addrEditRef; closeModalById('addrBackdrop'); deleteAddr(r.cityId, r.catId, r.index); } /* r98 (ما كشفته محطة الزر): كان يستدعي closeAddrModal() وهي غير معرَّفة في أي جزء — زر Delete في نافذة العنوان كان يرمي خطأً ولا يفعل شيئًا */
 /* r100-أ (ق١١-٠٣-٠٤ · مصفوفة الإفشال — العائلة ١): الحفظ الصادق — عند فشل الحفظ لا تبقى الشاشة تدّعي النجاح:
    ورقة «Not saved» بخيارين: Retry (مرة واحدة تلقائيًّا) أو Discard (استعادة آخر حفظ)؛ وإن أُبقي التعديل يُوسم «Unsaved» في سطر السياق وفي window.__mpUnsaved (عقد Diag/المصفوفة) حتى ينجح حفظ */
+/* r134 (م-١٢ · م-١٣ · م-١٤ · ق١٢-٢١-٠٥ … ٠٧): الحساب الموقوف — ورقة بارزة بنص واحد معتمد: مرة بعد الدخول، وعند كل باب فعل يرفضه (بدل سطر صغير يمرّ). الدخول والتصفح كما هما، ولا تغيير في القواعد.
+   الأبواب نحو ثلاثين وكلها ترفض بجملة تبدأ بـ«Your account is suspended» — فالتحويل في showToast نفسه: باب واحد لا ثلاثون تعديلًا. ورقة قائمة تنتظر جوابًا لا تُقطع (mpSheet يحسم المعلّقة بـnull): يبقى السطر الصغير */
+const MP_SUSP_TITLE = 'Your account is suspended'; const MP_SUSP_TXT = 'To object, to ask for time to fix the violation, or to ask for your account to be deleted, write to support@mypickz.app.';
+let mpSuspShownGen = -1, mpSuspOpening = -1;
+function mpSuspSheet(){ try{ if (typeof __sheetResolve !== 'undefined' && __sheetResolve) return false; return mpSheet({ title: MP_SUSP_TITLE, text: MP_SUSP_TXT, ok: 'OK', noCancel: true }) || true; }catch(_){ return false; } }
+/* المراجعة المستقلة (١ · ٩): الورقة مرة بعد الدخول «تُحسب» حين يجيب عنها المستخدم لا حين تُفتح — ورقة تنتظر جوابًا تؤجّلها، وورقة أخرى تفتح فوقها (إنذار المحتوى عند الدخول يحسمها بـnull) لا تستهلكها: تُعاد بعد جواب تلك (92-init) */
+function mpSuspNoticeOnce(){ if (!currentUser || currentUserSuspended !== true) return false; const gen = mpSessionGen; if (mpSuspShownGen === gen || mpSuspOpening === gen) return false; const p = mpSuspSheet(); if (!p) return false; mpSuspOpening = gen; Promise.resolve(p).then(function(v){ if (mpSuspOpening === gen) mpSuspOpening = -1; if (v !== null && v !== undefined && v !== true) mpSuspShownGen = gen; }, function(){ if (mpSuspOpening === gen) mpSuspOpening = -1; }); return true; }
+function mpSuspToast(msg){ return currentUserSuspended === true && /^Your account is suspended/.test(String(msg || '')) && !!mpSuspSheet(); }
+const MP_NOT_SAVED_TXT = 'Save again when you’re back online. Leaving this page or closing the app before that may discard the change.';
 const mpUnsaved = { places: false, trips: false, addresses: false }; const mpSaveStreak = { places: 0, trips: 0, addresses: 0 };
-function mpUnsavedSet(k, on){ mpUnsaved[k] = !!on; window.__mpUnsaved = !!(mpUnsaved.places || mpUnsaved.trips || mpUnsaved.addresses); }
+function mpUnsavedSet(k, on){ mpUnsaved[k] = !!on; window.__mpUnsaved = !!(mpUnsaved.places || mpUnsaved.trips || mpUnsaved.addresses); mpUnsavedPaint(); /* r134 */ }
 function mpSaveOk(k){ mpSaveStreak[k] = 0; mpUnsavedSet(k, false); }
+/* r134 (م-٢ — قياس المالك: بعد «Keep» في حقل Picks ببطاقة مكان لم يرَ علامة): الوسم الصغير في سطر السياق أعلى القائمة يغيب عن العين حين يكون المكان المعدَّل أسفلها — شريط يبقى ظاهرًا مع التمرير ما دام على الشاشة ما لم يُحفظ */
+function mpUnsavedBar(k){ return (mpUnsaved[k] && currentUserSuspended !== true) ? '<div class="warnline unsv-bar" id="mpUnsavedBar">Not saved yet — save it again.</div>' : ''; } /* المراجعة المستقلة (٣ · ٨): في رأس الأماكن الثابت لا في القائمة (القائمة تمرّ تحت الرأس) · والموقوف لا يُقال له «احفظ من جديد» — سطر الإيقاف يكفيه */
+function mpUnsavedPaint(){ try{ const h = document.getElementById('plUnsavedHost'); if (h) h.innerHTML = mpUnsavedBar('places'); }catch(_){} }
 function mpUnsavedTag(k){ return mpUnsaved[k] ? ' · <span class="unsaved" title="This change is not saved yet — save again or discard it">Unsaved</span>' : ''; }
 async function mpSaveFailed(k, e, retry, discard){ /* يعيد 'retry' | 'discard' | 'keep' */
   mpSwallow(e, 'save-' + k); mpSaveStreak[k]++; const canRetry = mpSaveStreak[k] < 2;
-  const v = await mpSheet({ title: 'Not saved', text: canRetry ? 'Your change is still on screen — check your connection and retry, or discard it.' : 'Still not saved. Keep the change on screen (marked Unsaved) or discard it.', ok: canRetry ? 'Retry' : 'Keep on screen', alt: 'Discard', cancel: 'Keep on screen' });
+  const v = await mpSheet({ title: 'Not saved', text: MP_NOT_SAVED_TXT, ok: canRetry ? 'Retry' : 'Keep', alt: 'Discard', cancel: 'Keep' }); /* r134 (م-١ · م-٣ · ق١٢-٢١-٠٩): نص واحد يقول ما يفعله المستخدم وما يضيع التعديل، والزر «Keep» / «إبقاء» (كان «Keep on screen» — لا يدل؛ و«Stay» محجوزة للإقامة في الرحلات فلا تحتمل ترجمتين). لا حفظ تلقائي عند عودة الاتصال: يُكتب مع أول حفظ ناجح بعدها */
   if (v === 'alt'){ mpSaveOk(k); try{ await discard(); }catch(e2){ mpSwallow(e2, 'discard-' + k); } return 'discard'; }
   if (v === 'ok' && canRetry){ await retry(); return 'retry'; }
   mpUnsavedSet(k, true); return 'keep';

@@ -114,6 +114,7 @@ function closeInputModal(){
 }
 
 function showToast(msg){
+  if (typeof mpSuspToast === 'function' && mpSuspToast(msg)) return; /* r134: رفض الموقوف ورقة بارزة لا سطر يمرّ */
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
   setTimeout(()=> t.classList.remove('show'), 2200);

@@ -29,7 +29,7 @@
     <div id="plRow1"></div>
     <div class="chipgrid c3 headgrid" id="plSrcRow"><button type="button" class="csel plsrc" id="plSrcTitle" onclick="plToggleShowPanel()"><b>My places</b> <span class="arr">⌄</span></button><button type="button" class="actn primary" id="plAddBtn" onclick="plTogglePanel('cats')"><b>＋</b> Add place</button><button type="button" class="csel plsrc" id="plSearchChip" onclick="plSearchToggle()"><b>Search a place</b> <span class="arr" id="plSearchArr">⌄</span></button></div>
     <div class="pl-search" id="plSearchRow" style="display:none;"><span class="pl-search-ic" aria-hidden="true">🔍</span><input type="search" id="plSearch" class="modal-input" placeholder="Search my places by name, area or note" autocomplete="off" oninput="plSearchInput(this.value)"><button type="button" class="pl-search-x" id="plSearchX" onclick="plSearchClear()" title="Clear" style="display:none;">×</button></div><div id="plShowPanel"></div>
-    <div id="plRow3"></div></div>
+    <div id="plRow3"></div><div id="plUnsavedHost"></div><!-- r134 (م-٢): شريط «لم يُحفظ بعد» — في الرأس الثابت --></div>
   <div id="plBody"></div>
   </div><!-- /غلاف الأماكن -->
   <div id="debugBanner" style="display:none; max-width:760px; margin:14px auto 0; padding:11px 18px; background:var(--ivory-bright); border:1px dashed var(--danger); border-radius:10px; font-size:12px; color:var(--danger); word-break:break-word; text-align:center;"></div>
@@ -441,6 +441,8 @@
   </div>
 
   <div class="toast" id="toast"></div>
+<button type="button" class="adm-back" id="adminBackChip" data-noar hidden onclick="adminBackGo()">← Admin</button><!-- r134 (م-٩): عودة مالك التطبيق إلى بابه بعد فتح محتوى مبلَّغ عنه -->
+<div id="mpPrint"></div><!-- r134 (م-١٠): حاوية طباعة التقرير — فارغة ومخفية على الشاشة، ابنة مباشرة للجسم -->
 <div id="mpInstall" class="mp-install" role="dialog" hidden></div><!-- r121 (ب-٣): دعوة إنشاء الأيقونة — تُملأ وتُظهَر بعد حفظ مكان -->
 
 <script>

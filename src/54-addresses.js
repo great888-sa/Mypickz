@@ -120,7 +120,7 @@ function renderAddresses(){
 
   /* التصنيفات السبعة مسطَّحة — كلٌّ بعدّاده و＋ */
   const cats = privateCategoryList();
-  const susp = currentUserSuspended ? '<div class="warnline">🚫 <span><b>Account Suspended</b><br>You can browse everything, but saving is turned off.</span></div>' : '';
+  const susp = currentUserSuspended ? '<div class="warnline susp">🚫 <span><b>Account Suspended</b><br>You can browse everything, but saving is turned off.</span></div>' : '';
   const catsMap = (cityId && addrData[cityId]) || {};
   let html = susp;
   if (!cityId){

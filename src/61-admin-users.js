@@ -91,7 +91,7 @@ async function adminNameSignInToggle(){ if (!isOwner) return; const to = !mpName
   if (!ok) return;
   try{ await mpData.settings.mergeApp({ usernameSignIn: to }); mpNameSignInSet({ exists: true, data: function(){ return { usernameSignIn: to }; } }); showToast(to ? 'Username sign-in is on' : 'Username sign-in is off'); }
   catch(e){ mpSwallow(e, 'name sign-in switch'); mpErrToast('Could not change username sign-in', e); } }
-async function openAdminPanel(){ // ر٧٢-أ-١ب: الباب الواحد للمالك — ب-٢-٢-ب: القشرة والمجموعات
+async function openAdminPanel(){ adminBackChip(false); /* r134 */ // ر٧٢-أ-١ب: الباب الواحد للمالك — ب-٢-٢-ب: القشرة والمجموعات
   document.getElementById('adminBackdrop').classList.add('show');
   await loadUsersForAdmin(); renderAdminStats();
   adminRefreshCounts(); adminNameSignInPaint(); /* r122 */
@@ -207,6 +207,7 @@ async function adminRevCopy(){ try{ await navigator.clipboard.writeText(adminRev
 async function adminRevClear(){ const all = adminRevList(); const ids = [].concat.apply([], all.map(function(o){ return o.ids; })); if (!ids.length) return; if (!(await mpConfirm('The ' + ids.length + ' alert records of this week are removed. Your Allowed and Block decisions stay.', { title: 'Clear this week?', ok: 'Clear', danger: true }))) return;
   let done = 0; try{ for (let i = 0; i < ids.length; i++){ await mpData.reports.remove(ids[i]); done++; } }catch(e){ mpSwallow(e, 'review clear'); mpErrToast('Could not remove all — ' + done + ' of ' + ids.length + ' removed', e); } openAdminReview(); }
 async function openAdminReports(){
+  adminBackChip(false); /* r134: عدنا إلى القائمة */
   const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return;
   dashSet('⚑ Reports', adminBack); dashNoAr(); body.innerHTML = '<div class="mp-empty mini">Loading…</div>'; bd.classList.add('show');
   let rows = []; try{ rows = (await mpData.reports.all()).filter(function(r){ return !adminIsReview(r); }); /* r120 (ق١١-٢٤-١٥): تنبيهات المراجعة لها شاشتها */ }catch(e){ mpSwallow(e, 'reports'); body.innerHTML = '<div class="mp-empty mini">Could not load reports</div><button type="button" class="dash-door" onclick="openAdminReports()"><span>↻ Retry</span><span></span></button>'; return; }
@@ -222,16 +223,19 @@ function renderAdminReports(){
       + '<div class="acts">' + (r.kind !== 'app' ? '<button type="button" class="actn" onclick="adminOpenReported(\'' + attrStr(r.kind) + '\', \'' + attrStr(String(r.docKey || '')) + '\')">Open →</button>' : '') + '<button type="button" class="actn danger" onclick="adminDismissReport(\'' + attrStr(r.id) + '\')">Dismiss</button></div></div>'; }).join('') : '<div class="mp-empty mini">No reports — all clear</div>');
 }
 async function adminDismissReport(id){ if (!(await mpConfirm('The report is removed; nothing happens to the content.', { title: '⚑ Dismiss this report?', ok: 'Dismiss', danger: true }))) return; try{ await mpData.reports.remove(id); }catch(e){ showToast('Could not remove'); return; } openAdminReports(); }
+function adminBackChip(on){ try{ const c = document.getElementById('adminBackChip'); if (c) c.hidden = !(on && typeof isOwner !== 'undefined' && isOwner === true); }catch(_){} }
+function adminBackGo(){ adminBackChip(false); if (typeof isOwner === 'undefined' || isOwner !== true) return false; openAdminPanel(); return true; } /* المراجعة المستقلة الثانية (٤): يُفتح المحتوى من البلاغات ومن طلبات المنتقين — العودة إلى باب المالك لا إلى قائمة بعينها */
 async function adminOpenReported(kind, key){ // يفتح المحتوى المبلَّغ عنه بطبقاته القائمة
+  if (kind !== 'app'){ closeModalById('accountBackdrop'); adminBackChip(true); } /* r134 (م-٩ · ق١٢-٢١-١٠): المحتوى المبلَّغ عنه يفتح في الشاشة نفسها، والدرج كان يبقى فوقه فيغطيه — يُغلق الدرج، وزر «← Reports» يعيد إلى قائمة البلاغات */
   closeModalById('dashBackdrop'); closeModalById('adminBackdrop');
   try{
     if (kind === 'app'){ showToast('App problem report — nothing to open'); return; }
     if (kind === 'notes'){ const parts = String(key).split('__'); curators = curators || await mpData.profiles.curators(200); switchTab('Curators'); curOpen(parts[0]); curCity = parts[1] || null; renderCuratorsBody(); return; }
     if (kind === 'profile'){ curators = curators || await mpData.profiles.curators(200); const u = (curators || []).find(function(c){ return c.uid === key; }); if (u){ switchTab('Curators'); curOpen(key); } else { await viewCommunityUser(key); switchTab('Community'); } }
     else if (kind === 'trip'){ switchTab('Community'); communityTab = 'trips'; openCommunityTrip(key); }
-    else if (String(key).split(':')[2] === MP_EVENT_CAT){ const parts = String(key).split(':'); curators = curators || await mpData.profiles.curators(200); /* كفرعَي notes و profile: القائمة قد لا تكون محمَّلة */ switchTab('Curators'); curOpen(parts[0]); if (curPage && curPage.uid === parts[0]){ curCity = parts[1]; curChip = 'cities'; curCitiesOpen = false; curEvFocus = parts[3] || null; await renderCuratorsBody(); curEvReveal(); } else showToast('That curator page is not available'); } /* r126 (ق١٢-١٧-١٦ ٤): بلاغ عن فعالية يفتح صفحة المنتقي على مدينتها وبطاقتها مبسوطة */
+    else if (String(key).split(':')[2] === MP_EVENT_CAT){ const parts = String(key).split(':'); curators = curators || await mpData.profiles.curators(200); /* كفرعَي notes و profile: القائمة قد لا تكون محمَّلة */ switchTab('Curators'); curOpen(parts[0]); if (curPage && curPage.uid === parts[0]){ curCity = parts[1]; curChip = 'cities'; curCitiesOpen = false; curEvFocus = parts[3] || null; await renderCuratorsBody(); curEvReveal(); } else { adminBackChip(false); showToast('That curator page is not available'); } } /* r126 (ق١٢-١٧-١٦ ٤): بلاغ عن فعالية يفتح صفحة المنتقي على مدينتها وبطاقتها مبسوطة */
     else { const parts = String(key).split(':'); const owner = parts[0]; await viewCommunityUser(owner); switchTab('Community'); if (parts[1] && typeof communityViewingCityId !== 'undefined'){ communityViewingCityId = parts[1]; renderCommunityModal(); } }
-  }catch(e){ mpSwallow(e, 'open reported'); showToast('Could not open'); }
+  }catch(e){ mpSwallow(e, 'open reported'); adminBackChip(false); showToast('Could not open'); }
 }
 /* ب-٢-٢-ب (v2-ب · ٤): Curator stats — قائمة اختيار المنتقي ثم openMyStats(uid) بوضع القراءة، وBack منها إلى القائمة */
 async function openAdminCuratorPicker(){

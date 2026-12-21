@@ -157,7 +157,7 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
 .receipt ul{list-style:none; margin:0; padding:0;}
 .receipt li{display:flex; justify-content:space-between; font-size:12.5px; padding:4px 0; border-bottom:1px dashed;}
 .receipt li:last-child{border:none;}
-.warnline{display:flex; gap:6px; font-size:11.5px; border:1px solid; border-radius:10px; padding:8px 10px; margin:8px 0; text-align:start;}
+.warnline{display:flex; gap:6px; font-size:11.5px; border:1px solid; border-radius:10px; padding:8px 10px; margin:8px 0; text-align:start;} .warnline.susp{font-size:14px; line-height:1.45; padding:10px 12px;} /* r134 (م-١٢): سطر الإيقاف أكبر */
 /* خ٢ (٢٧ أغسطس ٢٠٢٦) — وجهة العناوين الشخصية (المشهدان ٦/و و٦/و٢) */
 
 
@@ -561,4 +561,9 @@ html[lang="ar"] .en-only{display:none;} /* جزء إنجليزي لا مقابل
 /* r128 */ .evdel{display:block; margin:6px 0 0; border:1px solid; background:none; border-radius:999px; padding:5px 12px; font-size:12px; font-weight:800; font-family:inherit; cursor:pointer; min-height:32px;}
 /* r131 (ق١٢-١٩-٠٤): شارة نوع القسم · سطر تعريف الخانة · باب «محتواي» البارز أعلى لوحتي · عناوين الخانات في لوحتي تنكسر ولا تُقص */
 .ms-kind{display:inline-block; margin-inline-start:8px; padding:1px 8px; border-radius:999px; border-width:1px; border-style:solid; font-size:10px; font-weight:800; letter-spacing:0; text-transform:none; vertical-align:middle;} .kp-def{margin:-2px 0 8px; padding:8px 10px; border-radius:10px; border-width:1px; border-style:solid; font-size:12px; font-weight:500; line-height:1.5; letter-spacing:0; text-transform:none; white-space:normal;} .dash-door.mine-top{margin:0 0 6px; padding-block:14px; border-width:2px; font-size:14.5px;} .ms .kp-l{white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25;}
+/* r134 (م-١٠): طباعة التقرير — الحاوية وحدها على الورق */ #mpPrint{display:none;} @media print{ html.mp-printing body > *:not(#mpPrint){display:none !important;} html.mp-printing #mpPrint{display:block;} #mpPrint img{display:block; width:100%; height:auto; page-break-after:always; break-after:page;} #mpPrint img:last-child{page-break-after:auto; break-after:auto;} }
+/* r134 (م-٢) */ .warnline.unsv-bar{font-size:13px; font-weight:700; margin:6px 0 0;}
+/* r134 (م-٩) */ .adm-back{position:fixed; bottom:calc(58px + env(safe-area-inset-bottom, 0px) + 12px); inset-inline-start:14px; z-index:820; padding:10px 14px; border-radius:999px; border-width:1px; border-style:solid; font-size:13px; font-weight:800;} .adm-back[hidden]{display:none;}
+  /* r135: ملاحظة المحطة خانة لا زر */ .tb-notef{display:block; width:100%; box-sizing:border-box; text-align:start; font-family:inherit; font-size:12.5px; line-height:1.4; padding:7px 10px; margin:6px 0 0; border-radius:10px; border:1px dashed; cursor:pointer; overflow-wrap:anywhere;} .tb-notef.on{border-style:solid; font-weight:700;}
+  .cm-lsort{margin:0 0 8px;}
 </style>

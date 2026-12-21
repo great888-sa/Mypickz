@@ -140,7 +140,7 @@ async function loadUserList(){
       try{ sgLoadFrom(uDoc.exists ? uDoc.data() : {}); }catch(_){} /* r80: المجموعات المحفوظة من القراءة نفسها — لا قراءة إضافية */
     }
   }catch(e){ if (!mpSameUser(__who, __gen)) return; currentUserSuspended = false; }
-  refreshSuspendedBadge();
+  refreshSuspendedBadge(); try{ mpSuspNoticeOnce(); }catch(_){} /* r134 (م-١٤): مرة بعد الدخول */
   try{ await mpMirrorReconcile(); }catch(e){ mpSwallow(e, 'mirror reconcile'); } /* الدفعة ٢ (ص-٧): بلا قراءة لغير الموقوف */
 }
 

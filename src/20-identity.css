@@ -321,7 +321,7 @@
   .tr-tick,.pl-src.on .tr-tick{color:var(--saffron);} .tr-tick.late,.pl-src.on .tr-tick.late{color:var(--danger-night);} .pc-chip.ok{color:var(--copper);}
   .trip-badge{background:var(--ivory); border-color:var(--line-ivory); color:var(--ink-soft);} .trip-badge.soon,.trip-badge.now{background:var(--saffron); border-color:var(--saffron); color:var(--ink);} .trip-badge.draft{background:var(--ivory-bright); border-color:var(--copper); color:var(--copper);} .trip-badge.done{opacity:.7;}
   .pc-chip.warn{color:var(--danger); border-color:var(--sand-line);}
-  .pc-alert{color:var(--danger);}
+  .pc-alert{color:var(--ink);}
   .visdot{background:var(--saffron); box-shadow:0 0 0 2px var(--surf);} .tb-landed{border-color:var(--saffron); background:var(--surf); color:var(--night-2);} .actn.on .visdot,#plPublicBtn.on .visdot{background:var(--ink); box-shadow:0 0 0 2px var(--saffron);} /* r109 (المراجعة): على الزر المضاء الزعفراني النقطة داكنة — كانت تذوب في لونه */ .tm-h{color:var(--night-4);} .tm-d{color:var(--night-2);} .tm-c{background:var(--surf); border-color:var(--line-strong); color:var(--night-2);} .tm-c.here{background:var(--saffron); border-color:var(--saffron); color:var(--ink);} .tm-list .btn.on{border-color:var(--saffron); color:var(--saffron);} /* ج-٣: الموضع الافتراضي المضاء */ .ordb{background:var(--ivory-bright); border-color:var(--line-ivory); color:var(--ink);} /* ج-٤ */ .tm-mini{background:var(--ivory-bright); border-color:var(--line-ivory); color:var(--ink);} .tm-mini span{color:var(--ink-soft);} .tm-mini i{color:var(--copper);} .tray-lab{color:var(--night-4);} /* ج-٥ */ .tm-c.full{border-color:var(--danger-night); color:var(--danger-night);} .tm-c.off{background:none; border-color:var(--line-night); color:var(--night-4);} .tm-note{color:var(--night-4);}
   .tmove .mp-empty.mini{color:var(--night-3);} .tmove .sheet-danger{color:var(--danger-night); border-color:var(--danger-night); background:var(--bar);} /* ب-٨ */
   .rowacts .act.on,.acts .act.on,.pl-acts .act.on,.headgrid .actn.on,#plPublicBtn.on,#plShareBtn.on{background:var(--saffron); border-color:var(--saffron); color:var(--ink);} /* ر٦٩ث (N-058): الزرّان المضاءان يغلبان قواعد الصف */
@@ -359,4 +359,6 @@
 /* r129 (ق١٢-١٨-٠٨): الاسم في الشرائح الست بصفحة المنتقي بالزعفراني — اسم المنتقي في العليا واسم المدينة في شرائحها */ .curchip .curnm, .cursw3 .c small{color:var(--saffron);}
 /* r131: شارة «الآن» زعفرانية وأختاها بلون الخط · باب «محتواي» بحد زعفراني */
 .ms-kind{border-color:var(--line-night); color:var(--ivory-bright);} .kp-def{border-color:var(--saffron); color:var(--ivory-bright);} .ms-kind.isnow{border-color:var(--saffron); color:var(--saffron);} .dash-door.mine-top{border-color:var(--saffron);} .dash-door.mine-top span:last-child{color:var(--saffron);}
+  /* r134 (م-٩) */ .adm-back{background:var(--saffron); color:var(--ink); border-color:var(--ink);}
+  .tb-notef{background:var(--ivory-bright); border-color:var(--sand-line); color:var(--copper);} .tb-notef.on{border-color:var(--line-ivory); color:var(--ink);}
 </style>
