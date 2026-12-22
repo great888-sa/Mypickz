@@ -1129,6 +1129,7 @@ let reportKind = 'broke', reportBackFn = null;
 function reportPickKind(k){ reportKind = k; document.querySelectorAll('#repKinds .chip').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-k') === k); }); reportBody(); }
 function reportAppProblem(backFn){ /* r121 (ب-١٦ · ق١٢-٠١-١٧): «Something broke» بلاغ يولّده التطبيق من حال هذا الجهاز — يرى صاحبه ما يُرسَل قبل إرساله؛ الأنواع الأخرى وصف يكتبه كما كانت · backFn: «Add a fault» من شاشة Fault analysis يعود إليها */
   if (!currentUser){ openAuthModal(); return; }
+  if (mpSuspReportGate()) return;
   const body = document.getElementById('dashBody'); const bd = document.getElementById('dashBackdrop'); if (!body || !bd) return;
   reportKind = 'broke'; reportBackFn = (typeof backFn === 'function') ? backFn : null;
   dashSet('⚑ Report a problem', reportBackFn);
@@ -1136,17 +1137,27 @@ function reportAppProblem(backFn){ /* r121 (ب-١٦ · ق١٢-٠١-١٧): «Some
   bd.classList.add('show'); reportBody();
 }
 function reportBody(){ const el = document.getElementById('repBody'); if (!el) return; const acts = function(fn, on){ return '<div style="display:flex; gap:8px; margin-top:14px;"><button type="button" class="btn btn-ghost" style="flex:1" onclick="dashBack()">Cancel</button><button type="button" class="btn btn-brass" style="flex:1" id="repSend" onclick="' + fn + '"' + (on ? '' : ' disabled') + '>Send report</button></div>'; };
-  if (reportKind === 'broke'){ if (!(faDraft && faDraft.gen === __dashGen)) faDraft = null; /* الورقة نفسها فُحصت: لا فحص ثانٍ */ el.innerHTML = '<div class="gsec">What we will send</div><div id="repFault"><div class="mp-empty mini">Checking this device…</div></div><div class="ctx">No email, no place names, no text from your lists.</div><label class="flabel">Add a note (optional)</label><textarea id="repNote" class="modal-input" rows="3" placeholder="e.g. It happened when I moved a stop to day 2…"></textarea>' + acts('sendFaultReport()', false); mpLenWatch('repNote', MP_LIMITS.report); faultPrepare(); return; }
+  if (reportKind === 'broke'){ if (!(faDraft && faDraft.gen === __dashGen)) faDraft = null; /* الورقة نفسها فُحصت: لا فحص ثانٍ */ el.innerHTML = '<div class="gsec">What we will send</div>' + repFaultBoxHtml() + '<label class="flabel">Add a note (optional)</label><textarea id="repNote" class="modal-input" rows="3" placeholder="e.g. It happened when I moved a stop to day 2…"></textarea>' + acts('sendFaultReport()', false); mpLenWatch('repNote', MP_LIMITS.report); faultPrepare(); return; }
+  /* r136 (ق١٢-٢١-١٨ · ملاحظة المالك ٢١ ديسمبر: «تحديد النوع من المستخدم وقد لا يركّز فيه» — بلاغ بنوع آخر كان يصل نصًّا بلا حالة الجهاز وفي شاشة أخرى): كل نوع يحمل حالة الجهاز نفسها (faultReports) ونصّه ملاحظة مسبوقة بنوعه — النوع وسمٌ لا وجهة */
   el.innerHTML = '<label class="flabel">What went wrong? </label><textarea id="repText" class="modal-input" rows="3" placeholder="e.g. The map did not open after pasting a link…"></textarea>'
-    + '<div class="ctx">We attach: screen «' + escapeHtml(currentTab || 'Places') + '» · build ' + escapeHtml(MP_BUILD) + ' · no personal data.</div>' + acts('sendAppReport()', true); mpLenWatch('repText', MP_LIMITS.report); /* r100-ج */
+    + '<div class="gsec">What we will send with it</div>' + repFaultBoxHtml() + acts('sendAppReport()', !faSending); mpLenWatch('repText', repTextMax()); /* r100-ج */ faultPrepare();
 }
+const REP_KINDS = { broke: 'Something broke', data: 'Wrong data', idea: 'Suggestion', other: 'Other' };
+const REP_WAIT_N = 40;
+function repTag(){ return reportKind === 'broke' ? '' : '[' + (REP_KINDS[reportKind] || 'Other') + '] '; }
+function repTextMax(){ return MP_LIMITS.report - repTag().length; } /* سقف القاعدة على note كلها (٢٠٠) — الوسم منها */
 async function sendAppReport(){
-  const ta = document.getElementById('repText'); const text = String((ta && ta.value) || '').trim(); if (!text){ showToast('Please describe the problem'); return; } if (!mpLenOk('repText', MP_LIMITS.report)) return; /* r100-ج: رسالة قبل الحفظ */
-  const kinds = { broke: 'Something broke', data: 'Wrong data', idea: 'Suggestion', other: 'Other' }; const build = MP_BUILD; /* r121 (ب-١٦): رقم البناء من مصدره — كان «test» في نسخة الإنتاج */
-  const reason = '[' + (kinds[reportKind] || 'Other') + ' · ' + (currentTab || 'Places') + ' · ' + build + '] ' + text;
-  const btn = document.getElementById('repSend'); if (btn) btn.disabled = true;
-  try{ await mpData.reports.create(currentUser.uid, 'app', '', reason.slice(0, 260)); }catch(e){ mpSwallow(e, 'report'); mpErrToast('Could not report', e); if (btn) btn.disabled = false; return; }
-  showToast('Thanks — we will look into it'); dashBack();
+  if (mpSuspReportGate()) return; if (faSending) return; /* المراجعة المستقلة (١): ضغطة ثانية والإرسال جارٍ — انتهاء فحص الجهاز كان يعيد تفعيل الزر — لا بلاغ ثانٍ */
+  const ta = document.getElementById('repText'); const text = String((ta && ta.value) || '').replace(/\s+/g, ' ').trim(); if (!text){ showToast('Please describe the problem'); return; } if (!mpLenOk('repText', repTextMax())) return; /* r100-ج: رسالة قبل الحفظ */
+  if (navigator.onLine === false){ showToast('You are offline — the report can’t be sent now'); return; }
+  const btn = function(){ return document.getElementById('repSend'); }; const g = __dashGen, uid = currentUser.uid, gen = mpSessionGen, tag = repTag(), kindName = REP_KINDS[reportKind] || 'Other', tab = currentTab || 'Places'; faSending = true; if (btn()) btn().disabled = true;
+  const free = function(){ faSending = false; if (g === __dashGen && btn()) btn().disabled = false; };
+  if (!(faDraft && faDraft.gen === g && faDraft.rec)){ try{ await faultPrepare(); }catch(e){ mpSwallow(e, 'report prepare'); } for (let i = 0; i < REP_WAIT_N && faPrepGen === g && !(faDraft && faDraft.gen === g && faDraft.rec); i++) await new Promise(function(f){ setTimeout(f, 100); }); } /* الفحص لم ينتهِ بعد (مرسل سريع): يُنتظر حتى ينتهي — أربع ثوانٍ على الأكثر — ثم يُرسَل معه؛ وإن تعذّر فالنص وحده */
+  if (!mpSameUser(uid, gen)){ faSending = false; return; } const d = (faDraft && faDraft.gen === g && faDraft.rec) ? faDraft : null;
+  try{ let r = 'none'; if (d){ r = await faultSendRec(uid, gen, d, tag + text); if (r === 'left'){ faSending = false; return; } if (r === 'sent' && faDraft === d) faDraft = null; }
+    if (r !== 'sent') await mpData.reports.create(uid, 'app', '', ('[' + kindName + ' · ' + tab + ' · ' + MP_BUILD + '] ' + text).slice(0, 260)); /* فحص الجهاز تعذّر، أو بلاغات الجهاز الخمسة لليوم استُنفدت (المراجعة المستقلة ٧: الأنواع النصية كانت بلا سقف): البلاغ لا يضيع — يُرسَل نصًّا كما كان */
+  }catch(e){ mpSwallow(e, 'report'); mpErrToast('Could not report', e); free(); return; }
+  faSending = false; showToast('Thanks — we will look into it'); if (g === __dashGen) dashBack();
 }
 let vcuStep = ''; // ر٧٢-أ-٢ز: آخر مرحلة بلغها فتح طبقة الشخص (للتشخيص على الجهاز)
 let vcuSeq = 0; /* r109 (المراجعة الثانية): فتحان متداخلان (ضغطتان · شخص ثم آخر) — الأخير وحده يُكمل، والسابق يتوقف عند أول عودة من انتظار فلا يخلط مدن شخصين ولا يسكن ذاكرة الجلسة */

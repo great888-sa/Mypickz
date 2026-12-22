@@ -121,7 +121,7 @@ function showToast(msg){
 }
 // v1.40 — رسالة «تراجع» العابرة (فك المفكرة والحفظ): نفس القرص + زر Undo
 // v1.40/ر٥٢ — تعميم مسار الإرسال الحي (sendAddr): نص موقَّع بورقة مشاركة النظام وبديلها النسخ
-async function mpSendText(text){
+async function mpSendText(text){ if (mpSuspSendGate()) return false; /* r137 (ق١٢-٢١-٢١ · قرار المالك): الموقوف لا يرسل نصًّا من التطبيق — مكان من المفضلة · مكان من قائمته · نص رحلة · رابط صفحة منتقٍ — من الباب الواحد */
   try{
     if (navigator.share) await navigator.share({ text });
     else { await navigator.clipboard.writeText(text); showToast('Copied — paste it anywhere'); }

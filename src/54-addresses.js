@@ -147,6 +147,7 @@ function renderAddresses(){
 
 // إرسال العنوان خارج التطبيق بتوقيع (قرار إرسال لا مشاركة بيانات) — مشاركة النظام، وإلا نسخ للحافظة
 async function sendAddr(cityId, catId, index){
+  if (mpSuspSendGate()) return; /* r137 (ق١٢-٢١-٢١): الموقوف لا يرسل عنوانًا */
   const cat = privateCategoryList().find(c => c.id === catId); const p = ((addrData[cityId] || {})[catId] || {}).places[index]; if (!p) return;
   const text = `${cat ? cat.name : ''}${p.name ? ': ' + p.name : ''} — ${cityNameOf(cityId)}${p.note ? ' · ' + p.note : ''}${p.phone ? ' · ' + p.phone : ''}\n${p.url}\nSent via MyPickz · ${mpShareUrl({ src: 'app' })}`;
   try{

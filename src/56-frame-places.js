@@ -172,7 +172,7 @@ let plPanel = null;                       // 'cities' | 'cats' | null — حال
 // ر٦٩ع (N-054): رؤوس الأقلام — نص خام، النقطة تُدرج في بداية السطر الحالي
 function plNoteBullet(){ const t = document.getElementById('plNote'); if (!t) return; const v = t.value, pos = t.selectionStart || v.length; const lineStart = v.lastIndexOf('\n', pos - 1) + 1; const line = v.slice(lineStart, pos); const ins = (line.trim() === '' ? '' : '\n') + '• '; t.value = v.slice(0, lineStart + (line.trim() === '' ? 0 : line.length)) + ins + v.slice(lineStart + (line.trim() === '' ? 0 : line.length)); t.focus(); const np = lineStart + (line.trim() === '' ? 0 : line.length) + ins.length; t.setSelectionRange(np, np); }
 function plTopIfBelow(){ try{ if (window.scrollY > 0) window.scrollTo(0, 0); }catch(e){} } /* r98b (ق١١-٠٣-٠١ · ملاحظة المالك ٢): لوحات الصفوف العليا تُفتح أول الجسم — من عمق القائمة لا تُرى؛ الفتح أو تغيير التصفية يعيد إلى أعلى (الإغلاق لا) */
-function plTogglePanel(which){ plPanel = (plPanel === which) ? null : which; if (plPanel === 'cats'){ plAddMain = ''; __cp.plAdd = { open: 'main' }; } if (plPanel) plTopIfBelow(); renderPlacesMine(); }
+function plTogglePanel(which){ if (which === 'cats' && plPanel !== 'cats' && currentUserSuspended){ showToast('Your account is suspended — adding places is turned off'); return false; } /* r136 (ق١٢-٢١-١٧ — قياس المالك: الرسالة كانت تتأخر إلى اختيار التصنيف الفرعي): المنع عند أول ضغطة */ plPanel = (plPanel === which) ? null : which; if (plPanel === 'cats'){ plAddMain = ''; __cp.plAdd = { open: 'main' }; } if (plPanel) plTopIfBelow(); renderPlacesMine(); }
 let plFilterMain = '', plFilterSub = ''; // ر٧٠ط (N-082)
 catPairRegister('plFilter', function(v){ plFilterMain = v || ''; plFilterSub = ''; plTopIfBelow(); renderPlacesMine(); }, function(v){ plFilterSub = v || ''; plTopIfBelow(); renderPlacesMine(); }); /* r98b */
 function plPlaceNamesOf(catId){ const e = (myCityListData && myCityListData.categories || {})[catId]; return ((e && e.places) || []).map(function(q){ return q && q.name ? q.name : ''; }).filter(Boolean); }
@@ -207,7 +207,7 @@ function plExportKey(catId, p){ return catId + '|' + plPlaceKey(p); }
 function plExportPicked(catId, p){ return !plExportSel || plExportSel[plExportKey(catId, p)] === true; }
 function plExportGroups(){ const out = []; if (!myCityListData) return out; plCatsAll().forEach(function(c){ const live = (((myCityListData.categories || {})[c.id] || {}).places || []).filter(function(p){ return p && (p.name || p.url); }); if (live.length) out.push({ cat: c, places: live }); }); return out; }
 function plExportCount(){ let n = 0, all = 0; plExportGroups().forEach(function(g){ g.places.forEach(function(p){ all++; if (plExportPicked(g.cat.id, p)) n++; }); }); return [n, all]; }
-function plExportOpen(){ const groups = plExportGroups(); if (!groups.length){ showToast('No places in this city yet'); return; }
+function plExportOpen(){ if (mpSuspSendGate()) return; const groups = plExportGroups(); if (!groups.length){ showToast('No places in this city yet'); return; }
   const filtered = !!(plFilterMain || plFilterSub || plSearchQ || plTownSel); plExportSel = {};
   groups.forEach(function(g){ const catOk = (!plFilterMain || g.cat.sectionId === plFilterMain) && (!plFilterSub || g.cat.id === plFilterSub); g.places.forEach(function(p){ if (!filtered || (catOk && plSearchHit(p))) plExportSel[plExportKey(g.cat.id, p)] = true; }); });
   plExportRender(filtered); }
@@ -227,7 +227,7 @@ function plExportToggle(key, on){ if (!plExportSel) plExportSel = {}; if (on) pl
 function plExportSetCat(catId, on){ if (!plExportSel) plExportSel = {}; plExportGroups().forEach(function(g){ if (g.cat.id !== catId) return; g.places.forEach(function(p){ const k = plExportKey(catId, p); if (on) plExportSel[k] = true; else delete plExportSel[k]; }); }); document.querySelectorAll('input[data-xin="' + cssVal(catId) + '"]').forEach(function(el){ el.checked = !!on; }); plExportRefresh(); }
 function plExportSetAll(on){ plExportSel = {}; if (on) plExportGroups().forEach(function(g){ g.places.forEach(function(p){ plExportSel[plExportKey(g.cat.id, p)] = true; }); }); document.querySelectorAll('.xp-list input[data-xin]').forEach(function(el){ el.checked = !!on; }); plExportRefresh(); }
 function plExportContinue(){ if (!plExportCount()[0]){ showToast('Tick at least one place'); return; } openExportPreview('list'); }
-function plExportCityList(){
+function plExportCityList(){ if (mpSuspSendGate()) return;
   if (!myCityListData) return;
   const cats = plCatsAll();
   let out = '📍 ' + plCityName() + ' — my MyPickz list\n';

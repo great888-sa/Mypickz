@@ -92,6 +92,7 @@ async function renderSavedTrips(){ // ر٦٤ (النموذج المستقر): ش
 }
 async function openReport(kind, docKey){ // r72p (٤): البلاغ — سبب قصير ← reports (لا على محتواي) · r72t (M4.26 ٦): notes · app
   if (!currentUser){ openAuthModal(); return; }
+  if (mpSuspReportGate()) return;
   const reason = await openInputModal(kind === 'app' ? 'Report a problem' : 'Report this ' + kind, kind === 'app' ? 'What went wrong? (≤ 200)' : 'What is wrong? (optional, ≤ 200)', '', null, { allowFree: true, maxLen: MP_LIMITS.report }); if (reason === null) return;
   if (kind === 'app' && !String(reason || '').trim()){ showToast('Please describe the problem'); return; }
   try{ await mpData.reports.create(currentUser.uid, kind, kind === 'app' ? '' : String(docKey).slice(0, 120), String(reason || '').slice(0, 200)); }catch(e){ mpSwallow(e, 'report'); mpErrToast('Could not report', e); return; }
@@ -406,9 +407,15 @@ function exportCardHtml(kind, id){ // المعاينة = صورة البطاقة
   const n = r.canvases.length; const src = r.canvases[0].toDataURL('image/png');
   return chips + '<img class="xc-img" src="' + src + '" alt="card">' + (n > 1 ? '<p class="mini dim" style="text-align:center;margin:6px 0 0;">You will send ' + n + ' cards</p>' : '');
 }
+let __xcPdfBusy = false;
+async function sendExportPdf(kind, id){ /* r136: صور البطاقات نفسها (exportCardCanvases) في ملف PDF واحد، صفحة لكل بطاقة — ورقة المشاركة أو تنزيله؛ العدّ كإرسال الصورة */ if (mpSuspSendGate()) return false; if (__xcPdfBusy) return false; __xcPdfBusy = true;
+  try{ try{ if (document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){} await xcFontsLoad(); let r; try{ r = exportCardCanvases(kind, id); }catch(e){ showToast('Could not draw the card'); return false; }
+    const file = (r && r.canvases && r.canvases.length) ? mpPdfFile(r.canvases, 'mypickz-card.pdf') : null; if (!file){ showToast('Could not draw the card'); return false; }
+    const how = await mpPdfSend(file, r.model.title); if (how === 'cancel') return false; if (how === 'saved') showToast('Saved as a PDF'); closeExportPreview(); mpCardSent(kind, id); return true; } finally { __xcPdfBusy = false; } }
 let __xcLast = null;
 function setExportLang(l){ exportLang = (l === 'ar') ? 'ar' : 'en'; if (__xcLast) openExportPreview(__xcLast.kind, __xcLast.id); }
 async function sendExportCard(kind, id){
+  if (mpSuspSendGate()) return; /* المراجعة المستقلة (٢): معاينة فُتحت قبل وصول علامة الإيقاف */
   try{ if (document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
   await xcFontsLoad();
   let r; try{ r = exportCardCanvases(kind, id); }catch(e){ showToast('Could not draw the card'); return; }
@@ -419,7 +426,7 @@ async function sendExportCard(kind, id){
   files.forEach(function(f){ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
   showToast(files.length > 1 ? files.length + ' cards saved as images' : 'Card saved as an image'); closeExportPreview(); mpCardSent(kind, id); /* r120: أو نُزّلت */
 }
-function openExportPreview(kind, id){ /* r109-ب (المراجعة): بطاقة رحلة أو قائمة غيري تُبنى من ذاكرة السوق — تمرّ بقراءة التحقق نفسها قبل أن تخرج من الجهاز */
+function openExportPreview(kind, id){ if (mpSuspSendGate()) return; /* r109-ب (المراجعة): بطاقة رحلة أو قائمة غيري تُبنى من ذاكرة السوق — تمرّ بقراءة التحقق نفسها قبل أن تخرج من الجهاز */
   if (kind === 'otrip'){ cmVerifyTrip(id).then(function(v){ if (v.ok){ const __on = (cmCache.trips[id] || {}).ownerName; cmCache.trips[id] = __on ? Object.assign({ ownerName: __on }, v.trip) : v.trip; /* r120 (ع٤-٤): الاسم الذي حمّله السوق يبقى على ما عاد من قراءة التحقق */ openExportPreviewNow(kind, id); } else if (v.gone){ const t0 = cmCache.trips[id] || {}; cmTripGone(id, t0.ownerId); showToast('This trip is no longer available'); if (currentTab === 'Community') renderCommunityModal(); } else mpErrToast('Could not open this trip', v.err); }); return; }
   if (kind === 'olist'){ const __o = String(id).split('_')[0], __c = String(id).split('_').slice(1).join('_'); mpData.cityLists.getIndex(__o, __c).then(function(d){ if (cmStillOpen(d ? Object.assign({}, d, { ownerId: d.ownerId || __o }) : null)){ mpCardPublic['olist:' + id] = d.public === true; /* r120 (المراجعة ٣٤): البطاقة تُعدّ لصاحبها حين تكون قائمته عامة — من قراءة التحقق نفسها */ openExportPreviewNow(kind, id); } else { delete cmCache.lists[id]; cmWrote('lists', id, true, __o); showToast('This list is no longer available'); if (currentTab === 'Community') renderCommunityModal(); } }, function(e){ if (e && e.code === 'permission-denied'){ delete cmCache.lists[id]; cmWrote('lists', id, true, __o); showToast('This list is no longer available'); if (currentTab === 'Community') renderCommunityModal(); } else { mpSwallow(e, 'check-list'); mpErrToast('Could not open this list', e); } }); return; }
   openExportPreviewNow(kind, id); }
@@ -431,6 +438,7 @@ function openExportPreviewNow(kind, id){
         ? '<button type="button" class="cta wide" style="margin-top:12px" onclick="sendTripItinerary(\'' + kind + '\', \'' + attrStr(id || '') + '\')">Send as itinerary</button><div class="xc-hint">a page that opens offline, with a map sketch and a QR code for every stop</div>'
           + '<button type="button" class="btn btn-ghost wide" onclick="sendExportCard(\'' + kind + '\', \'' + attrStr(id || '') + '\')">Send as image</button>'
         : '<button type="button" class="cta wide" style="margin-top:12px" onclick="sendExportCard(\'' + kind + '\', \'' + attrStr(id || '') + '\')">Send as image</button>')
+    + '<button type="button" class="btn btn-ghost wide" onclick="sendExportPdf(\'' + kind + '\', \'' + attrStr(id || '') + '\')">Send as PDF</button>' /* r136 (ق١٢-٢١-١٦): البطاقات نفسها ملفًّا واحدًا — قائمة طويلة عشر صور تصير PDF بعشر صفحات */
     + ((kind === 'olist' || kind === 'otrip') ? '' /* r122 (ق١٢-٠١-٣٩ ٣): لا نص بمحتوى ما لغيري — البطاقة والرابط فقط */ : '<button type="button" class="btn btn-ghost" onclick="closeExportPreview(); ' + (kind === 'trip' ? "exportOwnTripRow('" + attrStr(id) + "')" : kind === 'oplace' ? "cmSendCachedPlace('" + attrStr(id) + "')" : 'plExportCityList()') + '">Send as text</button>')
     + (kind === 'list' && typeof plExportRender === 'function' ? '<button type="button" class="btn btn-ghost" onclick="plExportRender(false)">← Choose places · ' + plExportCount().join(' of ') + '</button>' : '') /* r116-ل: العودة إلى الاختيار بما هو عليه */
     + '<button type="button" class="btn btn-ghost" onclick="closeExportPreview()">Cancel</button></div>';

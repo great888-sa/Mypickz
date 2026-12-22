@@ -380,6 +380,7 @@ async function selectCityListCountry(country){
 
 
 async function addCityListCity(){
+  if (currentUser && currentUserSuspended){ showToast('Your account is suspended — adding a city is turned off'); return; } /* r136 (ق١٢-٢١-١٧ — قياس المالك): الموقوف كان يضيف مدينة معلّقة على الجهاز ويحذفها — لا شيء يُكتب، لكنه يوهم بأن الإضافة تعمل */
   if (currentUser && !mpAccountGate()) return; /* r120: المدينة تُضاف إلى «مدني» المحمَّلة */
   // خ٥/م٢-د (r7 — توحيد مع مسار العناوين): الدولة أولًا بقائمة الدول + فحص اللاتينية + منع التكرار
   const country = await openInputModal("Country", "e.g. Saudi Arabia, Italy... (English letters only)", cityListCountry || "", WORLD_COUNTRIES.map(c => c.name));
