@@ -85,7 +85,7 @@
       o.hTrip = [okT, !!tile && /plAddToTripFor\('r110p', '/.test(tile.getAttribute('onclick')), ref.sourceType, ref.cityId, !!ref.placeId && !!ref.subcatId, cityListCityId]; if (pk) pk.classList.remove('show'); try{ if (TB) tbCloseNow(false); }catch(_){} try{ if (__tm) tripMoveDone(null); }catch(_){} pendingPlaceRef = ppr0; try{ activeTripId = at0; }catch(_){}
       /* cmSendCachedPlace: «Send as text» في معاينة بطاقة مكان من قائمة غيري */
       cmCache.places['hp1'] = { name: 'Their Cafe', url: 'https://maps.app.goo.gl/hp1', owner: 'amal', city: 'Parityville', category: 'coffee' }; openExportPreviewNow('oplace', 'hp1');
-      var b1 = Array.prototype.filter.call(document.querySelectorAll('#tripShareBackdrop button'), function(b){ return /cmSendCachedPlace\('hp1'\)/.test(b.getAttribute('onclick') || ''); })[0]; sent.length = 0; var okS = press(b1);
+      xcSetFmt('txt'); /* r138: الصيغة تُختار ثم زر Send الواحد */ var b1 = Array.prototype.filter.call(document.querySelectorAll('#tripShareBackdrop button'), function(b){ return /xcSend\('oplace', 'hp1'\)/.test(b.getAttribute('onclick') || ''); })[0]; sent.length = 0; var okS = press(b1);
       o.hPlace = [okS, sent.length, /Their Cafe/.test(sent[0] || ''), /maps\.app\.goo\.gl\/hp1/.test(sent[0] || ''), /amal/.test(sent[0] || ''), document.getElementById('tripShareBackdrop').classList.contains('show')]; delete cmCache.places['hp1'];
       try{ closeExportPreview(); }catch(_){}
     } finally { mpSendText = mst; exportCardHtml = ech; }

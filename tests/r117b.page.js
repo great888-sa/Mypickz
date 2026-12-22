@@ -102,7 +102,7 @@
   try{
     sent.length = 0; toasts.length = 0; openExportPreviewNow('olist', 'uCR117_r117a'); await wait(60);
     var xbd = q('#tripShareBackdrop'); var xcodes = qa('#tripShareBackdrop [onclick]').map(function(el){ return String(el.getAttribute('onclick')); });
-    o.olist = [xcodes.some(function(c){ return c.indexOf("sendExportCard('olist'") === 0; }), xcodes.some(function(c){ return /exportOther|plExportCityList|cmSendCachedPlace/.test(c); }), /Send as text/.test(xbd ? xbd.textContent : ''), !!(xbd && xbd.querySelector('.modal'))];
+    o.olist = [xcodes.some(function(c){ return c.indexOf("xcSend('olist'") === 0; }) && xcodes.some(function(c){ return c === "xcSetFmt('img')"; }) /* r138: صيغة Image وزر Send */, xcodes.some(function(c){ return /exportOther|plExportCityList|cmSendCachedPlace/.test(c); }), xcodes.some(function(c){ return c === "xcSetFmt('txt')"; }) || xcFmts('olist').indexOf('txt') >= 0, !!(xbd && xbd.querySelector('.modal'))];
     closeExportPreview();
   }catch(e){ o.err5 = String(e && e.stack || e); }
 
@@ -110,7 +110,7 @@
   try{
     userTrips = (keep.trips || []).filter(function(t){ return t.id !== 'trip_r117h'; }).concat([window.__r117hTrip]); tripsLoaded = true;
     sent.length = 0; currentTripId = null; viewingSharedTrip = true; openExportPreviewNow('trip', 'trip_r117h'); await wait(60);
-    var tb = byCode('#tripShareBackdrop', 'exportOwnTripRow(');
+    xcSetFmt('txt'); /* r138: الصيغة تُختار ثم زر Send الواحد */ var tb = byCode('#tripShareBackdrop', "xcSend('trip'");
     var pt = press(tb); await wait(260);
     o.otrip = [pt && pt.code, currentTripId, viewingSharedTrip, sent.length, (sent[0] || '').split('\n')[0], !!(q('#tripShareBackdrop') && q('#tripShareBackdrop').classList.contains('show'))];
     /* الرحلات المشارَكة معي: زر 📤 المرسوم */
