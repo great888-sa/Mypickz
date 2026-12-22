@@ -360,5 +360,5 @@
 /* r131: شارة «الآن» زعفرانية وأختاها بلون الخط · باب «محتواي» بحد زعفراني */
 .ms-kind{border-color:var(--line-night); color:var(--ivory-bright);} .kp-def{border-color:var(--saffron); color:var(--ivory-bright);} .ms-kind.isnow{border-color:var(--saffron); color:var(--saffron);} .dash-door.mine-top{border-color:var(--saffron);} .dash-door.mine-top span:last-child{color:var(--saffron);}
   /* r134 (م-٩) */ .adm-back{background:var(--saffron); color:var(--ink); border-color:var(--ink);}
-  .rp-top{background:var(--bar);} .tb-notef{background:var(--ivory-bright); border-color:var(--sand-line); color:var(--copper);} .tb-notef.on{border-color:var(--line-ivory); color:var(--ink);}
+  .rp-top{background:var(--bar);} .rp-fmt-l, .xc-fmt-l{color:var(--night-3);} .modal .rp-fmt .chip.on, .modal .xc-fmt .chip.on{background:var(--surf); border-color:var(--saffron); color:var(--on-night);} /* r138: المختارة بإطار لا تعبئة — حتى داخل الورقة */ .tb-notef{background:var(--ivory-bright); border-color:var(--sand-line); color:var(--copper);} .tb-notef.on{border-color:var(--line-ivory); color:var(--ink);}
 </style>

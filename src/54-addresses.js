@@ -40,6 +40,7 @@ function cityNameOf(id){ const c = cityListAllCities().find(x => x.id === id) ||
 // خ٢-r4: إضافة مدينة بنفس منهج قائمتي والأماكن — اسم المدينة (إنجليزي فقط) ثم الدولة؛ تُحفظ بمدنك الخاصة (مشتركة مع قائمتي)
 async function addAddrCity(){
   if (!currentUser) return;
+  if (currentUserSuspended){ showToast('Your account is suspended — adding a city is turned off'); return; } /* r138 (ق١٢-٢٢-٠٢): كانت تُضاف للموقوف */
   // ر٧٠د: المدينة المضافة تُخلَّد فورًا وتظهر هنا بعدّاد صفر حتى يُحفظ أول عنوان (قرار المالك ب)
   // الدولة أولًا ثم المدينة — منهج الأماكن (إنجليزي فقط)
   const country = await openInputModal("Country", "e.g. Saudi Arabia, Italy... (English letters only)", addrCurrentCountry || "", WORLD_COUNTRIES.map(c => c.name));
@@ -83,7 +84,7 @@ function pickAddrCity(cityId){
 }
 let addrPanel = null;                     // 'cities' | 'cats' | null — حالة عرض بحتة
 function addrPickCat(catId){ openAddrModal(addrCurrentCity, catId); } // ر٧٠د
-function addrTogglePanel(which){ addrPanel = (addrPanel === which) ? null : which; renderAddresses(); }
+function addrTogglePanel(which){ if (which === 'cats' && addrPanel !== 'cats' && currentUser && currentUserSuspended){ showToast("Your account is suspended — you can't add addresses"); return false; } /* r138 (ق١٢-٢٢-٠٢ · قياس المالك: «إضافة عنوان ممنوع بدون رسالة»): المنع عند أول ضغطة بورقة الإيقاف */ addrPanel = (addrPanel === which) ? null : which; renderAddresses(); }
 function renderAddresses(){
   const countries = [...new Set(addrCities.map(countryOfCity).filter(Boolean))];
   if (!addrCurrentCountry || !countries.includes(addrCurrentCountry)) addrCurrentCountry = countryOfCity(addrCurrentCity) || countries[0] || null;
