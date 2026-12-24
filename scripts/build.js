@@ -1,6 +1,6 @@
 // MyPickz — scripts/build.js (ر٧٣-ج البند ٥): يبني الملف المنشور من أجزاء src/ بالترتيب المكتوب في src/build.json — لصق لا تحويل
 // الاستعمال: node scripts/build.js            → يكتب index-debug-test.html (ملمح test)
-//            node scripts/build.js prod <out>  → يكتب ملمح الإنتاج إلى <out> (لا يُنشر قبل المرحلة د)
+//            node scripts/build.js prod <dir>  → يكتب ملفَّي الإنتاج index.html و version-prod.json في <dir> (r146 · ق١٢-٢٤-٢٣: يُرفعان معًا بعد تجربة المالك؛ المجلد صريح دائمًا حتى لا يُنشرا سهوًا)
 // الحارس (tests/audit.js §٢٣) يستدعي build('test') في الذاكرة ويقارنه بالملف المرفوع: أي فرق = تعديل يدوي على المخرج أو جزء لم يُرفع
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -15,9 +15,13 @@ function build(profile){
   return { out, srcHash, names, output: p.output };
 }
 function versionJson(){ const m = /\nconst MP_BUILD = '(r[0-9]{1,4}[a-z]?)';/.exec(fs.readFileSync(path.join(SRC, '41-data.js'), 'utf8')); if (!m) throw new Error('MP_BUILD not found in 41-data.js'); return JSON.stringify({ build: m[1] }) + '\n'; }
-module.exports = { build, versionJson };
+function prodFiles(){ /* r146: صفحة الإنتاج ومعها رقم بنائها وبصمتها — الحارس §٢٣-ج يتحقق منهما معًا */ const r = build('prod'); const m = /\nconst MP_BUILD = '(r[0-9]{1,4}[a-z]?)';/.exec(r.out); if (!m) throw new Error('MP_BUILD not found in the prod build'); return { page: r.out, version: JSON.stringify({ build: m[1], sha256: crypto.createHash('sha256').update(Buffer.from(r.out, 'utf8')).digest('hex') }) + '\n', build: m[1], r: r }; }
+module.exports = { build, versionJson, prodFiles };
 if (require.main === module){
-  const profile = process.argv[2] || 'test'; const r = build(profile); const dest = process.argv[3] ? path.resolve(process.argv[3]) : path.join(ROOT, r.output);
-  if (profile === 'prod' && !process.argv[3]) { console.error('prod profile: pass an explicit output path (it is not published before stage D)'); process.exit(2); }
-  fs.writeFileSync(dest, r.out); { const v = versionJson(); fs.writeFileSync(path.join(ROOT, 'version.json'), v); } /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء المنشور في ملف صغير — Self-check يطلبه بلا تخزين مؤقت */ console.log('built ' + profile + ' → ' + path.relative(ROOT, dest) + ' · parts ' + r.names.length + ' · src ' + r.srcHash + ' · ' + r.out.length + ' chars');
+  const profile = process.argv[2] || 'test';
+  if (profile === 'prod'){ if (!process.argv[3]) { console.error('prod profile: pass an explicit output folder (index.html and version-prod.json are written there)'); process.exit(2); }
+    const dir = path.resolve(process.argv[3]); if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) { console.error('prod profile: ' + dir + ' is not a folder'); process.exit(2); }
+    const pf = prodFiles(); fs.writeFileSync(path.join(dir, 'index.html'), pf.page); fs.writeFileSync(path.join(dir, 'version-prod.json'), pf.version); console.log('built prod → ' + dir + ' · index.html (' + pf.page.length + ' chars) + version-prod.json · ' + pf.build + ' · src ' + pf.r.srcHash); }
+  else { const r = build(profile); const dest = process.argv[3] ? path.resolve(process.argv[3]) : path.join(ROOT, r.output);
+    fs.writeFileSync(dest, r.out); { const v = versionJson(); fs.writeFileSync(path.join(ROOT, 'version.json'), v); } /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء المنشور في ملف صغير — Self-check يطلبه بلا تخزين مؤقت */ console.log('built ' + profile + ' → ' + path.relative(ROOT, dest) + ' · parts ' + r.names.length + ' · src ' + r.srcHash + ' · ' + r.out.length + ' chars'); }
 }
