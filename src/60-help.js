@@ -6,7 +6,7 @@ let helpView = null, helpOpenTopic = ''; /* r115-أ (بيان r115 §٢-أ): ا�
 
 const HELP_CONTENT = { // أ-١٢-٢ (نص المالك v2 المعتمد ١٦ سبتمبر — على الوضع النهائي): المستوى الأول شاشة واحدة، الثاني أقسام مطوية
   en: {
-    title: 'MyPickz — one place for your places.', closeLabel: 'Close', topics: 'Topics', back: '‹ Help sections', everywhereH: 'Everywhere', gotIt: 'Got it — sign in',
+    title: 'MyPickz — one place for your places.', closeLabel: 'Close', back: '‹ Help sections', gotIt: 'Got it — sign in',
     intro: {
       def: "One platform for four things: reaching your favorite places anywhere in the world, planning your trips, keeping your personal addresses, and exploring — and saving — other users' places and trips.",
       feats: 'Categorized on two levels · Nearby, sorted by distance from where you are · A day route with your own minutes · Export as a card with QR · Share with one person by name or a saved group · Import your Google Maps lists in one file · Follow curators · Your addresses, private.', /* r76 (دراسة التوافق · ت٢): ما لم يُبنَ بعد موسوم */
@@ -16,11 +16,10 @@ const HELP_CONTENT = { // أ-١٢-٢ (نص المالك v2 المعتمد ١٦ �
         ['Curators', 'One page per curator: their top places, city lists with events, and trips. Follow them and their content and updates are always easy to reach.'],
         ['Community', 'Browse other people\u2019s public accounts: lists and trips by city and category, plus what\u2019s popular in each city.'],
         ['Addresses', 'Your personal addresses: family and friends in a private book that no other user ever sees.'] ],
-      everywhere: '<b>Bookmark</b> what you like · <b>Save</b> a place or trip to your own world · <b>Export</b> a card or a message · <b>Share</b> a list, a trip, or a curator — publicly or with one person by name.',
       start: '<b>Start fast:</b> create your account, add a city, then paste your first Maps link — or import your saved Google Maps lists in one file.' }
   },
   ar: {
-    title: 'MyPickz — مكان واحد لأماكنك.', closeLabel: 'إغلاق', topics: 'المواضيع', back: '‹ أقسام المساعدة', everywhereH: 'في كل مكان', gotIt: 'فهمت — دخول',
+    title: 'MyPickz — مكان واحد لأماكنك.', closeLabel: 'إغلاق', back: '‹ أقسام المساعدة', gotIt: 'فهمت — دخول',
     intro: {
       def: 'منصة واحدة لأربعة أشياء: الوصول إلى أماكنك المفضلة بأي مكان في العالم، تخطيط رحلاتك، حفظ عناوينك الخاصة، واستكشاف — وحفظ — أماكن المستخدمين الآخرين ورحلاتهم.',
       feats: 'مصنفة بمستويين · القريب مني مرتباً بالبعد عن موضعك · مسار يوم بدقائقك أنت · تصدير بطاقة بـQR · مشاركة مع شخص بعينه بالاسم أو مع مجموعة محفوظة · استيراد قوائمك من Google Maps بملف واحد · متابعة المنتقين · عناوينك خاصة.',
@@ -30,7 +29,6 @@ const HELP_CONTENT = { // أ-١٢-٢ (نص المالك v2 المعتمد ١٦ �
         ['المنتقون', 'صفحة لكل منتقي: أماكنه المميزة وقوائم المدن والفعاليات بها والرحلات. تتابع حسابه فيسهل عليك الوصول لمحتواه وتحديثاته.'],
         ['المجتمع', 'تصفح محتوى حسابات المستخدمين الآخرين العامة: قوائم ورحلات بالمدينة والتصنيف، والأكثر شيوعا في كل مدينة.'],
         ['العناوين', 'عناوينك الشخصية: عناوين أهلك وأصدقائك في دفتر خاص، لا يراه أي مستخدم آخر في كل الحالات.'] ],
-      everywhere: '<b>إضافة للمفضلة</b> لما تحب · <b>حفظ</b> لمكان أو رحلة إلى عالمك · <b>تصدير</b> بطاقة أو رسالة · <b>مشاركة</b> قائمة أو رحلة أو منتقي — علناً أو مع شخص بعينه بالاسم.',
       start: '<b>ابدأ بسرعة:</b> أنشئ حسابك، أضف مدينة، ثم الصق أول رابط — أو استورد قوائمك المحفوظة بGoogle Maps بملف واحد.' }
   }
 };
@@ -214,7 +212,7 @@ let helpMode = 'det'; /* r145 (ق١٢-٢٤-١٣ — المالك: «يطبق ث�
 const HELP_PARTS = { en: ['At a glance', 'Illustrated guide', 'Details'], ar: ['نبذة سريعة', 'دليل التعريف المصور', 'التفاصيل'] }; /* عناوين الأقسام الثلاثة — هي عناوين الدليل PDF (ق١٢-٢٤-٠٥ · ١٢) */
 function helpPartH(i){ const ar = helpLang === 'ar'; return '<div class="help-part-h" role="heading" aria-level="3"><span class="pn">' + (ar ? '\u0661\u0662\u0663'.charAt(i) : String(i + 1)) + '</span> ' + HELP_PARTS[ar ? 'ar' : 'en'][i] + '</div>'; }
 function helpOpenGroup(id, mode){ /* '' ← صفحة «أقسام المساعدة» · 'tour' ← نبذة سريعة (الجولة) · قسم + 'how' ← عروضه · قسم ← تفاصيله (المجموعة ذات الموضوع الواحد تفتحه) */ helpView = id || null; helpMode = mode === 'how' && (HELP_DEMO_SETS[id] || []).length ? 'how' : 'det'; const ts = id && id !== 'tour' && helpMode === 'det' ? helpTopicsOf(id) : []; helpOpenTopic = ts.length === 1 ? ts[0].id : ''; renderHelpModal(); const w = document.getElementById('helpSections'), sc = w && w.closest('.modal'); if (sc) sc.scrollTop = 0; /* r141 (المراجعة المستقلة — قيس: اللافّ هو النافذة لا الحاوية) */
-  if (id === 'tour') helpDemoOpen('tour'); else if (id && helpMode === 'how') helpDemoOpen(HELP_DEMO_SETS[id][0]); /* r141 (ق١٢-٢٣-٤٥ — «الصور اسرع في الفهم»): الصفحة المصورة تبدأ أول عروضها وحدها */ }
+  if (id === 'tour') helpDemoOpen('tour'); /* الجولة عرض واحد فتبدأ وحدها · r146 (ق١٢-٢٤-٢٥ — المالك: «يكون الفتح على قسم الرئيسي بعد ذلك مستخدم يحدد الجزء الذي يريد»): الصفحة المصورة للقسم تفتح على شرائح عروضه ولا تبدأ عرضًا — كان أولها يبدأ وحده (ق١٢-٢٣-٤٥) فيغطي الشرائح، ولا يعلم المستخدم بعد انتهائه أن بقية العروض تظهر بإغلاقه */ }
 function helpTabIcon(id){ /* أيقونة الوجهة من الشريط السفلي نفسه — مصدر واحد */ const el = document.querySelector('#mpTabbar [data-tab="' + id.charAt(0).toUpperCase() + id.slice(1) + '"] .ti'); return el ? '<span class="help-card-ic" aria-hidden="true">' + el.innerHTML + '</span>' : ''; }
 function helpDemoChips(dest){ /* r139 (ق١٢-٢٢-١٣ «Help بطبقتين»): عروض الوجهة شرائح بعناوينها، بترتيب سير المستخدم — قبل المواضيع */
   const ids = HELP_DEMO_SETS[dest] || []; if (!ids.length) return ''; const ar = helpLang === 'ar';
@@ -243,7 +241,7 @@ function renderHelpModal(){
       + '<p style="margin:10px 0 10px;">' + it.start + '</p></div>';
   } else if (helpView === 'tour'){ /* ١ نبذة سريعة: الجولة في صفحتها، تبدأ وحدها */
     h = back + helpPartH(0) + '<div id="help_card_tour"><div class="help-demos" data-noar><div class="chiprow"><button type="button" class="chip sm on" onclick="helpDemoOpen(\'tour\')">▶ ' + tourT + '</button></div></div><div id="helpDemoHost_tour"></div></div>';
-  } else if (helpMode === 'how'){ /* ٢ دليل التعريف المصور: عروض الوجهة، يبدأ أولها وحده */
+  } else if (helpMode === 'how'){ /* ٢ دليل التعريف المصور: شرائح عروض الوجهة — المستخدم يختار (r146) */
     h = back + helpPartH(1) + cardT + '</span></div>' + helpDemoChips(helpView) + '<div id="helpDemoHost_' + helpView + '"></div>'
       + '<div class="chiprow help-card-a"><button type="button" class="chip sm" onclick="helpOpenGroup(\'' + helpView + '\')">' + HELP_PARTS[L][2] + ' <span class="arr">›</span></button></div></div>';
   } else { /* ٣ التفاصيل: سطر القسم ثم مواضيعه مطوية بعناوينها */

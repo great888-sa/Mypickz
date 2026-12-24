@@ -1,6 +1,8 @@
 /* =========================================================
    0.6) أداة قياس توقيت مؤقتة — تعرض كم استغرقت كل خطوة رئيسية من بداية التحميل
    ========================================================= */
+const MP_VERSION_FILE = 'version.json'; /* r146 (ق١٢-٢٤-٢٣): رقم بناء صفحة الاختبار المنشور */
+try{ const __ml = document.querySelector('link[rel="manifest"]'); if (__ml) __ml.setAttribute('href', 'manifest-test.json'); }catch(_){} /* r146: أيقونة الشاشة الرئيسية المثبَّتة من صفحة الاختبار تفتح صفحة الاختبار — بيانها manifest-test.json؛ وبيان الإنتاج manifest.json */
 const __timingStart = performance.now();
 let __timingBox = null;
 let __lastLabel = '', __lastLabelT = 0, __lastFsText = ''; /* هـ-٨: آخر علامة وآخر سطر [FS] — لأثر التجمّد */
