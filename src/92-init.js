@@ -49,7 +49,7 @@ async function mpAuthChanged(user){
     resolveAuthReady(); // ما فيش Firebase أصلًا — منعرقلش أي حاجة
   }
   captureShareParam(); // r70q: اختصار iOS
-  if (!introSeenLocally()){ helpView = null; helpOpenTopic = ''; openHelpModal(); } // ر٧٠س-٣ (أ-١٢-٢): النبذة عند أول فتح تُفتح فورًا لا بعد اكتمال المصادقة (كانت تتأخر)
+  if (!introSeenLocally()){ helpView = null; helpOpenTopic = ''; helpFromIndex = false; openHelpModal(); } // ر٧٠س-٣ (أ-١٢-٢): النبذة عند أول فتح تُفتح فورًا لا بعد اكتمال المصادقة (كانت تتأخر)
   if (!mpHadUser) trackVisit(); // لا ننتظرها، ما نأخر تحميل الصفحة /* r121 (ب-١٠ج · المراجعة المستقلة ٤): تحميل فتحه الخروج ليس زيارة ولا وصولًا جديدًا */
   if (!mpHadUser){ mpTrack.captureSource(); try{ mpArrivalCapture(); }catch(_){} } try{ mpShareInCapture(); }catch(_){} /* r116-ز: بعد قراءة معاملات الوصول — يلتقط المشارَك وينظّف العنوان */ try{ mpTrack.carryLoad(); }catch(_){} /* r115-د (١): ما بقي من عدّ الاستيراد على الجهاز يُرسل الآن */
   logTiming('Main screen ready');

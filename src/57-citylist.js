@@ -597,7 +597,7 @@ async function syncCommunityProfileFor(uid, nickname){
   }catch(e){}
 }
 let __cmNickSynced = false; /* د-٢ (ملاحظة المالك): المستلِم يقرأ اسم المرسل من ملفه بالمجتمع — ومن لم ينشر شيئًا عامًّا لا ملف له فيظهر «user»؛ يُكتب الاسم وحده مرة بالجلسة عند أول مشاركة (الملف بلا محتوى عام لا يظهر في الاكتشاف: hasAnyPublicContent) */
-async function ensureCommunityNick(){ if (__cmNickSynced || !currentUser || !userListData || !userListData.nickname) return; try{ await mpData.communityProfiles.set(currentUser.uid, { nickname: userListData.nickname }); __cmNickSynced = true; }catch(e){ mpSwallow(e, 'community-nick'); } /* r100-هـ */ }
+async function ensureCommunityNick(){ if (__cmNickSynced || !currentUser || !userListData || !userListData.nickname) return; const u0 = currentUser.uid, g0 = mpSessionGen; try{ await mpData.communityProfiles.set(u0, { nickname: userListData.nickname }); if (mpSameUser(u0, g0)) __cmNickSynced = true; /* r140 (المراجعة المستقلة ٣ — قيس: كتابة حساب تكتمل بعد تبديل المستخدم كانت ترفع العلم فتُتخطّى كتابة الحساب التالي طوال الجلسة) */ }catch(e){ mpSwallow(e, 'community-nick'); } /* r100-هـ */ }
 async function syncCommunityProfile(){
   if (!currentUser) return;
   if (!mpAccountReady()){ await syncCommunityProfileFor(currentUser.uid, undefined); return; } /* r120: بلا حساب محمَّل يُزامَن المحتوى العام ولا يُمسّ الاسم (كان يُكتب nickname: null) — المراجعة المستقلة (٦): سحب العلنية يحتاج المزامنة */

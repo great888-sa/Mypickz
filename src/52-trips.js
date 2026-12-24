@@ -122,7 +122,7 @@ async function renderBookmarkedTripsInto(wrap){ // ر٦١: القالب المش
     const t = live[r.tripId];
     if (t){
       const title = tripTitle(t) || 'Trip'; /* r120 (ع٤-٣ — قيس): الاسم الذي سمّاها به صاحبها، كما في شاشتها */
-      html += othersCard({ title: escapeHtml(title), sub: tripCardSub(t), stat: mpViewStat(t), /* r120 (ق١١-١٤-١١): رقم المشاهدات على بطاقة الرحلة */ bmOn: true, cnt: t.saveCount || 0, bmHandler: "toggleTripSave('" + attrStr(r.tripId) + "')", reportKind: 'trip', reportKey: r.tripId, exportHandler: (t.public === true) ? "openExportPreview('otrip', '" + attrStr(r.tripId) + "')" : null /* r122: البطاقة والرابط للعام وحده */, openHandler: "openSavedTripInCommunity('" + attrStr(t.ownerId || '') + "', '" + attrStr(r.tripId) + "')" });
+      html += othersCard({ title: escapeHtml(title), sub: tripCardSub(t), subFixed: true, stat: mpViewStat(t), /* r120 (ق١١-١٤-١١): رقم المشاهدات على بطاقة الرحلة */ bmOn: true, cnt: t.saveCount || 0, bmHandler: "toggleTripSave('" + attrStr(r.tripId) + "')", reportKind: 'trip', reportKey: r.tripId, exportHandler: (t.public === true) ? "openExportPreview('otrip', '" + attrStr(r.tripId) + "')" : null /* r122: البطاقة والرابط للعام وحده */, openHandler: "openSavedTripInCommunity('" + attrStr(t.ownerId || '') + "', '" + attrStr(r.tripId) + "')" });
     } else {
       // الصف المتدهور — وحده يحمل ✕ (جولة ٢)
       html += '<div class="row rowblock" style="opacity:.55;"><div class="pn" dir="auto">Bookmarked trip</div>'
@@ -254,7 +254,7 @@ function othersCard(o){ // ر٦٩ذ (N-062) · r72r-3: بطاقة القائمة
   if (!o.bmSelf && o.reportKey) acts.push({ cls: 'flag', html: '⚑', on: "openReport('" + attrStr(o.reportKind || 'list') + "', '" + attrStr(o.reportKey) + "')", title: 'Report' });
   const btn = function(a){ return '<button type="button" class="pc-a' + (a.cls ? ' ' + a.cls : '') + '" onclick="' + (a.on || '') + '" title="' + attrVal(a.title || '') + '">' + a.html + '</button>'; };
   const lines = (o.lines || []).map(function(l){ return '<div class="pc-lab">' + escapeHtml(l[0]) + '</div><div class="pc-val">' + l[1] + '</div>'; }).join('');
-  return '<div class="pcard open"><div class="pc-data"><div class="pc-name" dir="auto">' + o.title + '</div>' + (o.sub ? '<div class="pc-lab">Details</div><div class="pc-val pc-area" dir="auto">' + o.sub + '</div>' : '') + lines + (o.stat ? '<div class="pc-lab">Viewed</div><div class="pc-val pc-area">' + o.stat + '</div>' : '') /* r122 (ق١٢-٠١-٥٠ · ٥٢ · ٥٣): «Viewed — by 12 accounts · 34 times» */ + (o.bmSelf ? '<div class="pc-lab" title="' + (o.selfKind === 'trip' ? 'Bookmarks on your trip — the counter counts others' : 'Bookmarks on your list — the counter counts others') + '">Bookmarks</div><div class="pc-val pc-area">' + (o.cnt || 0) + '</div>' : '') + '</div>'
+  return '<div class="pcard open"><div class="pc-data"><div class="pc-name" dir="auto">' + o.title + '</div>' + (o.sub ? '<div class="pc-lab">Details</div><div class="pc-val pc-area"' + (o.subFixed ? '' : ' dir="auto"') + '>' + o.sub + '</div>' : '') /* r139: سطر ثابت من التطبيق (Places · N) يُترجم — dir=auto يبقى لما فيه اسم من المستخدم */ + lines + (o.stat ? '<div class="pc-lab">Viewed</div><div class="pc-val pc-area">' + o.stat + '</div>' : '') /* r122 (ق١٢-٠١-٥٠ · ٥٢ · ٥٣): «Viewed — by 12 accounts · 34 times» */ + (o.bmSelf ? '<div class="pc-lab" title="' + (o.selfKind === 'trip' ? 'Bookmarks on your trip — the counter counts others' : 'Bookmarks on your list — the counter counts others') + '">Bookmarks</div><div class="pc-val pc-area">' + (o.cnt || 0) + '</div>' : '') + '</div>'
     + '<div class="pc-acts"><div class="pc-grid">' + acts.map(btn).join('') + '</div></div></div>';
 }
 function ownerLink(uid, name){ return '<a class="place-link linklike" onclick="viewCommunityUser(\'' + attrStr(uid) + '\')">' + mpU(name || 'user') + '</a>'; } // ر٦٩ذ (N-060): الاسم نصًّا؛ شريحة الرجوع في مفكرتي فقط
@@ -506,6 +506,15 @@ async function sgShareWith(id){ if (__sgBusy) return; const g = sgById(id); cons
   live.forEach(function(m){ target.sharedWith.push(m.uid); target.sharedWithNames[m.uid] = m.nickname; }); const __r = await sgSaveTarget(target, kind, city); ensureCommunityNick(); if (__r === 'away') return; if (__r !== 'saved'){ if (__r === 'none'){ live.forEach(function(m){ const i = target.sharedWith.indexOf(m.uid); if (i >= 0) target.sharedWith.splice(i, 1); delete target.sharedWithNames[m.uid]; }); showToast('Could not save'); } sgReopen(); return; } /* د-٢ */ mpTrack.hit('share_link'); /* r121 (ق١٢-٠١-١١ ٣): «Shares sent» — يُعدّ بعد النجاح لا عند ضغط الزر */ showToast('Shared with ' + mpUt(g.name) + ' · ' + live.length + ' added' + goneTxt); sgReopen();
   } finally { __sgBusy = false; } } // لقطة: من يُضاف إلى المجموعة لاحقًا لا يرى هذا
 async function sgMemberAlive(m){ /* موجود إن كان له ملفّ عامّ، أو كان حجز اسمه المحفوظ في المجموعة له (حساب لم يبدّل اسمه ولم يُنشأ له ملفّ بعد). الخطأ يُرمى ولا يُعدّ غيابًا */ const pr = await mpData.profiles.get(m.uid); if (pr) return true; const key = String(m.nickname || '').trim().toLowerCase(); if (!key) return false; const nd = await mpData.nicknames.get(key); return !!(nd && nd.exists && (nd.data() || {}).uid === m.uid); } // لقطة: من يُضاف إلى المجموعة لاحقًا لا يرى هذا
+function shareModalHtml(title, names, gv, target){ /* r139: نص نافذة «Shared with» دالة مستقلة بلا أثر — ترسمها النافذة والشرح المتحرّك من مصدر واحد */
+  return '<div class="modal night"><div class="hdr"><button type="button" class="bk' + (gv ? '' : ' hidden') + '" onclick="sgView = null; sgReopen()">← Back</button><span class="ttl">' + (gv ? '👥 Group' : '🔗 Shared with') + '</span><button type="button" class="x" onclick="closeTripShareModal()" aria-label="Close">✕</button></div>' /* أ-٢ · القرار ١٠: نافذة «Shared with» على القشرة الليلية */
+    + (gv ? sgGroupHtml(gv) + '</div>' : '')
+    + (gv ? '' : '<label class="flabel">' + mpU(title) + ' — ' + (names.length ? names.length + ' ' + (names.length === 1 ? 'person' : 'people') : 'nobody yet') + '</label>'
+    + (names.length ? names.map(function(n){ return '<div class="sharerow"><span>👤 ' + mpU(n.name) + '</span><button type="button" class="btn btn-ghost" style="width:auto;margin:0;padding:5px 10px" onclick="removeShareFromModal(\'' + attrStr(n.uid) + '\')" title="Stop sharing">✕</button></div>'; }).join('') : '<div class="mp-empty mini">Share with someone by their username.</div>')
+    + '<button type="button" class="cta wide" style="margin-top:12px" onclick="addShareFromModal()"><b>＋</b> Add by username</button>'
+    + sgRowsHtml(target) /* r80 */
+    + '<button type="button" class="btn btn-ghost" onclick="closeTripShareModal()">Done</button></div>');
+}
 function openShareModal(kind, id){ // ر٦٩ز: نافذة «Shared with» واحدة للقائمة والرحلة (N-031 · N-034) · r80: المجموعات المحفوظة داخلها
   const isTrip = kind === 'trip'; const target = isTrip ? userTrips.find(t => t.id === id) : myCityListData; if (!target) return; if (isTrip) currentTripId = id;
   const bd = document.getElementById('tripShareBackdrop'); shareModalKind = kind;
@@ -513,13 +522,7 @@ function openShareModal(kind, id){ // ر٦٩ز: نافذة «Shared with» وا�
   const title = isTrip ? tripTitle(target) : ((allCities().find(function(x){ return x.id === cityListCityId; }) || {}).name || 'My list');
   if (!mpShareGroupsLoaded && !__sgEnsureTried){ __sgEnsureTried = true; sgEnsureLoaded().then(function(){ if (mpShareGroupsLoaded && shareModalKind === kind && bd.classList.contains('show')) openShareModal(kind, id); }); } /* r80: تُلتقط عند الدخول؛ د-٣: احتياط مرة واحدة فقط، وإعادة الفتح عند النجاح وحده (كان يدور إن تعذّرت القراءة) */
   const gv = sgView ? sgById(sgView) : null; if (sgView && !gv) sgView = null; try{ ensureCommunityNick(); }catch(_){} /* د-٤: الاسم يُكتب عند فتح النافذة لا عند أول مشاركة فقط */
-  bd.innerHTML = '<div class="modal night"><div class="hdr"><button type="button" class="bk' + (gv ? '' : ' hidden') + '" onclick="sgView = null; sgReopen()">← Back</button><span class="ttl">' + (gv ? '👥 Group' : '🔗 Shared with') + '</span><button type="button" class="x" onclick="closeTripShareModal()" aria-label="Close">✕</button></div>' /* أ-٢ · القرار ١٠: نافذة «Shared with» على القشرة الليلية */
-    + (gv ? sgGroupHtml(gv) + '</div>' : '')
-    + (gv ? '' : '<label class="flabel">' + mpU(title) + ' — ' + (names.length ? names.length + ' ' + (names.length === 1 ? 'person' : 'people') : 'nobody yet') + '</label>'
-    + (names.length ? names.map(function(n){ return '<div class="sharerow"><span>👤 ' + mpU(n.name) + '</span><button type="button" class="btn btn-ghost" style="width:auto;margin:0;padding:5px 10px" onclick="removeShareFromModal(\'' + attrStr(n.uid) + '\')" title="Stop sharing">✕</button></div>'; }).join('') : '<div class="mp-empty mini">Share with someone by their username.</div>')
-    + '<button type="button" class="cta wide" style="margin-top:12px" onclick="addShareFromModal()"><b>＋</b> Add by username</button>'
-    + sgRowsHtml(target) /* r80 */
-    + '<button type="button" class="btn btn-ghost" onclick="closeTripShareModal()">Done</button></div>');
+  bd.innerHTML = shareModalHtml(title, names, gv, target);
   bd.classList.add('show');
 }
 function openTripShareModal(id){ openShareModal('trip', id); }
