@@ -33,7 +33,7 @@ const MP_AR = {
   "Close": "إغلاق",
   "Menu": "القائمة",
   "Help": "المساعدة",
-  "How this screen works": "كيف تعمل هذه الشاشة",
+  "Help sections": "أقسام المساعدة",
   "My trips": "رحلاتي",
   "＋ Build a trip": "＋ إضافة رحلة جديدة",
   "All trips": "كل الرحلات",
@@ -2525,6 +2525,6 @@ function mpLangApply(){ /* يطبّق helpLang على الصفحة كلها — 
       mpTrObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: MP_TR_ATTRS }); } }
   else { if (mpTrObs){ mpTrObs.disconnect(); mpTrObs = null; } mpTrRestore(); }
 }
-function mpLangSet(lang){ helpLang = lang === 'ar' ? 'ar' : 'en'; try{ localStorage.setItem('mp_help_lang', helpLang); }catch(_){} mpLangApply(); }
+function mpLangSet(lang){ helpLang = lang === 'ar' ? 'ar' : 'en'; try{ localStorage.setItem('mp_help_lang', helpLang); }catch(_){} const hb = document.getElementById('helpBackdrop'); if (hb && hb.classList.contains('show')) setHelpLang(helpLang); /* r145 (المراجعة المستقلة — قيس): زر اللغة في الشريط العلوي والمساعدة مفتوحة كان يتركها نصفَ مترجمة */ else mpLangApply(); }
 function mpLangToggle(){ /* زر الشريط العلوي (ق١٢-٠٩-١١ · ١٤): يعرض اللغة الأخرى ويبدّل إليها */ mpLangSet(helpLang === 'ar' ? 'en' : 'ar'); }
 function mpLangDevice(){ /* ق١٢-٠٩-١٤: لغة الزائر الجديد لغة جهازه — عربي الجهاز يرى العربية، وغيره الإنجليزية */ try{ return (typeof navigator !== 'undefined' && String(navigator.language || '').toLowerCase().indexOf('ar') === 0) ? 'ar' : 'en'; }catch(_){ return 'en'; } }

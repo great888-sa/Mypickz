@@ -193,7 +193,7 @@ async function runOnboardingIfNeeded(){
   if (userListLoadFailed || !mpAccountReady()) return; /* r120: والحساب محمَّل */ /* و-١: الهوية لم تُقرأ — لا دليل ولا كتابة guideSeen على مستند لم نره */
   if (userListData.guideSeen === true){ markIntroSeen(); } /* و-٢: الحقيقة المخزَّنة تعيد العلم المحلي (localStorage + الكعكة) إن ضاع */
   else {
-    openHelpModal();
+    openHelpFor(); /* r145: أول حساب يفتح صفحة الأقسام */
     try{ await mpData.userLists.merge(currentUser.uid, { guideSeen: true }); userListData.guideSeen = true; markIntroSeen(); }catch(e){}
     const hb = document.getElementById('helpBackdrop');
     await new Promise(res => { const t = setInterval(() => { if (!hb.classList.contains('show')){ clearInterval(t); res(); } }, 300); });

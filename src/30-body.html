@@ -5,7 +5,7 @@
   <div class="mp-topbar" id="mpTopbar">
     <div style="display:flex; align-items:center; gap:8px; flex:1 0 auto; min-width:0;"><!-- r120 (ق١١-٢٥-٠٢): هذه المجموعة لا تنكمش — الشريحة هي التي تضيق ويُقصّ اسمها، فلا تُغطّى كلمة MyPickz بأي خط -->
       <button type="button" class="mp-burger" onclick="openAccountModal()" aria-label="Menu">☰</button>
-      <button type="button" class="mp-sym" id="mpHelpBtn" onclick="openHelpFor(currentTab)" aria-label="Help" title="How this screen works"><span class="mp-help-q" aria-hidden="true"></span><span class="mp-help-w">Help</span></button><!-- r124 (ق١٢-١٥-٠٣): كلمة Help بجوار علامة الاستفهام -->
+      <button type="button" class="mp-sym" id="mpHelpBtn" onclick="openHelpFor()" aria-label="Help" title="Help sections"><span class="mp-help-q" aria-hidden="true"></span><span class="mp-help-w">Help</span></button><!-- r124 (ق١٢-١٥-٠٣): كلمة Help بجوار علامة الاستفهام -->
       <button type="button" class="mp-sym" id="mpLangBtn" data-noar onclick="mpLangToggle()" aria-label="التبديل إلى العربية">عربي</button><!-- r123 (ق١٢-٠٩-١١ · ١٤): مبدّل اللغة مكان Symbols — زر واحد يعرض اللغة الأخرى؛ Symbols بابها داخل Help (يعدّل r87-2) -->
       <span class="mp-wordmark" style="margin-inline-start:auto; padding-inline-start:6px;">MyPickz</span>
     </div>
@@ -292,7 +292,7 @@
       <button type="button" class="dr-item" id="drCuratorItem" onclick="openFromDrawer(openCuratorRequest)"><span>⭐ Become a curator</span><span class="dim mini" id="drCuratorStatus">request ›</span></button>
       <div class="dr-head">App</div>
       <button type="button" class="dr-item" onclick="openFromDrawer(openSettings)"><span>⚙️ Settings</span><span class="dim mini">account · preferences ›</span></button>
-      <button type="button" class="dr-item" onclick="openFromDrawer(openHelpModal)"><span>❓ <span id="helpBtnLabel">Help</span></span><span class="dim mini">guide · share · contact ›</span></button>
+      <button type="button" class="dr-item" onclick="openFromDrawer(openHelpFor)"><span>❓ <span id="helpBtnLabel">Help</span></span><span class="dim mini">guide · share · contact ›</span></button>
       <button type="button" class="dr-item" onclick="openFromDrawer(openIconsGuide)"><span>🔣 Icons guide</span><span class="dim mini">what the symbols mean ›</span></button>
       <button type="button" class="dr-item" onclick="openFromDrawer(tkOpenImport)"><span>📥 Import from Google Maps</span><span class="dim mini">Takeout · one file ›</span></button><!-- أ-١٣ (r84): كان في Coming next -->
       <button type="button" class="dr-item" onclick="openFromDrawer(reportAppProblem)"><span>⚑ Report a problem</span><span class="dim mini">›</span></button>
