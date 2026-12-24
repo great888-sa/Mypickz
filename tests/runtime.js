@@ -15,7 +15,11 @@ try { puppeteer = require('puppeteer-core'); }
 catch (e) { console.log('FAIL  puppeteer-core not installed  →  npm i --no-save puppeteer-core'); process.exit(1); }
 
 const ROOT = path.resolve(__dirname, '..');
-const FILES = ['index.html', 'index-debug-test.html'].filter(f => fs.existsSync(path.join(ROOT, f))); // ر٧٣-ج (قرار المالك ٨ أكتوبر): الإنتاج القديم أُلغي حتى المرحلة د — يُفحص ما هو موجود
+/* r146 (ق١٢-٢٤-١٩ · ٢٣): صفحة الإنتاج مخرج بناء مختوم قد يتأخر دفعةً عن المصدر (تنتظر تجربة المالك). تُشغَّل هنا حين يساوي رقمها رقم المصدر — أي لحظة رفعها — وحين تتأخر تُترك: شُغّلت يوم كانت الحالية، وبصمتها يحرسها التدقيق §٢٣-ج */
+const __buildOf = f => { try{ return (/\nconst MP_BUILD = '(r[0-9]{1,4}[a-z]?)';/.exec(fs.readFileSync(path.join(ROOT, f), 'utf8')) || [])[1] || ''; }catch(_){ return ''; } };
+const __prodLags = fs.existsSync(path.join(ROOT, 'index.html')) && __buildOf('index.html') !== __buildOf('index-debug-test.html');
+if (__prodLags) console.log('INFO  index.html is ' + __buildOf('index.html') + ', the source is ' + __buildOf('index-debug-test.html') + ' — sealed production build, not re-run here');
+const FILES = ['index.html', 'index-debug-test.html'].filter(f => fs.existsSync(path.join(ROOT, f)) && !(f === 'index.html' && __prodLags)); // ر٧٣-ج (قرار المالك ٨ أكتوبر): الإنتاج القديم أُلغي حتى المرحلة د — يُفحص ما هو موجود
 // ر٥٨ (٣ سبتمبر ٢٠٢٦): القائمة انفصلت مشتركًا وخاصًّا بكل ملف — الإنتاج قبل نموذج الأفعال (القرار ٠٩)
 // ونسخة الاختبار بعده: loadFavorites تقاعدت بها وحلّت مداخل المفكرة والحفظ والمركّب الموقَّع.
 // ر٧٣-أب (١): render وloadCity (شاشة الدليل الموروثة) تقاعدتا بنسخة الاختبار — بقيتا للإنتاج حتى ترقيته.
@@ -25,7 +29,7 @@ const KEY_COMMON = [
   'saveTrip', 'toggleSuspendUser', 'openUsersModal', 'closeTripPickerModal', 'withAuthRetry', 'trackVisit'
 ];
 const KEY_PER_FILE = {
-  'index.html': ['loadFavorites', 'render', 'loadCity'],
+  'index.html': ['togglePlaceBookmark', 'toggleListBookmark', 'toggleTripSave', 'mpSendText', 'renderPlacesBody', 'openGeoStep', 'openAdminCustomCats', 'openMyStats', 'dashSet', 'dashBack', 'mpCloseAll'], /* r146: صفحة الإنتاج = المصدر نفسه بلا جزء التشخيص — المفاتيح نفسها (كانت قائمة ملف إنتاج قديم) */
   'index-debug-test.html': ['togglePlaceBookmark', 'toggleListBookmark', 'toggleTripSave', 'mpSendText', 'renderPlacesBody', 'openGeoStep', 'openAdminCustomCats', 'openMyStats', 'dashSet', 'dashBack', 'mpCloseAll'] // ب-٢-٢-أ: نافذة الإحصاءات والقشرة الموحَّدة
 };
 

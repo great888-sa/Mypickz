@@ -26,7 +26,9 @@ function stripComments(s){
 
 // ر٧٣-ج (قرار المالك ٨ أكتوبر — الخيار أ): ملف الإنتاج القديم أُلغي حتى المرحلة د؛ حين يغيب تُطبَّق الفحوص على نسخة الاختبار وحدها،
 // والإنتاج عند ترقيته = بناء الملمح prod من المصدر نفسه (§٢٣-ب يفحصه الآن في الذاكرة بلا نشر)
-const prod = fs.existsSync(path.join(ROOT, PROD)) ? read(PROD) : (console.log('INFO  ' + PROD + ' absent — production is built from src/ at stage D; checks apply to ' + TEST + ' only'), null);
+/* r146 (ق١٢-٢٤-١٩ · ٢٣ — الإنتاج يتحدّث بعد تجربة المالك): index.html حين يُنشر مخرج بناء مختوم قد يتأخر عن المصدر دفعةً — فلا تُطبَّق عليه فحوص المحتوى (كانت لملف إنتاج قديم يُحرَّر باليد، وتفشل على ملف متأخر عمدًا). يحرسه §٢٣-ج: بصمته في version-prod.json، ومطابقته الحرفية لبناء prod حين يساوي رقمُه رقم المصدر. محتواه مفحوص عبر نسخة الاختبار: الفرق بينهما جزء التشخيص وحده (§٢٣-ب) */
+const prodFile = fs.existsSync(path.join(ROOT, PROD)) ? fs.readFileSync(path.join(ROOT, PROD)) : null;
+const prod = null; console.log('INFO  ' + PROD + (prodFile ? ' is published — sealed build output, guarded by §23-ج; content checks apply to ' : ' absent — production not published yet; checks apply to ') + TEST + ' only');
 const test = read(TEST);
 if (!test) { finish(); }
 const FILES = prod ? [[PROD, prod], [TEST, test]] : [[TEST, test]];
@@ -1059,6 +1061,23 @@ function buildGuard(){
   for (const k of ['function initFirebase', 'function renderPlacesBody', 'function openAuthModal', 'const mpData = (function(){', 'const mpTrack = (function(){']) check(p.out.indexOf(k) > 0, T + 'prod profile keeps ' + k);
   const dTest = fs.readFileSync(path.join(ROOT, 'src', '91-timing.js'), 'utf8').length, dProd = fs.readFileSync(path.join(ROOT, 'src', '91-timing-prod.js'), 'utf8').length;
   check(t.out.length - p.out.length === dTest - dProd, T + 'prod differs from test exactly by the diagnostics part (' + (t.out.length - p.out.length) + ' chars)');
+  /* r146 (ق١٢-٢٤-٢٣): كل صفحة تقارن برقمها المنشور */
+  check(countOcc(p.out, "const MP_VERSION_FILE = 'version-prod.json';") === 1 && countOcc(t.out, "const MP_VERSION_FILE = 'version.json';") === 1 && countOcc(t.out, 'mpScGet(MP_VERSION_FILE)') === 1 && !/mpScGet\('version/.test(t.out), T + 'Self-check reads its own published number: version.json on the test page, version-prod.json on the production page');
+  /* (ج) صفحة الإنتاج المنشورة (r146): index.html و version-prod.json يُرفعان معًا · البصمة تطابق دائمًا · الرقم داخل الصفحة هو المعلن · لا تسبق المصدر · وحين يساوي رقمها رقم المصدر تطابق بناء prod حرفيًّا */
+  const vp = path.join(ROOT, 'version-prod.json'), hasV = fs.existsSync(vp);
+  if (!prodFile && !hasV){ pass(T + 'production page not published yet (no ' + PROD + ', no version-prod.json)'); return; }
+  if (!prodFile || !hasV){ fail(T + PROD + ' and version-prod.json are published together', (prodFile ? 'version-prod.json' : PROD) + ' is missing'); return; }
+  let vj = null; try{ vj = JSON.parse(fs.readFileSync(vp, 'utf8')); }catch(e){ vj = null; }
+  const pTxt = prodFile.toString('utf8'), inPage = (/\nconst MP_BUILD = '(r[0-9]{1,4}[a-z]?)';/.exec(pTxt) || [])[1] || '', cur = (/\nconst MP_BUILD = '(r[0-9]{1,4}[a-z]?)';/.exec(t.out) || [])[1] || '';
+  const sha = require('crypto').createHash('sha256').update(prodFile).digest('hex'); const num = function(b){ return parseInt(String(b).replace(/^r/, ''), 10) || 0; };
+  check(!!vj && typeof vj.build === 'string' && Object.keys(vj).sort().join(',') === 'build,sha256', T + 'version-prod.json parses and holds build and sha256 only');
+  if (!vj) return;
+  check(vj.sha256 === sha, T + PROD + ' is the file version-prod.json was written for (sha256) — not damaged in transit, not edited by hand, not paired with another build’s number', 'file ' + sha.slice(0, 12) + ' · declared ' + String(vj.sha256).slice(0, 12));
+  check(!!inPage && vj.build === inPage, T + 'the build number inside ' + PROD + ' is the one version-prod.json declares', 'page ' + inPage + ' · declared ' + vj.build);
+  check(!/__timingBox|TIMING — tap|BUILD:|mpTrack\._diag|manifest-test/.test(pTxt) && pTxt.indexOf("const MP_VERSION_FILE = 'version-prod.json';") > 0 && /profile=prod/.test(pTxt), T + PROD + ' is a production build: no timing panel, no test manifest, reads version-prod.json');
+  check(num(inPage) <= num(cur), T + 'the published production build is not ahead of the source', 'page ' + inPage + ' · source ' + cur);
+  if (inPage === cur) check(pTxt === p.out, T + PROD + ' (' + inPage + ') is byte-identical to build(prod) of this source');
+  else console.log('INFO  ' + T + PROD + ' is ' + inPage + ', the source is ' + cur + ' — production waits for the owner’s trial; integrity by sha256 only');
 }
 
 // ---------- §24 (ب-٢-١ · ٩ أكتوبر ٢٠٢٦): مفاتيح الإحصاء التي يكتبها التطبيق موجودة بالقائمة البيضاء المطابقة في القواعد ----------
@@ -1128,7 +1147,14 @@ function manifestGuard(){
   let m; try{ m = JSON.parse(fs.readFileSync(mp, 'utf8')); }catch(e){ fail(T + 'manifest.json parses', String(e && e.message || e)); return; }
   const su = String(m.start_url || ''); const file = su.replace(/^\.?\//, '').split(/[?#]/)[0];
   check(!!file && fs.existsSync(path.join(ROOT, file)), T + 'start_url names a file that exists in the repo (' + su + ')');
-  if (!prod) check(file === TEST, T + 'production not published yet ⇒ start_url is ' + TEST, 'found ' + su);
+  if (!prodFile) check(file === TEST, T + 'production not published yet ⇒ start_url is ' + TEST, 'found ' + su);
+  else check(file === PROD && String((m.share_target || {}).action || '').replace(/^\.?\//, '') === PROD, T + 'production is published ⇒ start_url and the share target are ' + PROD, 'found ' + su + ' · ' + ((m.share_target || {}).action || ''));
+  /* r146 (ق١٢-٢٤-٢٣): بيان صفحة الاختبار — الأيقونة المثبَّتة منها تفتحها هي لا صفحة الإنتاج */
+  const tp = path.join(ROOT, 'manifest-test.json'); let mt = null; try{ mt = JSON.parse(fs.readFileSync(tp, 'utf8')); }catch(e){ mt = null; }
+  const same = function(k){ return JSON.stringify((mt || {})[k]) === JSON.stringify(m[k]); };
+  check(!!mt && String(mt.start_url).replace(/^\.?\//, '') === TEST && String((mt.share_target || {}).action || '').replace(/^\.?\//, '') === TEST && mt.name !== m.name && ['display', 'background_color', 'theme_color', 'icons'].every(same), T + 'manifest-test.json opens the test page, carries its own name, and matches manifest.json in display, colours and icons');
+  const tSrc = fs.readFileSync(path.join(ROOT, 'src', '91-timing.js'), 'utf8'), pSrc = fs.readFileSync(path.join(ROOT, 'src', '91-timing-prod.js'), 'utf8');
+  check(/setAttribute\('href', 'manifest-test\.json'\)/.test(tSrc) && pSrc.indexOf('manifest-test') < 0 && countOcc(test, '<link rel="manifest" href="manifest.json">') === 1, T + 'only the test page switches its manifest link to manifest-test.json; the production page keeps manifest.json');
   const paper = (test.match(/--paper:(#[0-9A-Fa-f]{6})/) || [])[1];
   check(!paper || String(m.background_color || '').toUpperCase() === paper.toUpperCase(), T + 'splash background_color equals --paper (' + paper + ')', 'found ' + m.background_color);
 }
@@ -1286,7 +1312,7 @@ function faultGuard(){ /* r121 (ب-١١ · ب-١٤ · ب-١٥): منظومة ك�
   if (tt.indexOf("window.__mpBuild = 'M2-ID-' + MP_BUILD;") < 0) off.push('91-timing.js writes its own build number instead of MP_BUILD');
   const ign = rd('.assetsignore'); if (/(^|\n)\s*(version\.json|\*\.json)\s*(\n|$)/.test(ign)) off.push('.assetsignore keeps version.json out of the published site');
   /* السجل نفسه في النسختين: سطر الفعل يدخله من كليهما، وبلا لوحة ولا طباعة في الإنتاج */
-  if (tp.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim() !== 'function logTiming(label){ try{ mpDevNote(label); }catch(_){} }') off.push('91-timing-prod.js is no longer just “note the action in the device log”');
+  if (tp.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim() !== "const MP_VERSION_FILE = 'version-prod.json'; function logTiming(label){ try{ mpDevNote(label); }catch(_){} }") off.push('91-timing-prod.js is no longer just “name the production version file, and note the action in the device log”'); /* r146: + اسم ملف رقم الإنتاج */
   if (tt.indexOf('  try{ mpDevNote(label); }catch(_){}') < 0) off.push('91-timing.js does not feed the device log');
   if (rd('src/53-community-trips.js').indexOf('try{ mpDevSheet(title); }catch(_){}') < 0 || fault.indexOf("mpDevPush(mpDevTitleOk(title) ? 'sheet · ' + String(title) : 'sheet · *');") < 0 || fault.indexOf('if (mpDevTitleOk(t)) s += ') < 0) off.push('a sheet title that is not one of the fixed titles is not dropped whole (in the log and in the screen field)');
   if (!/"65-sort\.js", "66-fault\.js", "70-start\.js"/.test(cfg)) off.push('build.json does not place 66-fault.js after 65-sort.js');
@@ -1495,7 +1521,7 @@ function okCallsOf(src){ /* يستخرج نداءات ok(label, cond, …) بم�
   return out; }
 function pinGuard(){
   const PIN_PURE_MAX = 44;   /* فحوص نصّية خالصة (قيس ١٣ نوفمبر ٢٠٢٦) */
-  const PIN_CALLS_MAX = 1127; /* نداءات tplCount كلها (قيس ١٣ نوفمبر ٢٠٢٦: ١١٢٩، ثم رُفع تثبيتان من محطة r119 صارا ممتحنَين بالسلوك — ومنها اثنان في محطة الدخول الحقيقي: ربط المعالج المسمّى عند Firebase، لا يُمتحن بالسلوك في المحاكي لأن الإقلاع لا يجري فيه) */
+  const PIN_CALLS_MAX = 1125; /* نداءات tplCount كلها (قيس ١٣ نوفمبر ٢٠٢٦: ١١٢٩، ثم رُفع تثبيتان من محطة r119 صارا ممتحنَين بالسلوك — ومنها اثنان في محطة الدخول الحقيقي: ربط المعالج المسمّى عند Firebase، لا يُمتحن بالسلوك في المحاكي لأن الإقلاع لا يجري فيه) */
   const T = '§37d source-pin checks may only go down (axis 1): ';
   const j = fs.readFileSync(path.join(ROOT, 'tests', 'journey.js'), 'utf8'); const calls = okCallsOf(j);
   const pure = calls.filter(function(c){ let t = c.cond.replace(/\/\*[\s\S]*?\*\//g, ''); if (!/tplCount\(/.test(t)) return false; t = t.replace(/tplCount\(\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)(?:\s*\+\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"))*\s*,\s*\d+\s*\)\.ok/g, ''); return t.replace(/&&|[()\s!]/g, '') === ''; });
