@@ -1,6 +1,6 @@
 {
- "build": "M2-ID-r138",
- "at": "2026-12-22",
+ "build": "M2-ID-r144",
+ "at": "2026-12-24",
  "modes": [
   "network",
   "permission",
@@ -1698,7 +1698,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797926231210_16388"
+     "trips/trip_1798100819526_cutrb"
     ],
     "text": ""
    },
@@ -1723,7 +1723,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797926233326_0lf8a"
+     "trips/trip_1798100821702_y1c4p"
     ],
     "text": ""
    },
@@ -1737,7 +1737,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1797926234299_mneh4"
+     "trips/trip_1798100822745_6fgjq"
     ],
     "text": ""
    },
@@ -2867,7 +2867,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797926300911_e3ct1n"
+     "reports/r_1798100891655_zy6km2"
     ],
     "text": "Thanks — reported"
    },
@@ -2899,7 +2899,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1797926302759_id2evi"
+     "reports/r_1798100893485_mdiqju"
     ],
     "text": "Thanks — reported"
    },
@@ -3360,7 +3360,7 @@
     "changed": [
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "nicknames/faultnick1797926327565",
+     "nicknames/faultnick1798100918867",
      "stats/users"
     ],
     "text": "Account created ✓"
@@ -3389,7 +3389,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797926329154"
+     "nicknames/faultnick1798100920472"
     ],
     "text": "Account created ✓ | Account created ✓"
    },
@@ -3406,7 +3406,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1797926329884"
+     "nicknames/faultnick1798100921197"
     ],
     "text": "Account created ✓"
    },
@@ -3580,7 +3580,7 @@
    "why": "",
    "detail": {
     "text": "Could not sign out — you don't have access",
-    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×2 (لا تُعدّ على الفعل)"
+    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×1 (لا تُعدّ على الفعل)"
    },
    "group": "account",
    "kind": "write"
@@ -3926,7 +3926,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-22__2"
+     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-24__2"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3951,7 +3951,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-22__3"
+     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-24__3"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3965,7 +3965,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-22__4"
+     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-24__4"
     ],
     "text": "Thanks — we will look into it"
    },
