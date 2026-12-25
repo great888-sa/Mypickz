@@ -2,7 +2,7 @@
   "name": "MyPickz - دليل أماكني",
   "short_name": "MyPickz",
   "description": "أفضل المطاعم والمقاهي بمدنك المفضلة، منظمة حسب النوع",
-  "start_url": "./index-debug-test.html",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0F1B2A",
   "theme_color": "#162435",
@@ -19,7 +19,7 @@
     }
   ],
   "share_target": {
-    "action": "./index-debug-test.html",
+    "action": "./index.html",
     "method": "GET",
     "params": {
       "title": "share_title",
