@@ -132,7 +132,7 @@
       var bm = btn(rowM, 'Move'); press(bm); await wait(10); o.multiMove = [!!bm, document.querySelectorAll('#tmBody .tm-c:not([disabled])').length > 0];
       /* المراجعة ج (١): من يوم المدينة إلى الصينية بزر الورقة المرسوم، ثم من الصينية — الشبكة ليست مقفلة والمكان يعود إلى يوم */
       var byText = function(re){ return Array.prototype.find.call(document.querySelectorAll('#tmBody button'), function(b){ return re.test(b.textContent); }) || null; };
-      var toTray = byText(/No day yet/); press(toTray); await wait(10); var fT = tripFindEntry(TB.plan, tsm.id);
+      var toTray = byText(/Unassigned places/); press(toTray); await wait(10); var fT = tripFindEntry(TB.plan, tsm.id);
       tbMove(tsm.id); var freeT = document.querySelectorAll('#tmBody .tm-c:not([disabled])').length; press(document.querySelector('#tmBody .tm-c:not([disabled])')); await wait(10); if (__tm && __tm.step === 'pos'){ press(document.querySelector('#tmBody .tm-list .btn.on')); await wait(10); }
       var fB = tripFindEntry(TB.plan, tsm.id); o.multiTray = [!!toTray, fT && fT.where, freeT > 0, fB && fB.where]; try{ if (__tm) tripMoveDone(null); }catch(_){}
       /* المراجعة ج (٢): مكان مكتوب بديلًا لمكان مكتوب — يُحفظ، ويُحلّ مع صاحبه، ويُكتب في البرنامج؛ والبديل نفسه غير مقفل */

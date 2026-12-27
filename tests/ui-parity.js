@@ -23,7 +23,7 @@ const DOORS = [ /* أبواب الإضافة — الموضع نفسه والا�
   { key: 'saved', label: '＋ Add places', renderer: null, where: 'العرض المحفوظ بجوار ✏️ Edit — يفتح التحرير والمنتقي مفتوح', handler: 'openTripBuilder' },
 ];
 /* اسم معالج صف يظهر في راسم غير tbRowActs — كل موضع بسببه (يقرؤه التدقيق §41: ما ليس هنا يُحمرّ) */
-const STATIC_OUTSIDE = { tbDraftHtml: { tbMove: 'صينية «No day yet»: المكان بلا يوم ليس صف محطة — زره الوحيد Move يسأل اليوم والفترة' } };
+const STATIC_OUTSIDE = { tbDraftHtml: { tbMove: 'صينية «Unassigned places»: المكان بلا يوم ليس صف محطة — زره الوحيد Move يسأل اليوم والفترة' } };
 /* ما يُرسم في شاشة المحرّر (المرحلة ٢) خارج شريط أفعال الصف — «حدث:معالج» بسببه. تقيسه محطة «r110 · المراجعة المستقلة ب» على الشاشة المرسومة:
    زر جديد في المحرّر إمّا يدخل الشريط (tbRowActs، فيظهر في الشكلين) أو يُسمّى هنا لشكله بسببه — وإلا احمرّت المحطة. (كان زر يُضاف في راسم شكل واحد يمرّ بلا حارس.) */
 const OUTSIDE = {
@@ -35,7 +35,7 @@ const OUTSIDE = {
   city: {
     'click:tbPickDay': 'شرائح الأيام', 'click:tbVersion': 'شرائح الإيقاع (Calm · Balanced · Full)', 'click:tbVersionSheet': 'ورقة الإيقاع حين تضيق الشرائح',
     'click:tbRestAdd': 'إضافة استراحة بعد فترة — الفترات للمدينة وحدها', 'click:tbRestRemove': 'حذف الاستراحة', 'click:tripAltsOpen': 'طيّ البدائل وفتحها — البدائل للمدينة وحدها',
-    'click:tbMove': 'صينية «No day yet»: وضع مكان بلا يوم', 'click:tbAlert': 'خانة ملاحظة المحطة فوق شريط الأفعال — للمكان المحفوظ داخل المدينة (r135)', 'click:tbArrangeStart': 'الصينية: Arrange it myself', 'click:tbAutoFill': 'الصينية: Auto-fill the rest',
+    'click:tbMove': 'صينية «Unassigned places»: وضع مكان بلا يوم', 'click:tbAlert': 'خانة ملاحظة المحطة فوق شريط الأفعال — للمكان المحفوظ داخل المدينة (r135)', 'click:tbArrangeStart': 'الصينية: Arrange it myself', 'click:tbAutoFill': 'الصينية: Auto-fill the rest',
   },
   linear: {
     'click:tbSetOrder': 'ترتيب المسار (My order · Nearest first)', 'click:tbDTEndSheet': 'نقطة النهاية (＋ End point)', 'change:tbDTTime': 'وقت الانطلاق',

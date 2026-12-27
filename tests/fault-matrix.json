@@ -1,6 +1,6 @@
 {
- "build": "M2-ID-r146",
- "at": "2026-12-24",
+ "build": "M2-ID-r147",
+ "at": "2026-12-27",
  "modes": [
   "network",
   "permission",
@@ -1698,7 +1698,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1798134926831_7os2t"
+     "trips/trip_1798376763624_zopp1"
     ],
     "text": ""
    },
@@ -1723,7 +1723,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1798134928946_ibfpz"
+     "trips/trip_1798376765719_7zfnt"
     ],
     "text": ""
    },
@@ -1737,7 +1737,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "trips/trip_1798134929938_7gfmm"
+     "trips/trip_1798376766681_hjqmp"
     ],
     "text": ""
    },
@@ -1893,7 +1893,7 @@
    "v": "ok",
    "why": "",
    "detail": {
-    "text": "No places found in this file — is it the Takeout export of Maps › Saved?"
+    "text": "No places in this file — is it your Takeout file?"
    },
    "group": "import",
    "kind": "read"
@@ -2867,7 +2867,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1798134999545_ofzx3m"
+     "reports/r_1798376832037_vdq568"
     ],
     "text": "Thanks — reported"
    },
@@ -2899,7 +2899,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "reports/r_1798135001490_jpli27"
+     "reports/r_1798376833828_97cci5"
     ],
     "text": "Thanks — reported"
    },
@@ -3360,7 +3360,7 @@
     "changed": [
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-     "nicknames/faultnick1798135028230",
+     "nicknames/faultnick1798376858417",
      "stats/users"
     ],
     "text": "Account created ✓"
@@ -3389,7 +3389,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1798135029964"
+     "nicknames/faultnick1798376859974"
     ],
     "text": "Account created ✓ | Account created ✓"
    },
@@ -3406,7 +3406,7 @@
      "users/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "userLists/uBBBBBBBBBBBBBBBBBBBBBBBBBBB",
      "stats/users",
-     "nicknames/faultnick1798135030750"
+     "nicknames/faultnick1798376860685"
     ],
     "text": "Account created ✓"
    },
@@ -3580,7 +3580,7 @@
    "why": "",
    "detail": {
     "text": "Could not sign out — you don't have access",
-    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×1 (لا تُعدّ على الفعل)"
+    "bg": "كتابة قياسات خلفية وقعت في نافذة الخلية ×2 (لا تُعدّ على الفعل)"
    },
    "group": "account",
    "kind": "write"
@@ -3926,7 +3926,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-24__2"
+     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-27__2"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3951,7 +3951,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-24__3"
+     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-27__3"
     ],
     "text": "Thanks — we will look into it"
    },
@@ -3965,7 +3965,7 @@
    "why": "",
    "detail": {
     "changed": [
-     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-24__4"
+     "faultReports/uBBBBBBBBBBBBBBBBBBBBBBBBBBB__2026-12-27__4"
     ],
     "text": "Thanks — we will look into it"
    },
