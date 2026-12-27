@@ -91,7 +91,7 @@ function tripGuardRestore(trip, g){ Object.keys(trip).forEach(function(k){ delet
   try{ logTiming('PLAN-GUARD · ' + trip.id + ' · not saved' + (g.lost.length ? ' · ' + g.lost.length + ' place(s) would have left the plan unasked: ' + g.lost.slice(0, 4).join(', ') + (g.lost.length > 4 ? '…' : '') : '') + (g.shape ? ' · a day in your own order would have been redrawn' : '')); }catch(_){}
   try{ if (typeof tbGuardReload === 'function') tbGuardReload(trip); }catch(_){}
   try{ if (currentTab === 'Trips' && currentTripId === trip.id) renderMyTripsModal(); }catch(_){}
-  try{ mpSheet({ title: 'Kept as it was', noCancel: true, text: 'That step would have ' + (g.lost.length ? 'dropped ' + (g.lost.length === 1 ? mpUt(g.lost[0]) : g.lost.length + ' places (' + g.lost.slice(0, 3).map(mpUt).join(', ') + (g.lost.length > 3 ? '…' : '') + ')') + ' from the plan' : 'redrawn a day you ordered yourself') + ' without asking you — so it was not saved, and the plan is back as you last saved it. Diagnostics has a PLAN-GUARD line if you want to report it.', ok: 'OK' }); }catch(_){} }
+  try{ mpSheet({ title: 'Kept as it was', noCancel: true, text: 'That step would have ' + (g.lost.length ? 'dropped ' + (g.lost.length === 1 ? mpUt(g.lost[0]) : g.lost.length + ' places (' + g.lost.slice(0, 3).map(mpUt).join(', ') + (g.lost.length > 3 ? '…' : '') + ')') + ' from the plan' : 'redrawn a day you ordered yourself') + ', so it was not saved. The plan is back as you last saved it.', ok: 'OK' }); }catch(_){} }
 async function tripDiscard(trip){ tripGuardReset(trip.id); const j = tripSavedJson[trip.id]; const i = userTrips.findIndex(function(t){ return t.id === trip.id; }); if (j){ const old = JSON.parse(j); Object.keys(trip).forEach(function(k){ delete trip[k]; }); Object.assign(trip, old); if (i < 0) userTrips.push(trip); } else { if (i >= 0) userTrips.splice(i, 1); if (typeof TB !== 'undefined' && TB){ TB = null; const bd = document.getElementById('tripBuildBackdrop'); if (bd) bd.classList.remove('show'); try{ if (typeof tbSessionClear === 'function') tbSessionClear(); }catch(_){} /* r108: تخلّى عنها — لا تُعرض للاستعادة */ } } delete resolvedTripCache[trip.id]; try{ renderTripsBody(); }catch(_){} }
 const tripDeleting = {}; /* r120 (المراجعة المستقلة ٣٠): رحلات أُكّد حذفها — حفظٌ لها لم يبلغ كتابته يتوقف */
 const tripSaveFlying = new Set(); /* r120 (ق١١-١٧-٠٦): كتابات حفظ الرحلات التي في الطريق */
@@ -158,7 +158,7 @@ let activeTripAdded = [];   // أسماء ما أُضيف بهذه الجلسة 
 let activeTripAddedRefs = []; // r77: معرّفات المدخلات المضافة (للتراجع)
 function tripsEmptyGuideHtml(){ // بلا رحلة بالحساب: أبواب أربعة
   return '<div class="pl-guide"><div class="pl-guide-h">Start here — four ways to get a trip</div>'
-    + '<button type="button" class="pl-guide-row" onclick="openTripBuilder()"><b>1 · Build your first trip</b><span>City, days and your places — MyPickz drafts the days, you move what you like, then approve.</span></button>'
+    + '<button type="button" class="pl-guide-row" onclick="openTripBuilder()"><b>1 · Build your first trip</b><span>Choose a city, days and places — MyPickz drafts the days and you approve.</span></button>'
     + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'community\')"><b>2 · Bookmark a community trip</b><span>Other users\' public trips by city — bookmark the ones you like.</span></button>'
     + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'curators\')"><b>3 · Trips from curators</b><span>Active members whose favorites you may like</span></button>'
     + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'shared\')"><b>4 · Trips shared with you</b><span>By name, from one person — they stay between you two.</span></button>'
@@ -260,7 +260,7 @@ async function tripAutoPlace(trip, ref){
   const put = tripAddAuto(trip.plan, e, tripSpec(trip)); const slot = put.where !== 'tray'; let where; /* r107: الإضافة الواحدة — رحلة اليوم تأخذه محطةً في آخر مسارها (كان يُكتب في فترة لا تُعرض) */
   if (put.where === 'stop'){ const d = trip.plan.days[put.dayIdx]; where = (trip.plan.days.length > 1 ? tripDayLabel(d) + ' · ' : '') + 'stop ' + (put.index + 1) + ' · end of the route'; }
   else if (slot){ const d = trip.plan.days[put.dayIdx]; where = tripDayLabel(d) + ' · ' + TRIP_PERIOD_LABEL[put.period] + (put.where === 'alt' ? ' · alternative' : ''); }
-  else { where = e.geo ? 'Program full · in the tray · ' + trip.plan.tray.length : 'No pin · in the tray'; }
+  else { where = e.geo ? 'Program full · in Unassigned places · ' + trip.plan.tray.length : 'No pin · in Unassigned places'; }
   try{ mpTripCount('placesAdded', 1); if (!slot) mpTripCount('placesTrayed', 1); }catch(_){} /* r79 (ج · القرار ١٠) */
   try{ if (ref.sourceType === 'community' && ref.sourceUid && ref.sourceUid !== currentUser.uid && place && place.url){ mpTrack.statsPlaceList(ref.sourceUid + '_' + ref.cityId, place.url, 'trip_add'); if (typeof mpPlaceView === 'function') mpPlaceView(place.url, ref.cityId, ref.sourceUid + '_' + ref.cityId, place.name); /* r120 (ق١١-١٤-٠٨): إضافة مكان غيري إلى رحلة = أول تفاعل */ } }catch(_){} /* r115-د (٣): مكان من قائمة غيرك دخل رحلتي */
   // r78: لا علم مخزَّن للاكتمال — الرِّجل الجديدة بلا دقائق تجعل مسار اليوم «غير مكتمل» اشتقاقًا (التثبيت ٢)

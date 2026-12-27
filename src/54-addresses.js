@@ -125,7 +125,7 @@ function renderAddresses(){
   const catsMap = (cityId && addrData[cityId]) || {};
   let html = susp;
   if (!cityId){
-    html += '<div class="mp-empty">🔒<br>Start with your city.<br><span class="mini">Tap ＋ Add city, then add your home, work, clinic… only you can see them.</span></div>';
+    html += '<div class="mp-empty">🔒<br>Start with your city.<br><span class="mini">Tap ＋ Add city, then add your addresses. Only you can see them.</span></div>';
   } else {
     cats.forEach(cat => {
       const places = (catsMap[cat.id] && catsMap[cat.id].places) || [];
@@ -367,10 +367,10 @@ async function mpGoneFinish(){ /* r120 (ق١١-١٧-١٠): حساب دخل وش�
 function delDone(){ closeModalById('delBackdrop'); delCurStep = 1; } /* زر «Close» في شاشة النهاية */
 function delDialogForget(){ if (mpDeleting) return; const bd = document.getElementById('delBackdrop'); if (bd && bd.classList.contains('show')) bd.classList.remove('show'); delCurStep = 1; } /* حساب دخل: نافذة حذف بقيت من غيره (شاشة نهاية لم تُغلق · خطوة كُتبت فيها DELETE) لا تُعرض له (المراجعة ٢٤ — قيس) */
 function delStopped(btn, kind, left, o){ /* kind: 'left' بقي ما يوقف · 'auth' البيانات أُزيلت وحساب الدخول باقٍ · 'read' لم يُقرأ الحساب فلم يُحذف شيء · 'odd' خطأ غير متوقع */ btn.disabled = false; btn.textContent = 'Try again'; const el = document.getElementById('delLeft'); o = o || {};
-  const text = kind === 'auth' ? ((o.small ? 'Your data were removed — except some small records (such as a bookmark, a follow, a view or a request) that could not be — but the sign-in account could not be deleted. ' : 'Your data were removed, but the sign-in account could not be deleted. ') + (o.login ? 'Confirm your password again and try again.' : 'Check your connection and try again.'))
-    : kind === 'read' ? 'Your account could not be read from the server, so nothing was deleted. Check your connection and try again.'
-    : kind === 'odd' ? ('Deletion stopped on something unexpected (' + left + ') — your sign-in account is still here. Try again.')
-    : ('Deletion did not finish — your sign-in account is still here. Some of your content may already be deleted. Not removed yet: ' + left.join(' · ') + '. Check your connection and try again.');
+  const text = kind === 'auth' ? ('Your data were removed, but the sign-in account could not be deleted. ' + (o.login ? 'Confirm your password again and try again.' : 'Check your connection and try again.'))
+    : kind === 'read' ? 'Your account could not be read, so nothing was deleted. Try again.'
+    : kind === 'odd' ? ('Deletion stopped unexpectedly — your account is still here. Try again.')
+    : (left.length > 1 ? 'Deletion did not finish — your account is still here. Some of your data is not removed yet. Try again.' /* ق١٢-٢٧-٠٧: أكثر من نوع — جملة واحدة تُترجم؛ النوع الواحد يُسمّى */ : 'Deletion did not finish — your account is still here. Not removed yet: ' + left.join(' · ') + '. Try again.');
   if (el){ el.textContent = text; el.style.display = ''; } showToast(kind === 'auth' ? 'Your data were removed — the sign-in account is still here · try again' : (kind === 'read' ? 'Nothing was deleted — your account could not be read' : 'Deletion did not finish — your sign-in account is still here')); try{ logTiming('DELETE · stopped · ' + kind + (kind === 'left' ? ' · ' + left.join(' · ') : '')); }catch(_){ } }
 async function doAccountDelete(){
   const btn = document.getElementById('delGo'); if (!btn || btn.disabled) return;
@@ -446,7 +446,7 @@ async function doAccountDelete(){
     try{ localStorage.removeItem('mp_del_left_' + uid); }catch(_){ }
     if (currentUser && currentUser.uid !== uid) return; /* حساب آخر دخل وطلب حذف حساب الدخول في الطريق: شاشة «Account deleted» ليست له (المراجعة ٢٤ — قيس) */
     { const t = document.getElementById('delDoneText'); if (t) t.innerHTML = !small() ? 'Your account and all your data were permanently deleted.<br>Your nickname is now free for anyone to use.<br>Thank you for trying MyPickz.'
-        : 'Your account and your data were permanently deleted.<br>' + ((__some || carry) ? 'Some small records (such as a bookmark, a follow, a view or a request) may not have been removed.' : (__left + ' small record' + (__left === 1 ? '' : 's') + ' (such as a bookmark, a follow, a view or a request) could not be removed right now.')) + '<br>Your nickname is now free for anyone to use.<br>Thank you for trying MyPickz.'; }
+        : 'Your account and your data were permanently deleted.<br>' + ((__some || carry) ? 'Some small records may not have been removed.' : (__left + ' small record' + (__left === 1 ? '' : 's') + ' could not be removed right now.')) + '<br>Your nickname is now free for anyone to use.<br>Thank you for trying MyPickz.'; }
     delStep(3); openModalById('delBackdrop'); /* قيس (الكود القديم والجديد): معالج الخروج يغلق كل النوافذ عند زوال الحساب — فلم تُرَ شاشة النهاية قط. تُفتح هنا، ومعالج الخروج يُبقي نافذة الحذف وهي على خطوتها الثالثة */
   }catch(e){
     if (e === GONE) return; /* خرج صاحبها أو دخل غيره: لا رسالة لغير صاحبها */

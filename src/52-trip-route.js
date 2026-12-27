@@ -4,7 +4,7 @@
 let __tripRouteSaveTimer = null;
 function tripNavApp(){ const v = userListData && userListData.navApp; return TRIP_NAV_APPS.some(function(x){ return x[0] === v; }) ? v : 'google'; }
 function tripNavAppLabel(){ return (TRIP_NAV_APPS.find(function(x){ return x[0] === tripNavApp(); }) || TRIP_NAV_APPS[0])[1]; }
-async function tripNavAppSheet(){ const v = await mpSheet({ title: 'Navigate with', text: 'Chosen once — every Navigate button opens this app in the leg\'s mode (walk · transit · drive).', ok: 'Google Maps', alt: 'Apple Maps', alt2: 'Waze' }); const app = v === 'ok' ? 'google' : v === 'alt' ? 'apple' : v === 'alt2' ? 'waze' : null; if (!app) return; if (userListData) userListData.navApp = app; if (currentUser) try{ await mpData.userLists.merge(currentUser.uid, { navApp: app }); }catch(e){} renderMyTripsModal(); }
+async function tripNavAppSheet(){ const v = await mpSheet({ title: 'Navigate with', text: 'Chosen once — every Navigate button opens this app.', ok: 'Google Maps', alt: 'Apple Maps', alt2: 'Waze' }); const app = v === 'ok' ? 'google' : v === 'alt' ? 'apple' : v === 'alt2' ? 'waze' : null; if (!app) return; if (userListData) userListData.navApp = app; if (currentUser) try{ await mpData.userLists.merge(currentUser.uid, { navApp: app }); }catch(e){} renderMyTripsModal(); }
 function tripRouteDoc(trip, day){ trip.dayRoutes = trip.dayRoutes || {}; const k = String(day.n); const r = trip.dayRoutes[k] = trip.dayRoutes[k] || { leave: null, backBy: null, legs: {}, stays: {}, end: 'none' }; /* r110-أ: مسار يولد بعد r110 يحمل النهاية صريحةً ('none' حتى يختار) — الاستنتاج للمستندات السابقة وحدها */ r.legs = r.legs || {}; r.stays = r.stays || {}; return r; }
 function tripRouteQueueSave(trip){ clearTimeout(__tripRouteSaveTimer); __tripRouteSaveTimer = setTimeout(function(){ __tripRouteSaveTimer = null; tripRouteCountDone(trip); saveTrip(trip); }, 1000); }
 function tripRouteCountDone(trip){ try{ const r = tripRoutesSummary(trip); const k = 'mp_routed_' + trip.id; const was = parseInt(localStorage.getItem(k) || '0', 10) || 0; if (r.exact > was){ mpTripCount('daysRouted', r.exact - was); localStorage.setItem(k, String(r.exact)); } }catch(_){} } /* r110-أ: العدّاد على معناه — يوم اكتمل بدقائق كتبها صاحبه، لا بالتقدير */ /* r79 (ج · القرار ١٠): الأيام التي اكتمل مسارها تُعدّ مرة لكل يوم */ // الحفظ بتأخير ثانية كالمسودة (التثبيت ٤)
@@ -46,7 +46,7 @@ function tripRouteTabHtml(trip, day, city, readOnly){ // day = اليوم الم
   });
   if (!s.steps.length) h += '<div class="mp-empty mini">No stops this day — the route follows the plan.</div>';
   if (s.stops && !s.hasEnd) h += tripEndTailHtml(s, city, readOnly ? '' : 'tripRouteEndSheet()');
-  h += '<div class="tb-hint">' + (readOnly ? '' : 'Each leg starts from an estimate (≈, from distance and mode) — type the real minutes from your navigation app and they replace it; ↺ returns to the estimate. ') + 'The stay at each stop starts from the rhythm table. Nothing is assumed about where the day ends' + (readOnly ? '.' : ' — add an end point if you want the way back counted.') /* r120 (المحور ٤): عرض القراءة (العضو المسمّى · الموقوف) لا يدعو إلى فعل لا يملكه */ + '</div></div>'; /* r110-أ */
+  h += (readOnly ? '' : '<div class="tb-hint">Add an end point if you want the way back counted.</div>') /* ق١٢-٢٧-٠١: سطر واحد — وعرض القراءة بلا سطر */ + '</div>'; /* r110-أ */
   return h;
 }
 /* ═══ r110-أ: قطع مشتركة بين كل عروض المسار (المحرّر · تبويب المسار · عرض رحلة اليوم) — الرِّجل ونقطة النهاية تُرسمان من مكان واحد ═══ */
@@ -58,7 +58,7 @@ function tripEndRowHtml(st, timeText, editFn){ const start = st.endKind !== 'pla
 function tripEndTailHtml(s, city, fn){ /* آخر المسار حين لا خطوة نهاية: اختيار قائم لا يُرسم خطوةً (عودة واليوم ينتهي براحة في الإقامة · عودة ولا نقطة انطلاق) يُقال بسطره وزر تغييره — وإلا الصف السائل للمالك وحده (المراجعة المستقلة ٤ · ٦) */
   const edit = fn ? '<button type="button" class="chip sm" onclick="' + fn + '" aria-label="Change the end point">✎</button>' : '';
   if (s.endAtRest) return '<div class="tr-stay end"><span>🏨 <span class="dim">back to start — the day ends with the rest there</span></span>' + edit + '</div>';
-  if (s.endNoStart) return fn ? '<div class="tr-stay end"><span><span class="dim">“Back to start” is chosen, but there is no start point yet — set one in Setup</span></span>' + edit + '</div>' : '';
+  if (s.endNoStart) return fn ? '<div class="tr-stay end"><span><span class="dim">No start point yet — set one in Setup.</span></span>' + edit + '</div>' : '';
   return fn ? tripEndAddHtml(fn) : ''; }
 function tripEndAddHtml(fn){ return '<button type="button" class="tb-door tr-end-add" onclick="' + fn + '"><span>＋ End point<span class="tb-door-s">back to start, another point — or leave the day open</span></span><span>›</span></button>'; }
 let __tripEnd = null;

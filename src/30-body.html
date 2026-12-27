@@ -5,18 +5,23 @@
   <div class="mp-topbar" id="mpTopbar">
     <div style="display:flex; align-items:center; gap:8px; flex:1 0 auto; min-width:0;"><!-- r120 (ق١١-٢٥-٠٢): هذه المجموعة لا تنكمش — الشريحة هي التي تضيق ويُقصّ اسمها، فلا تُغطّى كلمة MyPickz بأي خط -->
       <button type="button" class="mp-burger" onclick="openAccountModal()" aria-label="Menu">☰</button>
-      <button type="button" class="mp-sym" id="mpHelpBtn" onclick="openHelpFor()" aria-label="Help" title="Help sections"><span class="mp-help-q" aria-hidden="true"></span><span class="mp-help-w">Help</span></button><!-- r124 (ق١٢-١٥-٠٣): كلمة Help بجوار علامة الاستفهام -->
+      <button type="button" class="mp-sym" id="mpHelpBtn" onclick="openHelpFor()" aria-label="Guide" title="Guide"><span class="mp-help-q" aria-hidden="true"></span><span class="mp-help-w">Guide</span></button><!-- r124 (ق١٢-١٥-٠٣): الكلمة بجوار علامة الاستفهام · r147 (ق١٢-٢٦-٠٣): Help صارت Guide / الدليل -->
       <button type="button" class="mp-sym" id="mpLangBtn" data-noar onclick="mpLangToggle()" aria-label="التبديل إلى العربية">عربي</button><!-- r123 (ق١٢-٠٩-١١ · ١٤): مبدّل اللغة مكان Symbols — زر واحد يعرض اللغة الأخرى؛ Symbols بابها داخل Help (يعدّل r87-2) -->
-      <span class="mp-wordmark" style="margin-inline-start:auto; padding-inline-start:6px;">MyPickz</span>
+      <button type="button" class="mp-wordmark mp-sharebtn" id="mpShareBtn" onclick="toggleShareMenu()" aria-haspopup="true" aria-label="Share link" title="Share link" style="margin-inline-start:auto; padding-inline-start:6px;"><span data-noar>MyPickz</span><span class="mp-sharemk" aria-hidden="true">🔗</span></button><!-- r147 (ق١٢-٢٥-١٩ · ٥٢ — المالك: «كتابة mypickz في الشريط علوي بجوارها [الرمز]، عند ضغطها تظهر قائمة خيارات المشاركة» · اسمه «رابط المشاركة»): مشاركة التطبيق خرجت من أسفل Help إلى الشريط -->
     </div>
     <button type="button" class="mp-idchip" id="accountChipBtn" onclick="toggleChipMenu()" style="display:none;">
       <span class="curmk" id="accountChipCur" style="display:none;"><svg class="cur-medal" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7.09 13.85 L5.6 22.5 l6.4 -3.2 l6.4 3.2 L16.91 13.85 A6.9 6.9 0 0 1 7.09 13.85 z"/><path fill-rule="evenodd" d="M12 1.5 a7.5 7.5 0 1 0 0 15 a7.5 7.5 0 1 0 0 -15 z M12 2.85 a6.15 6.15 0 1 0 0 12.3 a6.15 6.15 0 1 0 0 -12.3 z M12 3.95 a5.05 5.05 0 1 0 0 10.1 a5.05 5.05 0 1 0 0 -10.1 z M12 5.1 L12.97 7.67 L15.71 7.79 L13.57 9.51 L14.29 12.16 L12 10.65 L9.71 12.16 L10.43 9.51 L8.29 7.79 L11.03 7.67 z"/></svg></span><span class="lbl" id="accountChipLabel">Account</span><span class="sus" id="accountChipSus" style="display:none;">Suspended</span>
     </button>
-    <button type="button" class="mp-idchip" id="guestChipBtn" onclick="openGate()"><span class="mini-av" style="background:var(--ink-soft);">👤</span><span>Sign in</span></button>
+    <button type="button" class="mp-idchip" id="guestChipBtn" onclick="openGate()" aria-label="Sign in"><span class="mini-av" style="background:var(--ink-soft);">👤</span><span class="idc-t">Sign in</span></button>
     <!-- قرار المالك ٢٧ أغسطس: الشارة تفتح قائمة صغيرة (حسابي · خروج) — الدرج من ☰ الظاهر -->
     <div class="mp-chipmenu" id="chipMenu">
       <button type="button" onclick="closeChipMenu(); openAccountModal();">👤 My Account</button>
+      <a href="mailto:support@mypickz.app?subject=MyPickz%20Feedback" onclick="closeChipMenu();">✉️ Contact us</a><!-- r147 (ق١٢-٢٥-١٩): «تواصل معنا» من أسفل Help إلى قائمة اسم المستخدم -->
       <button type="button" onclick="closeChipMenu(); confirmLogout();">🚪 Log Out</button>
+    </div>
+    <div class="mp-chipmenu mp-sharemenu" id="shareMenu"><!-- r147: قائمة «رابط المشاركة» — للزائر والمسجَّل -->
+      <button type="button" onclick="closeShareMenu(); copyLink();">🔗 Copy app link</button>
+      <button type="button" onclick="closeShareMenu(); showQR();">🀄 Show QR code</button>
     </div>
   </div>
 
@@ -45,13 +50,13 @@
       <button type="button" class="pl-actbtn" id="plPasteBtn" onclick="plPasteUrl()" title="Paste what Google Maps shared">📋 Paste</button>
     </div>
     <div class="dim" id="plUrlLine" style="font-size:12px; margin-top:4px;"></div>
-    <div class="pl-sub" style="margin:4px 0 0;">In Google Maps: Share → Copy, then tap 📋 Paste — the name and area fill in.</div><!-- r125 (ق١٢-١٦-١٢): «No link? Just type the name below» حُذفت — الحفظ يشترط الرابط -->
+    <div class="pl-sub" style="margin:4px 0 0;">In Google Maps: Share → Copy, then tap 📋 Paste.</div><!-- r125 (ق١٢-١٦-١٢): «No link? Just type the name below» حُذفت — الحفظ يشترط الرابط -->
     <div class="tb-grid2" style="margin-top:2px;">
       <label class="flabel">Plus code<span style="display:flex; gap:6px; align-items:center;"><input id="plPlusCode" class="modal-input" dir="ltr" placeholder="GV74+C3 London" style="flex:1; text-align:left; margin-top:0;" autocapitalize="characters" autocorrect="off" onchange="plPlusChanged()"><button type="button" class="pl-actbtn" onclick="plPastePlusCode()" title="Paste the Plus code from the clipboard">📋</button></span></label><!-- r87 · r93-٣: الرمز يثبّت المكان ويقرأ الحي من موضعه -->
       <label class="flabel">Area<input id="plArea" class="modal-input" placeholder="reads from the pin · or type" style="margin-top:0;"></label>
     </div>
     <div id="plPlusErr" class="warn" style="font-size:12px; font-weight:700; margin-top:4px; display:none;"></div><!-- r94 (ق١٠-٢٩-٠٨): خطأ الرمز سطرًا ثابتًا لا toast عابرًا -->
-    <div class="dim" id="plPlusHint" style="font-size:11px; margin-top:4px;">In Google Maps: open the place, swipe its card up — under the address tap <b>Plus code</b> (it says Copied), then paste here: one exact pin, and the area reads from it.</div>
+    <div class="dim" id="plPlusHint" style="font-size:11px; margin-top:4px;">In Google Maps, tap the <b>Plus code</b> under the address, then paste it here.</div>
     <label class="flabel">Name</label>
     <input id="plName" class="modal-input" placeholder="reads from the link · or type it">
     <div id="plEvBox" style="display:none;"><!-- r126: وضع الفعالية (للمنتقي) — يظهر مكان التصنيف ومربع Picks الحر -->
@@ -286,14 +291,13 @@
         </div>
         <button type="button" class="x" onclick="event.stopPropagation(); closeAccountModal()" aria-label="Close">✕</button>
       </div>
-      <div class="dr-head">Me</div>
+      <div class="dr-head">My account</div><!-- r147 (ق١٢-٢٥-٥٢ — المالك: «أنا غير مناسب» ← «حسابي») -->
       <button type="button" class="dr-item" onclick="openFromDrawer(openMyStats)"><span>📊 My dashboard</span><span class="dim mini">reach · lists · trips ›</span></button>
       <button type="button" class="dr-item" id="drFollowersItem" style="display:none;" onclick="openFromDrawer(curOpenFollowers)"><span>👥 Followers</span><span class="dim mini" id="drFollowersCount">›</span></button>
       <button type="button" class="dr-item" id="drCuratorItem" onclick="openFromDrawer(openCuratorRequest)"><span>⭐ Become a curator</span><span class="dim mini" id="drCuratorStatus">request ›</span></button>
       <div class="dr-head">App</div>
       <button type="button" class="dr-item" onclick="openFromDrawer(openSettings)"><span>⚙️ Settings</span><span class="dim mini">account · preferences ›</span></button>
-      <button type="button" class="dr-item" onclick="openFromDrawer(openHelpFor)"><span>❓ <span id="helpBtnLabel">Help</span></span><span class="dim mini">guide · share · contact ›</span></button>
-      <button type="button" class="dr-item" onclick="openFromDrawer(openIconsGuide)"><span>🔣 Icons guide</span><span class="dim mini">what the symbols mean ›</span></button>
+      <button type="button" class="dr-item" onclick="openFromDrawer(openHelpFor)"><span>📖 <span id="helpBtnLabel">Guide</span></span><span class="dim mini">›</span></button><!-- r147 (ق١٢-٢٦-٠٣ · ٠٥): البند هو الدليل نفسه الذي يفتحه «؟» في الشريط — بلا كلمة تفريق؛ وبند «Icons guide» المستقل حُذف (الأيقونات جزء من الدليل) -->
       <button type="button" class="dr-item" onclick="openFromDrawer(tkOpenImport)"><span>📥 Import from Google Maps</span><span class="dim mini">Takeout · one file ›</span></button><!-- أ-١٣ (r84): كان في Coming next -->
       <button type="button" class="dr-item" onclick="openFromDrawer(reportAppProblem)"><span>⚑ Report a problem</span><span class="dim mini">›</span></button>
       <div id="drawerOwner" data-noar style="display:none;">
@@ -402,7 +406,7 @@
   <div class="modal-backdrop" id="communityBackdrop">
     <div class="modal" style="max-width:460px;">
       <h3 style="text-align:center;">🌍 Community Lists</h3>
-      <p style="font-size:11px; color:var(--ink-soft); text-align:center; margin:0 0 12px;">Browse public lists shared by other users. Hospitals & Clinics, Personal, and Others are never shown here.</p>
+      <p style="font-size:11px; color:var(--ink-soft); text-align:center; margin:0 0 12px;">Public lists from other users. Private categories are never shown here.</p>
       <div id="communityBody"></div>
       <button class="btn btn-ghost" style="margin-top:10px;"  onclick="closeCommunityModal()">Close</button>
     </div>
@@ -410,10 +414,8 @@
 
   <div class="modal-backdrop" id="helpBackdrop">
     <div class="modal night" style="max-width:480px;">
-      <div class="hdr"><button type="button" class="bk" id="helpBackBtn" onclick="closeHelpModal()">← Back</button><span class="ttl">❓ Help</span><button type="button" class="x" onclick="mpNoReopenFor('helpBackdrop'); closeHelpModal()" aria-label="Close">✕</button></div><!-- ب-٢-٢-أ٢: القشرة — Back للدرج (حين يُفتح منه) · ✕ يغلق الكل -->
+      <div class="hdr"><button type="button" class="bk" id="helpBackBtn" onclick="closeHelpModal()">← Back</button><span class="ttl">Guide</span><button type="button" class="x" onclick="mpNoReopenFor('helpBackdrop'); closeHelpModal()" aria-label="Close">✕</button></div><!-- ب-٢-٢-أ٢: القشرة — Back للدرج (حين يُفتح منه) · ✕ يغلق الكل -->
       <div class="pseg"><button type="button" class="chip" id="helpLangEnBtn" onclick="setHelpLang('en')">EN</button><button type="button" class="chip" id="helpLangArBtn" onclick="setHelpLang('ar')">عربي</button></div>
-      <button type="button" class="dash-door help-guide" id="helpSymbolsDoor" onclick="closeHelpModal(); openSymbols()"><span class="hg-ic" aria-hidden="true">🔣</span><span class="hg-tx"><b>Icons guide</b><span class="hg-sub">What each button and status means</span></span><span>›</span></button><!-- r123 (ق١٢-٠٩-١١ · ١٤): باب Symbols صار هنا — كان زرًّا في الشريط العلوي · r124 (ق١٢-١٥-٠٣ · ٠٤): بطاقة بارزة باسم الدرج نفسه «Icons guide» -->
-      <h3 id="helpTitle" style="text-align:center;"></h3>
       <div id="helpSections"></div>
       <button class="btn btn-brass" style="margin-top:14px;"  onclick="closeHelpModal()" id="helpCloseBtn">إغلاق</button>
     </div>

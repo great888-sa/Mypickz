@@ -552,7 +552,7 @@ function addrModalDelete(){ if (!addrEditRef) return; const r = addrEditRef; clo
    ورقة «Not saved» بخيارين: Retry (مرة واحدة تلقائيًّا) أو Discard (استعادة آخر حفظ)؛ وإن أُبقي التعديل يُوسم «Unsaved» في سطر السياق وفي window.__mpUnsaved (عقد Diag/المصفوفة) حتى ينجح حفظ */
 /* r134 (م-١٢ · م-١٣ · م-١٤ · ق١٢-٢١-٠٥ … ٠٧): الحساب الموقوف — ورقة بارزة بنص واحد معتمد: مرة بعد الدخول، وعند كل باب فعل يرفضه (بدل سطر صغير يمرّ). الدخول والتصفح كما هما، ولا تغيير في القواعد.
    الأبواب نحو ثلاثين وكلها ترفض بجملة تبدأ بـ«Your account is suspended» — فالتحويل في showToast نفسه: باب واحد لا ثلاثون تعديلًا. ورقة قائمة تنتظر جوابًا لا تُقطع (mpSheet يحسم المعلّقة بـnull): يبقى السطر الصغير */
-const MP_SUSP_TITLE = 'Your account is suspended'; const MP_SUSP_TXT = 'To object, to ask for time to fix the violation, or to ask for your account to be deleted, write to support@mypickz.app.';
+const MP_SUSP_TITLE = 'Your account is suspended'; const MP_SUSP_TXT = 'To object or ask for your account to be deleted, write to support@mypickz.app.';
 let mpSuspShownGen = -1, mpSuspOpening = -1;
 /* ═══ r136 (ق١٢-٢١-١٦ · قياس المالك ٢١ ديسمبر: «Print · PDF» على iPhone خرج نصًّا لا تقريرًا — Safari يعلن نهاية الطباعة فور فتح ورقتها فتُفرَّغ الحاوية ويُطبع التطبيق نفسه): ملف PDF حقيقي يُصنع هنا من صور الصفحات نفسها — بلا طباعة المتصفح وبلا مكتبة. كل صفحة بمقاس صورتها (عرض A4 والطول بنسبتها) فلا تنقسم صفحة على ورقتين. الصورة JPEG على أرضية بيضاء (JPEG بلا شفافية). ═══ */
 const MP_PDF_W = 595.28, MP_PDF_Q = 0.92;
@@ -582,7 +582,7 @@ function mpSuspSheet(){ try{ if (typeof __sheetResolve !== 'undefined' && __shee
 /* المراجعة المستقلة (١ · ٩): الورقة مرة بعد الدخول «تُحسب» حين يجيب عنها المستخدم لا حين تُفتح — ورقة تنتظر جوابًا تؤجّلها، وورقة أخرى تفتح فوقها (إنذار المحتوى عند الدخول يحسمها بـnull) لا تستهلكها: تُعاد بعد جواب تلك (92-init) */
 function mpSuspNoticeOnce(){ if (!currentUser || currentUserSuspended !== true) return false; const gen = mpSessionGen; if (mpSuspShownGen === gen || mpSuspOpening === gen) return false; const p = mpSuspSheet(); if (!p) return false; mpSuspOpening = gen; Promise.resolve(p).then(function(v){ if (mpSuspOpening === gen) mpSuspOpening = -1; if (v !== null && v !== undefined && v !== true) mpSuspShownGen = gen; }, function(){ if (mpSuspOpening === gen) mpSuspOpening = -1; }); return true; }
 function mpSuspToast(msg){ return currentUserSuspended === true && /^Your account is suspended/.test(String(msg || '')) && !!mpSuspSheet(); }
-const MP_NOT_SAVED_TXT = 'Save again when you’re back online. Leaving this page or closing the app before that may discard the change.';
+const MP_NOT_SAVED_TXT = 'Save again when you’re back online, or the change may be lost.';
 const mpUnsaved = { places: false, trips: false, addresses: false }; const mpSaveStreak = { places: 0, trips: 0, addresses: 0 };
 function mpUnsavedSet(k, on){ mpUnsaved[k] = !!on; window.__mpUnsaved = !!(mpUnsaved.places || mpUnsaved.trips || mpUnsaved.addresses); mpUnsavedPaint(); /* r134 */ }
 function mpSaveOk(k){ mpSaveStreak[k] = 0; mpUnsavedSet(k, false); }
@@ -611,7 +611,7 @@ let mpLeaveNoteDone = false;
 function mpLeaveNoteShow(){ if (mpLeaveNoteDone) return; mpLeaveNoteDone = true; /* مرة في التحميل — عند أول معرفة بحال الدخول */ try{ const j = JSON.parse(sessionStorage.getItem('mp_leave_note') || 'null'); sessionStorage.removeItem('mp_leave_note'); if (j && j.m && MP_LOAD_T0 - j.at < 20000) showToast(String(j.m)); /* عمرها يُحسب إلى بدء هذا التحميل لا إلى لحظة العرض — تحميل بطيء لا يُسقطها (المراجعة المستقلة ٦) */ }catch(_){} }
 function mpHadUserBoot(){ try{ const v = sessionStorage.getItem('mp_had_user') === '1'; sessionStorage.removeItem('mp_had_user'); return v; }catch(_){ return false; } } /* تُقرأ مرة وتُمسح: للتحميل الذي يلي الخروج وحده */
 const MP_SUSPENDED_REQUEST = 'Your account is suspended — a curator request can’t be sent while it is.';
-const MP_SUSPENDED_IMPORT = 'Your account is suspended — an import can’t be saved while it is, so the file is not read.';
+const MP_SUSPENDED_IMPORT = 'Your account is suspended — an import can’t be saved.';
 const MP_SHARE_MAX = 200; /* r121 (ب-٥ · قواعد v3.19 ٧): قائمة أو رحلة تُشارَك بالاسم مع ٢٠٠ على الأكثر — القاعدة ترفض ما زاد، فالرسالة قبل الطلب لا بعد رفضه */
 function mpShareFullMsg(kind){ return 'A ' + kind + ' can be shared with up to ' + MP_SHARE_MAX + ' people — remove someone first'; }
 const MP_LIMITS = { name: 120, area: 80, note: 2000, pick: 200, picks: 20, report: 200, request: 300, nickname: 24, phone: 40, tripName: 80, stay: 120, tagline: 40, bio: 200, contact: 300, impression: 300, stopName: 120, stopAbout: 500, legNote: 200, sheet: 60, hlTitle: 40, hlBlurb: 120, evAbout: 120, evPickText: 200 };
