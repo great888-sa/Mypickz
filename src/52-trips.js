@@ -66,7 +66,7 @@ function refreshTripCityPick(){ // المحدد يُملأ من رحلاتك ف�
   host.innerHTML = tripCityPanelOpen
     ? pickerPanel({ id: 'tripCity', title: 'Filter by city', filterPlaceholder: 'Type a city…', onPick: 'pickTripCity', onClose: 'tripToggleCityPanel(false)',
         items: [{ id: '', name: 'All trips', count: (userTrips || []).filter(function(t){ return !t.dayPlan; }).length, selected: !tripCityFilter }]
-          .concat(Object.keys(seen).map(function(id){ return { id: id, name: seen[id], u: true, count: cnt[id], selected: tripCityFilter === id }; })) })
+          .concat(Object.keys(seen).map(function(id){ return { id: id, name: seen[id], alt: pickerCityAlt(id) /* r149: الاسم العربي لمدينتي يجدها في اللوحة */, u: true, count: cnt[id], selected: tripCityFilter === id }; })) })
     : '';
 }
 function renderTripsBody(){

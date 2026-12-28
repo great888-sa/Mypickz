@@ -361,6 +361,21 @@ const __pk = {};
 function pickerNormalize(s){
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 }
+const MP_AR_LET = '\u0620-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u06EE\u06EF\u06FA-\u06FC\u06FF\u0750-\u077F\u0870-\u0887\u08A0-\u08C9'; /* r149 (المراجعة المستقلة الرابعة): حروف الخط العربي كلها — العربية والفارسية والأردية والكردية وملاحقها. كانت الفئة \u0621-\u064A\u0671-\u06D3 تُسقط بعضها («ە» الكردية)، وتوسيعها بعد أن تُخزَّن مفاتيح يُيتّم سجلاتها — فوُسّعت الآن قبل أول مفتاح */
+const __mpArRe = new RegExp('[' + MP_AR_LET + ']'), __mpKeyStrip = new RegExp('[^a-z0-9' + MP_AR_LET + ']', 'g');
+function mpHasAr(s){ /* في النص (أو المفتاح) حرف من الخط العربي */ return __mpArRe.test(String(s || '')); }
+function mpNameKey1(s){ /* ⚠ **مفتاح مخزَّن — لا يُغيَّر**: معرّف مستند سجل هوية الأماكن للاسم العربي («ka…» في mpData.identity.keyOf) يُحسب منه، فأي تعديل هنا ينقل كل مفتاح عربي بصمت وييتّم سجلاته (المراجعة المستقلة الرابعة). لتغيير سلوك البحث عدّل mpSearchKey وحدها، ولتغيير المفتاح المخزَّن أنشئ mpNameKey2 بسابقة مفتاح جديدة. محطة r149 تثبّت مفاتيح محسوبة حرفيًّا.
+   التطبيع: اللاتيني كما في pickerNormalize، ومعه العربية: أشكال العرض (ﻻ وأخواتها) تُرد إلى حروفها، ثم التفكيك (NFD) يفصل الهمزات عن حروفها فتتوحد (أ إ آ ٱ ← ا · ؤ ← و · ئ ← ي) ويسقط التشكيل والتطويل، ثم ة ← ه · ى ← ي · ک ← ك · ی ← ي · ە ← ه (الهاء الفارسية بهمزتها «ۀ» يفككها NFD إلى «ە»، فتُرد إلى الهاء كما تُرد أ إلى ا — تأكيد المراجعة المستقلة الرابعة)، والأرقام العربية والفارسية ← لاتينية */
+  return String(s || '').replace(/[\uFB50-\uFDFF\uFE70-\uFEFC]/g, function(c){ return c.normalize('NFKD'); }).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, '').replace(/ٱ/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ک/g, 'ك').replace(/ی/g, 'ي').replace(/ە/g, 'ه').replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); }).replace(__mpKeyStrip, '');
+}
+function mpSearchKey(s){ /* r148 (ق١٢-٢٨-٠٤): مفتاح البحث — اليوم هو مفتاح الاسم نفسه (mpNameKey1). pickerNormalize باقية كما هي لمفاتيح البيانات والتطابقات اللاتينية (قيس: كانت تُسقط العربية كلها فلا يصفّي البحث شيئًا) */ return mpNameKey1(s); }
+const __mpArG = new RegExp('[' + MP_AR_LET + ']', 'g');
+function mpNameParts(s){ /* r150 (ق١٢-٢٨-١١): جزءا الاسم للمقارنة — اللاتيني والعربي. اسم بلا حروف عربية: جزؤه اللاتيني pickerNormalize حرفيًّا (فمقارنة الأسماء اللاتينية كما كانت)، واسم فيه حروف عربية: حروفه العربية جزء، ولاتينيّه وأرقامه جزء (الأرقام العربية تُرد لاتينية) */ const k = mpNameKey1(s); if (!mpHasAr(k)) return { l: pickerNormalize(s), a: '' }; return { l: k.replace(__mpArG, ''), a: k.replace(/[a-z0-9]/g, '') }; }
+function mpPartsSame(x, y){ /* اسمان متطابقان: كما كان بالجزء اللاتيني (متساويان وغير فارغين) — إلا إذا اختلف جزآهما العربيان؛ والاسمان بلا جزء لاتيني يتطابقان إذا تساوى جزآهما العربيان. كانت المقارنة بالجزء اللاتيني وحده: «مطعم 5» = «مقهى 5»، واسمان عربيان متطابقان لا يتطابقان (قيس على r149). لا تطابق بين اسم عربي واسمه مع رقم أو كلمة لاتينية («بوابة 3» ≠ «بوابة» كما «Gate 3» ≠ «Gate» — المراجعة المستقلة) */ if (!x || !y) return false; if (x.a && y.a && x.a !== y.a) return false; if (x.l || y.l) return x.l === y.l; return !!x.a && x.a === y.a; }
+function mpNameSame(a, b){ return mpPartsSame(mpNameParts(a), mpNameParts(b)); }
+function mpNameSameOrText(a, b){ /* كالمطابقة، ولاسمين بلا أي جزء (حروف أخرى: 東京) بالنص نفسه — لمواضع كانت تعدّ كل اسمين بلا مفتاح متساويين */ const x = mpNameParts(a), y = mpNameParts(b); if (x.l || x.a || y.l || y.a) return mpPartsSame(x, y); const t = String(a == null ? '' : a).trim().toLowerCase(); return !!t && t === String(b == null ? '' : b).trim().toLowerCase(); }
+function mpSearchQ(q){ /* مفتاح السؤال: كلماته المكتوبة بمفاتيحها، بينها مسافة — نص فارغ إن لم يبق ما يُبحث به */ return String(q || '').split(/\s+/).map(mpSearchKey).filter(Boolean).join(' '); }
+function mpSearchHas(text, qKey){ /* كل كلمة من السؤال موجودة في النص (بأي ترتيب) — فالاسم «Al Baik البيك Jeddah» يجده «baik jeddah» كما يجده «البيك» (المراجعة المستقلة ٢٨ ديسمبر: المفتاح الواحد المتصل كان يفصل اللاتيني بالعربي) */ const hay = mpSearchKey(text); return String(qKey || '').split(' ').every(function(t){ return hay.indexOf(t) >= 0; }); }
 function pickerKeys(s){
   const full = pickerNormalize(s);
   const stripped = pickerNormalize(String(s || '').toLowerCase().replace(/^(al|ar|el|as|ad|an|az|at|ash|ath)[\s'-]+/, ''));
@@ -376,8 +391,16 @@ function pickerNearest(name, candidates){
   return bd <= 2 ? best : null;
 }
 function mpByName(a, b){ /* r120 (ق١١-٢٤-٠٣): قوائم المدن بترتيب الأحرف — بلا فرق بين حرف كبير وصغير ولا بحركة */ return String((a && a.name) || '').localeCompare(String((b && b.name) || ''), 'en', { sensitivity: 'base', numeric: true }); }
+const __pkAr = Object.create(null); /* اسم العنصر ← ترجمته المعروضة في الواجهة العربية (مرة واحدة لكل اسم) */
+function pickerArName(name){ const k = String(name || ''); if (__pkAr[k] === undefined) __pkAr[k] = (typeof mpArOf === 'function' && mpArOf(k)) || ''; return __pkAr[k]; }
+function pickerSameName(a, b){ /* r149: تطابق اسمين في لوحات الاختيار — اللاتيني كما كان (مفتاح pickerNormalize)، والعربي بمفتاح البحث، وما لا مفتاح له (حروف أخرى) بنصه (كان مفتاحا الاسمين فارغين فيتطابق أي اسمين) */ const x = mpSearchKey(a), y = mpSearchKey(b); if (x || y) return x === y; const p = String(a == null ? '' : a).trim().toLowerCase(); return !!p && p === String(b == null ? '' : b).trim().toLowerCase(); }
+function pickerCityAlt(c){ /* r149: الاسم العربي المحفوظ للمدينة (من المعجم) بديلًا تبحث به لوحات المدن — من العنصر نفسه إن حمله، وإلا من «مدني» بمعرّفه (مدن الآخرين التي ليست في مدني بلا اسم عربي هنا) */ const id = (c && typeof c === 'object') ? c.id : c; let ar = (c && typeof c === 'object' && c.nameAr) || ''; if (!ar && id != null && id !== '' && typeof cityListAllCities === 'function'){ const o = cityListAllCities().find(function(x){ return x && x.id === id; }); ar = (o && o.nameAr) || ''; } return (ar && mpHasAr(ar)) ? [ar] : undefined; /* اسم «عربي» في المعجم بحروف لاتينية (Aţ Ţūr) لا يُحمل بديلًا — فالسؤال اللاتيني نتيجته كما كانت */ }
+const __pkHay = (typeof WeakMap === 'function') ? new WeakMap() : null; /* عنصر اللوحة ← مفتاح بحثه (اسمه · ترجمته المعروضة · بدائله) — يُحسب مرة لا مع كل حرف */
+function pickerHayKey(it, tr){ if (!it) return ''; const want = !!(tr && !it.u); /* u: نص مستخدم يُعرض بلا ترجمة فلا يُطابَق بترجمة */ const c = __pkHay && __pkHay.get(it); if (c && c.t === want) return c.k; const k = [it.name, want ? pickerArName(it.name) : ''].concat(it.alt || []).map(mpSearchKey).filter(Boolean).join('|'); /* «|» بين الأجزاء: كلمة السؤال لا تُطابق عبر حدّ اسمين */ if (__pkHay && it && typeof it === 'object') __pkHay.set(it, { t: want, k: k }); return k; }
 function pickerFilterItems(items, q){
-  const n = pickerNormalize(q);
+  const n = pickerNormalize(q); const a = mpSearchQ(q);
+  if (mpHasAr(a)){ /* r149 (ق١٢-٢٨-٠٧): سؤال فيه حروف عربية — يطابق بكلماته اسم العنصر، وبدائله (أسماء المعجم العربية · الاسم العربي للمدينة)، واسمه كما يظهر بالعربية في الواجهة (للقوائم القصيرة: التصنيفات والأقسام). كان السؤال العربي لا يصفّي شيئًا. وإن لم يطابق شيئًا فالنتيجة ما كانت قبل r149 حرفيًّا (المراجعة المستقلة الرابعة): سؤال عربي خالص ← القائمة كلها (لوحة بلا أسماء عربية لا تقول «لا يوجد» لما هو موجود باسمه اللاتيني)، وسؤال فيه لاتيني ← المسار اللاتيني أدناه */
+    const list = items || [], tr = list.length <= 400, ws = a.split(' '); const hit = list.filter(function(it){ const h = pickerHayKey(it, tr); return !!h && ws.every(function(w){ return h.indexOf(w) >= 0; }); }); if (hit.length) return hit; }
   if (!n) return (items || []).slice();
   const qs = pickerKeys(q); // ر٧٠ب-٢: أداة التعريف تُسقَط من السؤال أيضًا — «al riy» يجد Riyadh
   const hit = v => pickerKeys(v).some(k => qs.some(x => k.indexOf(x) >= 0));
@@ -470,6 +493,7 @@ function pickerRender(id){
 function pickerFilterInput(id, q){ const st = __pk[id]; if (!st) return; st.query = String(q || ''); pickerRender(id); }
 function pickerToggleEdit(id){ const st = __pk[id]; if (!st) return; st.edit = !st.edit; pickerRender(id); }
 window.__mpTemplates = { sourceScreen, pickerPanel, pickerFilterItems, pickerNormalize, pickerKeys, pickerNearest, pickerMemory, gazLoad, gazCityOptions, pickerToggleEdit, pickerFilterInput, SOURCE_CHIPS, SURFACES };
+function mpHash53(str){ /* r149: تجزئة ٥٣ بتًّا جيدة الخلط (cyrb53) لمفاتيح الأسماء العربية — hashUrl (×31 في ٣٢ بتًّا) تعطي اسمين عربيين متقاربي الحروف التجزئة نفسها («المندي» = «النادي» — قيس في المراجعة المستقلة) */ let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0, ch; i < str.length; i++){ ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
 function hashUrl(str){
   let hash = 0;
   for (let i = 0; i < str.length; i++){

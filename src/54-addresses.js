@@ -108,7 +108,7 @@ function renderAddresses(){
   if (addrPanel === 'cities'){
     panel = pickerPanel({ id: 'addrCities', title: 'Browse cities · ' + (addrCurrentCountry || ''), countryLabel: (countryFlag(addrCurrentCountry) ? countryFlag(addrCurrentCountry) + ' ' : '') + plCountryCode(addrCurrentCountry), onCountry: "addrTogglePanel('countries')",
       filterPlaceholder: 'Type a city…', onPick: 'pickAddrCity', onClose: 'addrTogglePanel(null)', editable: true, onDelete: 'removeAddrCity', canAdd: true, onAdd: 'addAddrCity()', emptyText: 'No city matches — add it below',
-      items: inCountry.map(c => ({ id: c, name: cityNameOf(c), u: true, count: addrCountOf(c), selected: c === cityId, custom: true })) });
+      items: inCountry.map(c => ({ id: c, name: cityNameOf(c), alt: pickerCityAlt(c), u: true, count: addrCountOf(c), selected: c === cityId, custom: true })) });
   } else if (addrPanel === 'countries'){
     panel = pickerPanel({ id: 'addrCountries', title: 'Browse countries', filterPlaceholder: 'Type a country…', onPick: 'pickAddrCountry', onClose: 'addrTogglePanel(null)',
       items: countries.map(c => ({ id: c, name: c, icon: countryFlag(c) || '', country: c, count: addrCities.filter(x => countryOfCity(x) === c).length, selected: c === addrCurrentCountry })) });
@@ -200,7 +200,7 @@ function addrModalRenderCityPanel(){
   const host = document.getElementById('addrModalCityHost'); if (!host) return;
   const cur = cityListAllCities().find(c => c.id === addrModalCity);
   host.innerHTML = pickerRow({ id: 'addrModalCity', label: cur ? cur.name : 'Choose a city', labelU: !!cur, placeholder: 'Type a city…', onPick: 'addrModalPickCity', canAdd: true, onAdd: 'addrModalAddCity()', emptyText: 'No city matches — add it below',
-    items: cityListAllCities().filter(c => c.country).map(c => ({ id: c.id, name: c.name, u: true, icon: countryFlag(c.country) || '', selected: c.id === addrModalCity })) });
+    items: cityListAllCities().filter(c => c.country).map(c => ({ id: c.id, name: c.name, alt: pickerCityAlt(c), u: true, icon: countryFlag(c.country) || '', selected: c.id === addrModalCity })) });
 }
 function addrModalPickCity(id){ addrModalCity = id; pickerRowClose('addrModalCity'); addrModalRenderCityPanel(); }
 async function addrModalAddCity(){ await addAddrCity(); } /* r117-ج (وُجد بمحطته): كان يعيد ملء النافذة بمدينة تبويب العناوين بعد كل عودة — فإلغاء الإضافة يُسقط المدينة التي اختارها المستخدم في النافذة. مسار الإضافة نفسه يفتح النافذة على المدينة الجديدة عند اكتماله (openAddrModal)؛ والإلغاء لا يغيّر شيئًا */

@@ -84,7 +84,7 @@ function inputModalFilter(){
   const items = inputModalOptions.map(o => (typeof o === 'string') ? { name: o } : o);
   const all = q ? pickerFilterItems(items, q) : items; const rows = all.slice(0, 40); /* r125 (ق١٢-١٦-٠٤): المعروض ٤٠ فقط — سطر تحت القائمة يقول كم الموجود وأن الكتابة تُظهر الباقي (المستخدم الجديد كان يظن القائمة الظاهرة كل المتاح) */
   l.innerHTML = rows.length
-    ? (all.length > rows.length ? '<div class="prow dim label" id="inputModalMore"><span>Showing ' + rows.length + ' of ' + all.length + ' — type to find more</span><span></span></div>' : '') /* ق١٢-١٦-٠٧: السطر أعلى القائمة — في آخرها كان بعد ٤٠ صفًّا فلا يُرى من النظرة الأولى */ + rows.map(o => '<div class="prow' + (pickerNormalize(o.name) === pickerNormalize(cur) ? ' on' : '') + '" onclick="inputModalPick(\'' + attrStr(o.name) + '\')"><span>' + (typeof countryFlag === 'function' && countryFlag(o.name) ? countryFlag(o.name) + ' ' : '') + escapeHtml(o.name) + '</span><span></span></div>').join('')
+    ? (all.length > rows.length ? '<div class="prow dim label" id="inputModalMore"><span>Showing ' + rows.length + ' of ' + all.length + ' — type to find more</span><span></span></div>' : '') /* ق١٢-١٦-٠٧: السطر أعلى القائمة — في آخرها كان بعد ٤٠ صفًّا فلا يُرى من النظرة الأولى */ + rows.map(o => '<div class="prow' + (pickerSameName(o.name, cur) ? ' on' : '') + '" onclick="inputModalPick(\'' + attrStr(o.name) + '\')"><span>' + (typeof countryFlag === 'function' && countryFlag(o.name) ? countryFlag(o.name) + ' ' : '') + escapeHtml(o.name) + '</span><span></span></div>').join('')
     : '<div class="prow dim label"><span>No match — Confirm adds it as a new city</span><span></span></div>';
 }
 function inputModalPick(v){
@@ -99,8 +99,9 @@ function confirmInputModal(){
   if (inputModalMax && String(val || '').length > inputModalMax){ document.getElementById('inputModalError').textContent = String(val).length.toLocaleString('en') + ' / ' + inputModalMax + ' characters — shorten to save'; return; } /* r100-ج */
   if (inputModalOptions){
     // ر٧٠د (إصلاح انحدار r70b2): الخيارات نصوص أو كائنات {name} — المطابقة بالتطبيع؛ ومع المعجم (inputModalFree) يُقبل النص الحر للمدينة الغائبة
-    const key = pickerNormalize(val);
-    const hit = inputModalOptions.map(o => (typeof o === 'string') ? o : o.name).find(n => pickerNormalize(n) === key);
+    const names = inputModalOptions.map(o => (typeof o === 'string') ? o : o.name);
+    let hit = names.find(n => pickerSameName(n, val)); /* r149: كان التطابق بمفتاح يُسقط العربية — أي نص عربي مكتوب يطابق أول خيار عربي الاسم */
+    if (!hit && mpHasAr(mpSearchKey(val))){ const byAlt = inputModalOptions.filter(o => o && typeof o === 'object' && (o.alt || []).some(x => pickerSameName(x, val))); if (byAlt.length === 1) hit = byAlt[0].name; } /* r149: اسم عربي مكتوب يطابق بديلًا عربيًّا لخيار واحد (معجم المدن) → الخيار نفسه باسمه المعتمد */
     if (!hit && !inputModalFree){ document.getElementById('inputModalError').textContent = 'Pick one from the list'; return; }
     if (!hit && !String(val || '').trim()){ document.getElementById('inputModalError').textContent = 'Type a city name'; return; }
     val = hit || String(val).trim();
