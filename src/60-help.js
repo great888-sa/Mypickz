@@ -94,7 +94,7 @@ function helpDemoClone(sel, fill, hide, show){ /* نافذة مرسومة في �
   return c.innerHTML; }
 function helpDemoShell(body, o){ /* r147 (ق١٢-٢٥-٥١): شاشة التطبيق مصغّرة — الشريط العلوي والشريط السفلي نسختان من الحقيقيين (معرّفاتهما تُنزع عند العرض) بمستخدم نموذجي مسجَّل؛ القائمتان تُفتحان بصنف show نفسه. الأصل لا يُمسّ */
   o = o || {}; const top = document.getElementById('mpTopbar'), tab = document.getElementById('mpTabbar'); if (!top || !tab) return '';
-  const t = top.cloneNode(true), b = tab.cloneNode(true), at = function(id, fn){ const el = t.querySelector('#' + id); if (el) fn(el); }, off = function(el){ el.style.display = 'none'; };
+  const t = top.cloneNode(true), b = tab.cloneNode(true); t.classList.remove('tb-tight'); /* r151: نسخة الدليل بمستخدمها النموذجي لا تحمل ضيق شريط المستخدم الحقيقي */ const at = function(id, fn){ const el = t.querySelector('#' + id); if (el) fn(el); }, off = function(el){ el.style.display = 'none'; };
   at('accountChipBtn', function(el){ el.style.display = ''; el.classList.remove('suspended'); }); at('guestChipBtn', off); at('accountChipCur', off); at('accountChipSus', off); at('accountChipLabel', function(el){ el.textContent = 'Noor'; });
   at('chipMenu', function(el){ el.classList.toggle('show', o.menu === 'chip'); }); at('shareMenu', function(el){ el.classList.toggle('show', o.menu === 'share'); el.style.top = ''; el.style.left = ''; });
   b.querySelectorAll('.mp-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-tab') === (o.tab || 'Places')); });

@@ -99,7 +99,8 @@ body.mp-deleting #delBackdrop{z-index:3000 !important;} /* r120: والحذف ج
 @media (max-width:339px){ #guestChipBtn .idc-t{display:none;} #guestChipBtn{padding:7px 8px;} } /* ق١٢-٢٧-٠٧: في الشاشات الأضيق من 340 زر الدخول بأيقونته وحدها — كان نصه يُقصّ عند الحافة بعرض 320 (قيس) */
 .mp-idchip .lbl{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;} /* كانت قاعدة القصّ على آخر عنصر — وهو «Suspended» لا الاسم (قيس: اسم طويل كان يغطي الكلمة) */
 .curmk{flex:none; font-weight:900; margin-inline-end:5px;} .curpill .curmk, .mp-idchip .curmk{margin-inline-end:0;} .mp-idchip.suspended .curmk{display:none;} .mp-idchip.suspended{padding-inline:9px;} /* الموقوف: الإطار الأحمر و«Suspended» يأخذان المساحة — قيس: مع ✧ كان اسم من ستة أحرف يُقصّ */
-.mp-wordmark{font-family:'Cairo',sans-serif; font-weight:900; font-size:18px; letter-spacing:.3px;}
+.mp-wordmark{font-family:'Cairo',sans-serif; font-weight:700; font-size:12px;} /* r151 (ق١٢-٢٨-٢٥ — قرار المالك): MyPickz مساوية لبقية كلمات الشريط (12 · 700؛ كانت 18 · 900) — كانت تضيّق شريحة الحساب فيُقصّ اسم من ستة أحرف مع ميدالية المنتقي عند 390 (قيس: المتاح 26 بكسلا، صار 49) */
+.mp-topbar.tb-tight .mp-help-w{display:none;} .mp-topbar.tb-tight #mpHelpBtn{padding:0 11px;} /* r151: الاسم أولا — إن لم يتسع اسم المستخدم تختفي كلمة «الدليل» ويبقى رمزها (mpTopbarFit) */
 .mp-sym{font-family:var(--f-head); font-weight:700; font-size:12px; height:30px; padding:0 10px; border-radius:15px; border:1px solid; cursor:pointer;} /* r87-2 */
 .mp-chipmenu{display:none; position:fixed; top:calc(54px + env(safe-area-inset-top, 0px)); inset-inline-end:12px; z-index:1100; border:1.5px solid; border-radius:12px; min-width:170px; overflow:hidden;}
 .mp-chipmenu.show{display:block;}

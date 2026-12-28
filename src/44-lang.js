@@ -2515,6 +2515,7 @@ function mpLangApply(){ /* يطبّق helpLang على الصفحة كلها — 
     if (!mpTrObs && typeof MutationObserver === 'function'){ mpTrObs = new MutationObserver(function(ms){ if (helpLang !== 'ar'){ mpLangApply(); return; } /* اللغة عادت إنجليزية بغير المبدّل: الصفحة تعود معها */ for (let i = 0; i < ms.length; i++){ const m = ms[i]; if (m.type === 'characterData') mpTrTextNode(m.target); else if (m.type === 'attributes'){ if (m.target.nodeType === 1 && !mpTrAttrSkip(m.target)) mpTrAttrs(m.target); } /* placeholder يكتبه الكود بعد الرسم (خانة الدخول · ورقة الإدخال) يُترجم كذلك */ else for (let j = 0; j < m.addedNodes.length; j++) mpTrTree(m.addedNodes[j]); } });
       mpTrObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: MP_TR_ATTRS }); } }
   else { if (mpTrObs){ mpTrObs.disconnect(); mpTrObs = null; } mpTrRestore(); }
+  if (typeof mpTopbarFit === 'function') mpTopbarFit(); /* r151: كلمات الشريط تغيّر عرضها باللغة */
 }
 function mpLangSet(lang){ helpLang = lang === 'ar' ? 'ar' : 'en'; try{ localStorage.setItem('mp_help_lang', helpLang); }catch(_){} const hb = document.getElementById('helpBackdrop'); if (hb && hb.classList.contains('show')) setHelpLang(helpLang); /* r145 (المراجعة المستقلة — قيس): زر اللغة في الشريط العلوي والمساعدة مفتوحة كان يتركها نصفَ مترجمة */ else mpLangApply(); }
 function mpLangToggle(){ /* زر الشريط العلوي (ق١٢-٠٩-١١ · ١٤): يعرض اللغة الأخرى ويبدّل إليها */ mpLangSet(helpLang === 'ar' ? 'en' : 'ar'); }

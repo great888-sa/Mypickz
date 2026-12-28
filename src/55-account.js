@@ -129,9 +129,12 @@ function refreshSuspendedBadge(){
   const on = !!(currentUser && currentUserSuspended);
   chip.classList.toggle('suspended', on);
   sus.style.display = on ? '' : 'none';
+  if (typeof mpTopbarFit === 'function') mpTopbarFit(); /* r151 */
 }
 function mpMeCurator(){ return !!(currentUser && ((typeof curators !== 'undefined' && (curators || []).some(function(c){ return c.uid === currentUser.uid; })) || (userListData && userListData.curatorSelf))); } /* بلا قراءة: من علم الحساب المحمَّل (curatorSelf) أو قائمة المنتقين إن كانت في الذاكرة */
-function mpChipCurator(){ const chip = document.getElementById('accountChipBtn'), mk = document.getElementById('accountChipCur'); if (!chip || !mk) return; const on = mpMeCurator(); chip.classList.toggle('curator', on); mk.style.display = on ? '' : 'none'; }
+function mpChipCurator(){ const chip = document.getElementById('accountChipBtn'), mk = document.getElementById('accountChipCur'); if (!chip || !mk) return; const on = mpMeCurator(); chip.classList.toggle('curator', on); mk.style.display = on ? '' : 'none'; mpTopbarFit(); }
+function mpTopbarFit(){ /* r151 (ق١٢-٢٨-٢٥): الاسم أولا — يقاس اسم المستخدم في شريحته وكلمة «الدليل» ظاهرة؛ إن لم يتسع أُخفيت الكلمة (صنف tb-tight على الشريط) وبقي رمزها، وإن اتسع عادت. يُنادى بعد رسم الشريحة والميدالية، وعند تبديل اللغة، وتغيّر المقاس، وتحميل الخطوط */ const bar = document.getElementById('mpTopbar'), lb = document.getElementById('accountChipLabel'); if (!bar || !lb) return false; bar.classList.remove('tb-tight'); const cut = lb.scrollWidth > lb.clientWidth + 0.5; if (cut) bar.classList.add('tb-tight'); return cut; }
+if (typeof window !== 'undefined' && window.addEventListener){ window.addEventListener('resize', function(){ mpTopbarFit(); }); try{ if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ mpTopbarFit(); }); }catch(_){} }
 function updateUserUI(){ /* r74b-٣: الكتلة الخفية الموروثة (شاشة الدليل) حُذفت — كانت تحمل أيقونة الزر القديم ولافتته ولافتة الزائر التي اعتمد عليها شرط الخروج المبكر هنا؛ الشارة بالشريط العلوي هي الواجهة الوحيدة للحساب */
   const chipBtn = document.getElementById('accountChipBtn');
   if (currentUser){
@@ -141,7 +144,7 @@ function updateUserUI(){ /* r74b-٣: الكتلة الخفية الموروثة 
       chipBtn.style.display = '';
       const nick = userListData.nickname || '';
       document.getElementById('accountChipLabel').textContent = nick ? mpUt(nick) : 'Account'; /* r123: اسمي لا يُترجم */
-      refreshSuspendedBadge(); mpChipCurator();
+      refreshSuspendedBadge(); mpChipCurator(); /* وفيها mpTopbarFit */
     }
   } else {
     if (chipBtn) chipBtn.style.display = 'none';
