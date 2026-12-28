@@ -121,7 +121,8 @@ body.mp-deleting #delBackdrop{z-index:3000 !important;} /* r120: والحذف ج
 @media (max-width:339px){ #guestChipBtn .idc-t{display:none;} #guestChipBtn{padding:7px 8px;} } /* ق١٢-٢٧-٠٧: في الشاشات الأضيق من 340 زر الدخول بأيقونته وحدها — كان نصه يُقصّ عند الحافة بعرض 320 (قيس) */
 .mp-idchip .lbl{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;} /* كانت قاعدة القصّ على آخر عنصر — وهو «Suspended» لا الاسم (قيس: اسم طويل كان يغطي الكلمة) */
 .curmk{flex:none; font-weight:900; margin-inline-end:5px;} .curpill .curmk, .mp-idchip .curmk{margin-inline-end:0;} .mp-idchip.suspended .curmk{display:none;} .mp-idchip.suspended{padding-inline:9px;} /* الموقوف: الإطار الأحمر و«Suspended» يأخذان المساحة — قيس: مع ✧ كان اسم من ستة أحرف يُقصّ */
-.mp-wordmark{font-family:'Cairo',sans-serif; font-weight:900; font-size:18px; letter-spacing:.3px;}
+.mp-wordmark{font-family:'Cairo',sans-serif; font-weight:700; font-size:12px;} /* r151 (ق١٢-٢٨-٢٥ — قرار المالك): MyPickz مساوية لبقية كلمات الشريط (12 · 700؛ كانت 18 · 900) — كانت تضيّق شريحة الحساب فيُقصّ اسم من ستة أحرف مع ميدالية المنتقي عند 390 (قيس: المتاح 26 بكسلا، صار 49) */
+.mp-topbar.tb-tight .mp-help-w{display:none;} .mp-topbar.tb-tight #mpHelpBtn{padding:0 11px;} /* r151: الاسم أولا — إن لم يتسع اسم المستخدم تختفي كلمة «الدليل» ويبقى رمزها (mpTopbarFit) */
 .mp-sym{font-family:var(--f-head); font-weight:700; font-size:12px; height:30px; padding:0 10px; border-radius:15px; border:1px solid; cursor:pointer;} /* r87-2 */
 .mp-chipmenu{display:none; position:fixed; top:calc(54px + env(safe-area-inset-top, 0px)); inset-inline-end:12px; z-index:1100; border:1.5px solid; border-radius:12px; min-width:170px; overflow:hidden;}
 .mp-chipmenu.show{display:block;}
@@ -1529,7 +1530,7 @@ async function initFirebase(){
    ========================================================= */
 /* r75c (البند ١١): زال ثابت CITIES (دليل المدن القياسية الموروث) — المدن كلها من معجم المستخدم (cityListAllCities) منذ ز-١-ج-٢؛ لا مستعمل له بالكود ولا بالمحطات */
 
-const MP_BUILD = 'r150'; /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء في النسختين — منه يُكتب version.json عند البناء (scripts/build.js)، وبه يقارن Self-check ما على الجهاز بالمنشور. يُغيَّر مع كل دفعة رفع، هنا وحده */
+const MP_BUILD = 'r151'; /* r121 (ب-١١ · ق١٢-٠١-٢٦): رقم البناء في النسختين — منه يُكتب version.json عند البناء (scripts/build.js)، وبه يقارن Self-check ما على الجهاز بالمنشور. يُغيَّر مع كل دفعة رفع، هنا وحده */
 let customCities = []; // مدن أضفتها لاحقًا: [{id, name, country}]
 let customCountries = []; // دول أضفتها بدون مدن بعد: ["اسم1", "اسم2"]
 let customCountryFlags = {}; // أعلام الدول اللي أضفتها لاحقًا: { "اسم الدولة": "🇦🇪" }
@@ -5375,6 +5376,7 @@ function mpLangApply(){ /* يطبّق helpLang على الصفحة كلها — 
     if (!mpTrObs && typeof MutationObserver === 'function'){ mpTrObs = new MutationObserver(function(ms){ if (helpLang !== 'ar'){ mpLangApply(); return; } /* اللغة عادت إنجليزية بغير المبدّل: الصفحة تعود معها */ for (let i = 0; i < ms.length; i++){ const m = ms[i]; if (m.type === 'characterData') mpTrTextNode(m.target); else if (m.type === 'attributes'){ if (m.target.nodeType === 1 && !mpTrAttrSkip(m.target)) mpTrAttrs(m.target); } /* placeholder يكتبه الكود بعد الرسم (خانة الدخول · ورقة الإدخال) يُترجم كذلك */ else for (let j = 0; j < m.addedNodes.length; j++) mpTrTree(m.addedNodes[j]); } });
       mpTrObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: MP_TR_ATTRS }); } }
   else { if (mpTrObs){ mpTrObs.disconnect(); mpTrObs = null; } mpTrRestore(); }
+  if (typeof mpTopbarFit === 'function') mpTopbarFit(); /* r151: كلمات الشريط تغيّر عرضها باللغة */
 }
 function mpLangSet(lang){ helpLang = lang === 'ar' ? 'ar' : 'en'; try{ localStorage.setItem('mp_help_lang', helpLang); }catch(_){} const hb = document.getElementById('helpBackdrop'); if (hb && hb.classList.contains('show')) setHelpLang(helpLang); /* r145 (المراجعة المستقلة — قيس): زر اللغة في الشريط العلوي والمساعدة مفتوحة كان يتركها نصفَ مترجمة */ else mpLangApply(); }
 function mpLangToggle(){ /* زر الشريط العلوي (ق١٢-٠٩-١١ · ١٤): يعرض اللغة الأخرى ويبدّل إليها */ mpLangSet(helpLang === 'ar' ? 'en' : 'ar'); }
@@ -8244,9 +8246,12 @@ function refreshSuspendedBadge(){
   const on = !!(currentUser && currentUserSuspended);
   chip.classList.toggle('suspended', on);
   sus.style.display = on ? '' : 'none';
+  if (typeof mpTopbarFit === 'function') mpTopbarFit(); /* r151 */
 }
 function mpMeCurator(){ return !!(currentUser && ((typeof curators !== 'undefined' && (curators || []).some(function(c){ return c.uid === currentUser.uid; })) || (userListData && userListData.curatorSelf))); } /* بلا قراءة: من علم الحساب المحمَّل (curatorSelf) أو قائمة المنتقين إن كانت في الذاكرة */
-function mpChipCurator(){ const chip = document.getElementById('accountChipBtn'), mk = document.getElementById('accountChipCur'); if (!chip || !mk) return; const on = mpMeCurator(); chip.classList.toggle('curator', on); mk.style.display = on ? '' : 'none'; }
+function mpChipCurator(){ const chip = document.getElementById('accountChipBtn'), mk = document.getElementById('accountChipCur'); if (!chip || !mk) return; const on = mpMeCurator(); chip.classList.toggle('curator', on); mk.style.display = on ? '' : 'none'; mpTopbarFit(); }
+function mpTopbarFit(){ /* r151 (ق١٢-٢٨-٢٥): الاسم أولا — يقاس اسم المستخدم في شريحته وكلمة «الدليل» ظاهرة؛ إن لم يتسع أُخفيت الكلمة (صنف tb-tight على الشريط) وبقي رمزها، وإن اتسع عادت. يُنادى بعد رسم الشريحة والميدالية، وعند تبديل اللغة، وتغيّر المقاس، وتحميل الخطوط */ const bar = document.getElementById('mpTopbar'), lb = document.getElementById('accountChipLabel'); if (!bar || !lb) return false; bar.classList.remove('tb-tight'); const cut = lb.scrollWidth > lb.clientWidth + 0.5; if (cut) bar.classList.add('tb-tight'); return cut; }
+if (typeof window !== 'undefined' && window.addEventListener){ window.addEventListener('resize', function(){ mpTopbarFit(); }); try{ if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ mpTopbarFit(); }); }catch(_){} }
 function updateUserUI(){ /* r74b-٣: الكتلة الخفية الموروثة (شاشة الدليل) حُذفت — كانت تحمل أيقونة الزر القديم ولافتته ولافتة الزائر التي اعتمد عليها شرط الخروج المبكر هنا؛ الشارة بالشريط العلوي هي الواجهة الوحيدة للحساب */
   const chipBtn = document.getElementById('accountChipBtn');
   if (currentUser){
@@ -8256,7 +8261,7 @@ function updateUserUI(){ /* r74b-٣: الكتلة الخفية الموروثة 
       chipBtn.style.display = '';
       const nick = userListData.nickname || '';
       document.getElementById('accountChipLabel').textContent = nick ? mpUt(nick) : 'Account'; /* r123: اسمي لا يُترجم */
-      refreshSuspendedBadge(); mpChipCurator();
+      refreshSuspendedBadge(); mpChipCurator(); /* وفيها mpTopbarFit */
     }
   } else {
     if (chipBtn) chipBtn.style.display = 'none';
@@ -12532,7 +12537,7 @@ function helpDemoClone(sel, fill, hide, show){ /* نافذة مرسومة في �
   return c.innerHTML; }
 function helpDemoShell(body, o){ /* r147 (ق١٢-٢٥-٥١): شاشة التطبيق مصغّرة — الشريط العلوي والشريط السفلي نسختان من الحقيقيين (معرّفاتهما تُنزع عند العرض) بمستخدم نموذجي مسجَّل؛ القائمتان تُفتحان بصنف show نفسه. الأصل لا يُمسّ */
   o = o || {}; const top = document.getElementById('mpTopbar'), tab = document.getElementById('mpTabbar'); if (!top || !tab) return '';
-  const t = top.cloneNode(true), b = tab.cloneNode(true), at = function(id, fn){ const el = t.querySelector('#' + id); if (el) fn(el); }, off = function(el){ el.style.display = 'none'; };
+  const t = top.cloneNode(true), b = tab.cloneNode(true); t.classList.remove('tb-tight'); /* r151: نسخة الدليل بمستخدمها النموذجي لا تحمل ضيق شريط المستخدم الحقيقي */ const at = function(id, fn){ const el = t.querySelector('#' + id); if (el) fn(el); }, off = function(el){ el.style.display = 'none'; };
   at('accountChipBtn', function(el){ el.style.display = ''; el.classList.remove('suspended'); }); at('guestChipBtn', off); at('accountChipCur', off); at('accountChipSus', off); at('accountChipLabel', function(el){ el.textContent = 'Noor'; });
   at('chipMenu', function(el){ el.classList.toggle('show', o.menu === 'chip'); }); at('shareMenu', function(el){ el.classList.toggle('show', o.menu === 'share'); el.style.top = ''; el.style.left = ''; });
   b.querySelectorAll('.mp-tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-tab') === (o.tab || 'Places')); });
@@ -15481,5 +15486,5 @@ async function mpAuthChanged(user){
 })();
 </script>
 </body>
-<!-- MyPickz build · profile=test · src=fe77336f · parts=33 · built from src/ by scripts/build.js — do not edit this file by hand -->
+<!-- MyPickz build · profile=test · src=5a1034fb · parts=33 · built from src/ by scripts/build.js — do not edit this file by hand -->
 </html>
