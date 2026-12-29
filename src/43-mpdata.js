@@ -353,6 +353,7 @@ const MP_MARKET_PAGE = 100, MP_OLD_STAMP = 1767225600000; /* ١ يناير ٢٠�
       },
       get: async function(uid){ const d = await col('communityProfiles').doc(uid).get(); if (!d.exists) return null; const r = saneProfile({ uid: uid, ...d.data() }); await saneNames([{ uid: uid, obj: r }]); return r; }, /* r118-و */ // ر٦٥: قراءة ملف واحد (صيد طبقة الشاشة)
       merge: function(uid, data){ return col('communityProfiles').doc(uid).set(data, { merge: true }); },
+      touch: function(uid){ return col('communityProfiles').doc(uid).update({ updatedAt: Date.now() }); }, /* r152: ختم «آخر تحديث» وحده — update لا set: ملف غير موجود لا يُنشأ */
       remove: function(uid){ return col('communityProfiles').doc(uid).delete(); }
     },
     // ر٥٩ — الحذف التسلسلي: متابعاتي (القراءة بشرط حقل المتابع — استعلام قابل للإثبات)
@@ -811,6 +812,7 @@ const MP_MARKET_WRITES = [
   ['bookmarks', 'toggleList', function(a, v){ return ['lists', a[1] + '_' + a[2], 'count', a[1], v === 'counted' ? 1 : v === 'uncounted' ? -1 : 0]; }], /* r122 (المراجعة المستقلة ٦): عدّاد صف تحرّك — الصف يُحدَّث في مكانه وصفحات السوق المحمَّلة تبقى (كان التفضيل يُسقطها فتعود الصفحة الأولى وحدها) */
   ['tripSaves', 'toggle', function(a, v){ return ['trips', a[1], 'count', null, v === 'counted' ? 1 : v === 'uncounted' ? -1 : 0]; }],
   ['profiles', 'merge', function(a){ return ['users', a[0], true, a[0]]; }],
+  ['profiles', 'touch', function(a){ return ['users', a[0], true, a[0]]; }], /* r152: ختم «آخر تحديث» — شبكة المنتقين تقرأ من جديد */
   ['profiles', 'remove', function(a){ return ['users', a[0], true, a[0]]; }],
   ['communityProfiles', 'set', function(a){ return ['users', a[0], true, a[0]]; }],
   ['cityLists', 'save', function(a){ return ['lists', a[0] + '_' + a[1], !!(a[2] && a[2].public === true), a[0]]; }],

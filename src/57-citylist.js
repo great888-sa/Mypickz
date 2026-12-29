@@ -323,6 +323,7 @@ async function plSaveNow(city, data, cap, out){ /* جسم الحفظ — يبد�
     const hasRealPlace = Object.values(data.categories).some(entry => (entry.places||[]).some(p => p.url && p.name));
     if (hasRealPlace) mpData.users.flag(uid, 'hasMyListActivity').catch(()=>{});
     try{ logTiming('SAVE · ' + city + ' · ' + livePlaces + ' places · ok'); }catch(_){} /* r87-3 (البند ٤): سطر لكل حفظ — الدليل لا الوعد */
+    try{ if (__visW.public === true && typeof curStampTouch === 'function') curStampTouch(uid); }catch(_){} /* ما كُتب، لا الشاشة (المراجعة المستقلة ١٥) */ /* r152 (ق١٢-٢٩-٤٢): «updated Nd ago» في بطاقة المنتقي يتبع آخر حفظ لقائمة عامة — مرة في اليوم */
     plSnapWrote(data, snap, onlyCats ? onlyCats.concat(Object.keys(priv)) : null, __wrote, dropped); try{ if (typeof tkRemovedSync === 'function') tkRemovedSync(city, mine() ? (myCityListSaved || __wrote) : (snap || __wrote)); /* مما يُعدّ محفوظًا، لا مما على الشاشة: مكان أُعيد إليها وحفظه ينتظر لم يُكتب بعد (المراجعة المستقلة ١٨ — قيس) */ }catch(eS){ mpSwallow(eS, 'removed-sync'); } /* أ-١٥ */ __okFlag(__dg0); /* r100-أ */ return true;
   };
   const __okFlag = function(dg0){ /* أ-١ (قيس): حفظ نجح — والعلامة تقول ما على الشاشة، لا «كل شيء حُفظ». حفظٌ معلّق تجاوز السقف ووصل بعد أن فشل المنتظِر: بعد «Keep» كان يطفئ «Unsaved» وتعديل المنتظِر لم يُكتب؛ بعد «Discard» كان يترك في المخزن تعديلًا ليس على الشاشة والعلامة مطفأة. منتظِرٌ في الطابور سيحمل ما بقي — العلامة لا تضيء له */

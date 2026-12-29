@@ -450,7 +450,7 @@ function pickerRow(spec){
 function pickerRowPanel(id){
   const st = __pk[id]; if (!st || !st.rowSpec || !st.open) return '';
   const sp = st.rowSpec;
-  return pickerPanel({ id: id, bare: true, query: st.query, items: sp.items, onPick: sp.onPick, canAdd: sp.canAdd, onAdd: sp.onAdd, addLabel: sp.addLabel, emptyText: sp.emptyText, limit: sp.limit || 8 });
+  return pickerPanel({ id: id, bare: true, query: st.query, items: sp.items, onPick: sp.onPick, canAdd: sp.canAdd, onAdd: sp.onAdd, addLabel: sp.addLabel, emptyText: sp.emptyText, limit: sp.limit }); /* r153 (ق١٢-٢٩-٦٢ — ملاحظة المالك): بلا حدّ — كل المدن تُعرض (كانت ثمانيًا ثم «… N more — type to narrow»، والخانة بجانب الشريحة لا في اللوحة) */
 }
 function pickerRowRefresh(id){ const h = document.getElementById('pk_' + id + '_host'); if (h) h.innerHTML = pickerRowPanel(id); }
 function pickerRowChip(id){ const st = __pk[id]; const h = document.getElementById('pk_' + id + '_host'); const row = h && h.previousElementSibling; const b = row && row.querySelector ? row.querySelector('.csel') : null; if (b && b.classList) b.classList.toggle('on', !!(st && st.open)); }

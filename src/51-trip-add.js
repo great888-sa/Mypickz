@@ -158,10 +158,10 @@ let activeTripAdded = [];   // أسماء ما أُضيف بهذه الجلسة 
 let activeTripAddedRefs = []; // r77: معرّفات المدخلات المضافة (للتراجع)
 function tripsEmptyGuideHtml(){ // بلا رحلة بالحساب: أبواب أربعة
   return '<div class="pl-guide"><div class="pl-guide-h">Start here — four ways to get a trip</div>'
-    + '<button type="button" class="pl-guide-row" onclick="openTripBuilder()"><b>1 · Build your first trip</b><span>Choose a city, days and places — MyPickz drafts the days and you approve.</span></button>'
-    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'community\')"><b>2 · Bookmark a community trip</b><span>Other users\' public trips by city — bookmark the ones you like.</span></button>'
-    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'curators\')"><b>3 · Trips from curators</b><span>Active members whose favorites you may like</span></button>'
-    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'shared\')"><b>4 · Trips shared with you</b><span>By name, from one person — they stay between you two.</span></button>'
+    + '<button type="button" class="pl-guide-row" onclick="openTripBuilder()"><b>1 · Build your first trip</b><span>Choose the city — add it first if it is not in your cities — then days and places: yours, curators\' or public lists. MyPickz drafts the days and you approve.</span><span class="pl-guide-go">Tap here</span></button>'
+    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'community\')"><b>2 · Bookmark a community trip</b><span>Other users\' public trips by city — bookmark the ones you like.</span><span class="pl-guide-go">Tap here</span></button>'
+    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'curators\')"><b>3 · Trips from curators</b><span>Active members whose favorites you may like</span><span class="pl-guide-go">Tap here</span></button>'
+    + '<button type="button" class="pl-guide-row" onclick="tripsGuideGo(\'shared\')"><b>4 · Trips shared with you</b><span>By name, from one person — they stay between you two.</span><span class="pl-guide-go">Tap here</span></button>'
     + '</div>';
 }
 function tripsGuideGo(src){ if (src === 'curators'){ switchTab('Curators'); return; } communityTab = 'trips'; communityScreen = 'source'; communityScreenState.trips.shared = (src === 'shared'); switchTab('Community'); }

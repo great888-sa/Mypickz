@@ -131,7 +131,7 @@ function cmCityItems(){ /* مدن منتقي السوق بأعدادها حين 
   let cnt = cmCityAll[tab];
   if (tab === 'places' && cmMarket.users && cmMarket.users.rows){ const c2 = {}; cmMarket.users.rows.forEach(function(u){ if (!u || (currentUser && u.id === currentUser.uid)) return; ((u.data && u.data.publicCityIds) || []).forEach(function(id){ c2[id] = (c2[id] || 0) + 1; if (!seen[id]) seen[id] = (allCities().find(function(c){ return c.id === id; }) || {}).name || id; }); }); if (!cnt) cnt = c2; }
   const total = cnt ? Object.keys(cnt).reduce(function(a, k){ return a + cnt[k]; }, 0) : null;
-  return { seen: seen, items: [{ id: '', name: 'All cities', count: total, selected: !st.city }].concat(Object.keys(seen).sort().map(function(id){ return { id: id, name: seen[id], alt: pickerCityAlt(id) /* r149 */, u: true, count: cnt ? (cnt[id] || 0) : null, selected: st.city === id }; })) }; }
+  return { seen: seen, items: [{ id: '', name: 'All cities', count: total, selected: !st.city }].concat(Object.keys(seen).sort(function(a, b){ return mpByName({ name: seen[a] }, { name: seen[b] }) || String(a).localeCompare(String(b)); }) /* r153 (ق١٢-٢٩-٦٢ · المراجعة المستقلة ٧ — قيس): بترتيب الأسماء — كانت بترتيب المعرّفات، وبلا حدّ الثمانية تبدو عشوائية */.map(function(id){ return { id: id, name: seen[id], alt: pickerCityAlt(id) /* r149 */, u: true, count: cnt ? (cnt[id] || 0) : null, selected: st.city === id }; })) }; }
 function cmCityRowHtml(){
   const st = communityScreenState[communityTab]; const dir = cmCityItems(), seen = dir.seen;
   const cur = st.city && seen[st.city] ? seen[st.city] : (st.city ? ((allCities().find(function(c){ return c.id === st.city; }) || {}).name || st.city) : 'Select city'); // ر٧٠و (N-078)

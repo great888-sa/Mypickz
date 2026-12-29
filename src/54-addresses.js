@@ -200,7 +200,7 @@ function addrModalRenderCityPanel(){
   const host = document.getElementById('addrModalCityHost'); if (!host) return;
   const cur = cityListAllCities().find(c => c.id === addrModalCity);
   host.innerHTML = pickerRow({ id: 'addrModalCity', label: cur ? cur.name : 'Choose a city', labelU: !!cur, placeholder: 'Type a city…', onPick: 'addrModalPickCity', canAdd: true, onAdd: 'addrModalAddCity()', emptyText: 'No city matches — add it below',
-    items: cityListAllCities().filter(c => c.country).map(c => ({ id: c.id, name: c.name, alt: pickerCityAlt(c), u: true, icon: countryFlag(c.country) || '', selected: c.id === addrModalCity })) });
+    items: cityListAllCities().filter(c => c.country).sort(mpByName) /* r153: كل المدن بترتيب الأحرف */.map(c => ({ id: c.id, name: c.name, alt: pickerCityAlt(c), u: true, icon: countryFlag(c.country) || '', selected: c.id === addrModalCity })) });
 }
 function addrModalPickCity(id){ addrModalCity = id; pickerRowClose('addrModalCity'); addrModalRenderCityPanel(); }
 async function addrModalAddCity(){ await addAddrCity(); } /* r117-ج (وُجد بمحطته): كان يعيد ملء النافذة بمدينة تبويب العناوين بعد كل عودة — فإلغاء الإضافة يُسقط المدينة التي اختارها المستخدم في النافذة. مسار الإضافة نفسه يفتح النافذة على المدينة الجديدة عند اكتماله (openAddrModal)؛ والإلغاء لا يغيّر شيئًا */
