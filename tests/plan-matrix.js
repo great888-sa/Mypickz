@@ -33,6 +33,9 @@ const OPS = [
     run: B_OPEN + " await tbVersion('calm');", ctx: { K1: SAME, K2: NOT_RENDERED_LINEAR, K3c: KEEP, K3l: NOT_RENDERED_LINEAR } },
   { id: 'b.manual', name: 'إعادة البناء يدويًّا (Arrange it myself)', where: 'builder', covers: ['tbBuildManual', 'tbArrangeNext'],
     run: B_OPEN + " tbBuildManual(); try{ tripMoveDone(false); }catch(_){}", ctx: { K1: SAME, K2: NOT_RENDERED_LINEAR, K3c: KEEP, K3l: NOT_RENDERED_LINEAR } },
+  /* r154 (ق١٢-٣٠-٣١): بناء المسودة من رد الوكيل — قبل وجود أي خطة وحده (رحلة مدينة جديدة)، فلا سياق من الأربعة ينطبق؛ ثوابته (لا مكان يضيع · الأيام · البدائل · الأساسي · الراحة) في محطة r154-ج */
+  { id: 'b.agentBuild', name: 'بناء المسودة من رد الوكيل', where: 'builder', covers: ['tbAgentBuild'], run: '',
+    ctx: { K1: 'خطة اليوم بلا خيار «وكيلك» — رحلة المدينة وحدها', K2: 'رحلة اليوم بلا خيار «وكيلك» — رحلة المدينة وحدها', K3c: 'خيار «وكيلك» قبل البناء وحده — لا يُرسم في رحلة لها خطة', K3l: 'خيار «وكيلك» قبل البناء وحده — لا يُرسم في رحلة لها خطة' } },
   /* ── المنشئ: الإضافة والحذف ── */
   { id: 'b.pickAdd', name: 'From My places: إضافة مكان', where: 'builder', covers: ['tbApplyPicks'],
     run: B_OPEN + " await tbOpenPick('pmA'); tbTogglePick('me|pizza|z1', true, 'pmA'); tbPickDone();",
