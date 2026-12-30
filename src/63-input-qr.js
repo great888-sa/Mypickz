@@ -55,6 +55,7 @@ async function gazCityOptions(countryName){
    وصف نيويورك نفسه اسمه «New York City»). القواعد — لكل من يطابق اسمًا بصف: (١) الاسم الأصلي/العربي ٤ ثم القوي s (يكتبه باني المعجم الجديد) ٣ ثم «الاسم بلا لاحقة City» ٢ ثم البديل ١ ·
    (٢) بديلٌ وحده أبعد من ١٠٠ كم عن المرجع لا يُصدَّق (far) — يُسأل عنه ولا يُختار صامتًا · (٣) بمرجع: الأقرب بين أصحاب الطبقة العليا (Salamanca الحيّ لا المدينة) · بلا مرجع: الرتبة ثم السكان. ═══ */
 const GAZ_ALIAS_KM = 100;
+const GAZ_NAMESAKE_KM = 300; /* r154 (ع-١٣ · ق١٢-٣٠-٠٥): بلدة باسمها الصريح أبعد من هذا عن المدينة المفتوحة لا تُقبل مرجعًا صامتًا لرمز قصير — المعجم لا يحمل كل بلدة صغيرة، وتشابه الأسماء كثير (قيس ٣٠ ديسمبر: في US ٤٤٪ من الصفوف اسمها مكرر؛ Kenansville واحدة في NC وبلدة المكان في FL). بين GAZ_ALIAS_KM وهذا: المسار اليدوي يسأل، ومسار الوكيل يقبلها موسومة «Outside» بمسافتها */
 function gazWords(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(function(w){ return w && !/^\d+$/.test(w); }); }
 function gazCore(s){ const w = gazWords(s); while (w.length > 1 && w[w.length - 1] === 'city') w.pop(); return w.join(' '); }
 function gazNameRank(row, name){ const base = String(name || '').replace(/[\d٠-٩]+/g, ' ').trim(); /* «الرياض ١٢٢١١» — الرمز البريدي ليس من الاسم */ const en = pickerNormalize(base); const ar = (typeof arNorm === 'function') ? arNorm(base) : ''; if (!row || (!en && !ar)) return 0;
