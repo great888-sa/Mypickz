@@ -46,8 +46,8 @@
     all = rd(); all.sLIVETAB.t = Date.now() - 20 * 60 * 1000; localStorage.setItem(CK, JSON.stringify(all)); mpTrack.carryLoad(); mpTrack.carryLoad();
     o.tabDead = [(mpTrack._stats.carry.import_place || 0) - c0, bufN('import_place') - b0, ('sLIVETAB' in rd()), (rd()[sid] || {}).import_place - c0];
     /* الصيغة القديمة (مفتاح ← عدد) تُتبنّى مرة */
-    all = rd(); all.import_suggest_kept = 4; localStorage.setItem(CK, JSON.stringify(all)); var k0 = mpTrack._stats.carry.import_suggest_kept || 0; mpTrack.carryLoad(); mpTrack.carryLoad();
-    o.tabLegacy = [(mpTrack._stats.carry.import_suggest_kept || 0) - k0, typeof rd().import_suggest_kept];
+    /* r155: المفتاح المحمول الباقي import_place — و import_suggest_kept متقاعد: يمحى من الجهاز ولا يدخل الطابور */ all = rd(); all.import_place = 4; all.import_suggest_kept = 3; localStorage.setItem(CK, JSON.stringify(all)); var k0 = mpTrack._stats.carry.import_place || 0; mpTrack.carryLoad(); mpTrack.carryLoad();
+    o.tabLegacy = [(mpTrack._stats.carry.import_place || 0) - k0, typeof rd().import_place]; o.tabRetired = [mpTrack._stats.carry.import_suggest_kept || 0, typeof rd().import_suggest_kept];
     /* لا يُترك محمول اختباري */
     var b = mpTrack._buf; Object.keys(b).forEach(function(p){ if (/__all__all$/.test(p)) mpTrack._sent(p, { import_place: mpTrack._stats.carry.import_place || 0, import_suggest_kept: mpTrack._stats.carry.import_suggest_kept || 0 }); });
     o.tabClean = [mpTrack._stats.carry.import_place || 0, mpTrack._stats.carry.import_suggest_kept || 0, sid in rd()];
@@ -58,7 +58,7 @@
   try{
     var evN = function(k){ var b = mpTrack._buf, n = 0; Object.keys(b).forEach(function(p){ if (/^analytics\/events_/.test(p)) n += b[p][k] || 0; }); return n; };
     /* فتح قائمتي في مدينة: مرة للمدينة في الجلسة */
-    delete mpListOpened['r110p']; var m0 = evN('mylist_open'); myCityListLoadedFor = null; await loadMyCityList('r110p'); var m1 = evN('mylist_open'); myCityListLoadedFor = null; await loadMyCityList('r110p'); var m2 = evN('mylist_open');
+    /* r155: mylist_open و personal_open متقاعدان (المذكرة mpListOpened أزيلت معهما) — المحطة تثبت أن الفتحين لا يكتبان شيئا */ var m0 = evN('mylist_open'); myCityListLoadedFor = null; await loadMyCityList('r110p'); var m1 = evN('mylist_open'); myCityListLoadedFor = null; await loadMyCityList('r110p'); var m2 = evN('mylist_open');
     o.evList = [m1 - m0, m2 - m1];
     /* فتح العناوين الشخصية بزر التبويب المرسوم */
     var tabWas = currentTab; var ccity = cityListCityId, ccs = (userListData.customCities || []).slice(); cityListCityId = '2267057'; userListData.customCities = ccs.concat([{ id: '2267057', name: 'Lisbon', country: 'Portugal' }]); /* مدينة معجم مفتوحة: حدث غير شخصي كان سيذهب إلى مستندها — والشخصي إلى العام وحده */ var p0 = evN('personal_open'); var tb = document.querySelector('.mp-tab[data-tab="Addresses"]'); var okTab = press(tb); await wait(60); var p1 = evN('personal_open');
