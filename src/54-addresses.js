@@ -323,7 +323,7 @@ async function saveAddrRun(){
       if (userListData){ if (!Array.isArray(userListData.privateCities)) userListData.privateCities = []; /* r116-ح (وُجد بمحطة personal_save ١١ نوفمبر): الفهرس قد يغيب عن الكائن (تحميل هوية تعثّر — السطر ٧٨ في citylist) فكان هذا السطر يرمي بعد نجاح الكتابتين: العنوان محفوظ والنافذة تقول «Could not save» */ if (!userListData.privateCities.includes(cityId)) userListData.privateCities.push(cityId); }
       addrCurrentCity = cityId; if (userListData){ userListData.addrCity = cityId; mpData.userLists.merge(currentUser.uid, { addrCity: cityId }).catch(()=>{}); }
       closeModalById('addrBackdrop');
-      showToast('Saved ✓'); mpTrack.hit('personal_save', { personal: true }); /* r116-ح: عنوان شخصي حُفظ — بلا مدينة ولا تصنيف (خاص) */
+      showToast('Saved ✓'); /* r155: حدث personal_save أُوقف (ق١٢-٣١-٠٤) */
       await loadAddresses(true);
     }catch(e){ err.textContent = 'Could not save — try again'; await mpSaveFailed('addresses', e, __attempt, async function(){ addrDiscard(); }); renderAddresses(); }
   };
