@@ -13,6 +13,7 @@
     --ink:#132335; --ink-strong:rgba(19,35,53,.72); --ink-faint:rgba(19,35,53,.45); --ink-soft:#243B54;
     --saffron:#E29A2E;
     --on-night:#EDF1F6; --night-2:#CBD6E3; --night-3:#B9C3CE; --night-4:#8FA0B4;
+    --mark-gold:#C4923A; --mark-line:#8A6F33; /* r155: ذهبي دبوس الشعار وخط شبكته — خلفيته --bar */
     --line-night:#2B3F5A; --line-bar:#24344A; --line-strong:#35485F; --line-ivory:#DCD7CB; --sand-line:#CFC6B2; /* r75a: إطار البطاقة العاجية على الليل */
     --scrim:rgba(5,10,18,.6);
     /* القرار ٢-ب: لونان دلاليان · النجاح زعفران (صفر أخضر بالنظام) */
@@ -47,7 +48,7 @@
   .curhead > .stattext{color:var(--night-2);}
   .mp-chipmenu{background:var(--bar); border-color:var(--line-strong); box-shadow:0 10px 26px rgba(0,0,0,.5);} /* r75d (قرار المالك ١٢ أكتوبر): قائمة شريحة المستخدم تبقى بوظيفتيها وتصير ليلية */
   .mp-chipmenu button, .mp-chipmenu a{background:var(--bar); color:var(--ivory-bright); border-bottom-color:var(--line-night);}
-  .mp-sharemk{color:var(--saffron); border-color:var(--saffron);}
+  .mp-sharemk{color:var(--saffron); border-color:var(--saffron);} .mp-mark .mk-bg{fill:var(--bar);} .mp-mark .mk-g{stroke:var(--mark-line);} .mp-mark .mk-pin{fill:var(--mark-gold);} .mp-mark .mk-tick{stroke:var(--bar);}
   .mp-tabbar{background:var(--bar); border-top-color:var(--line-bar);}
   .mp-tab{background:none; color:var(--night-3);}
   .mp-tab.on{color:var(--on-night);} /* r75d: الفعّال بالحبر الليلي الفاتح والدائرة وحدها زعفرانية */
@@ -276,7 +277,7 @@
   .gsec{color:var(--ink-strong);} .modal.night .gsec{background:var(--bar); color:var(--night-3);}
   .sdays i{background:var(--saffron);} .admtile .d{color:var(--copper);} .ps .num{color:var(--copper);}
   .modal.night.drawer{background:var(--bar); box-shadow:-14px 0 34px rgba(0,0,0,.55); border-inline-start-color:var(--line-strong);} [dir="rtl"] .modal.night.drawer{box-shadow:14px 0 34px rgba(0,0,0,.55);} /* r123: الدرج في العربية على اليسار — ظلّه إلى الداخل */ .modal.night .acc-head.card{background:var(--ivory-bright); color:var(--ink); border-color:var(--line-ivory);} .acc-sub{background:var(--ivory-bright); color:var(--copper);} .acc-head .x{background:var(--ivory); border-color:var(--line-ivory); color:var(--ink);}
-  .modal.night .dr-head{background:var(--bar); color:var(--night-4);} .modal.night .dr-item{background:var(--bar); color:var(--ivory-bright);} .modal.night .dr-item .dim{background:var(--bar); color:var(--night-4);} .modal.night .dr-item.on{background:var(--surf); border-inline-start-color:var(--saffron); color:var(--ivory-bright);} .modal.night .dr-item .soon{background:var(--bar); color:var(--night-3); border-color:var(--night-4);}
+  .modal.night .dr-head{background:var(--bar); color:var(--night-4);} .modal.night .dr-item{background:var(--surf); border-color:var(--line-night); color:var(--ivory-bright);} .modal.night .dr-item .dr-s{color:var(--night-3);} .modal.night .dr-item::after{color:var(--saffron);} .modal.night .dr-item .dim{background:var(--bar); color:var(--night-4);} .modal.night .dr-item.on{background:var(--surf); border-inline-start-color:var(--saffron); color:var(--ivory-bright);} .modal.night .dr-item .soon{background:var(--bar); color:var(--night-3); border-color:var(--night-4);}
   .dr-foot{background:var(--bar); color:var(--night-4); border-top-color:var(--line-night);} .lnk{background:var(--bar); color:var(--night-2);}
   .modal.night .btn-ghost{background:var(--bar); color:var(--ivory-bright); border-color:var(--line-strong);} .modal.night .errline.ok{background:var(--bar); color:var(--saffron);} .modal.night label,.modal.night .flabel{background:var(--bar); color:var(--night-3);} .modal.night .errline{background:var(--bar); color:var(--danger-night);}
   /* r75c (البند ١٠): النوافذ الست على الليلي — الحقول عاجية (modal-input كما هي) · الشرائح والمبدلات بقاعدة الليل (إطار لا تعبئة · ق١٠-١١-٠١) · المبدل الفعلي (tog) مملوء حين مضاء · الفعل الأساسي مملوء (btn-brass · cta) */
@@ -360,7 +361,7 @@
 /* r128 */ .evdel{border-color:var(--danger-night); color:var(--danger-night);}
 /* r129 (ق١٢-١٨-٠٨): الاسم في الشرائح الست بصفحة المنتقي بالزعفراني — اسم المنتقي في العليا واسم المدينة في شرائحها */ .curchip .curnm, .cursw3 .c small{color:var(--saffron);}
 /* r131: شارة «الآن» زعفرانية وأختاها بلون الخط · باب «محتواي» بحد زعفراني */
-.ms-kind{border-color:var(--line-night); color:var(--ivory-bright);} .kp-def{border-color:var(--saffron); color:var(--ivory-bright);} .ms-kind.isnow{border-color:var(--saffron); color:var(--saffron);} .dash-door.mine-top{border-color:var(--saffron);} .dash-door.mine-top span:last-child{color:var(--saffron);}
+.ms-kind{border-color:var(--line-night); color:var(--ivory-bright);} .kp-def{border-color:var(--saffron); color:var(--ivory-bright);} .kp-part + .kp-part{border-inline-start-color:var(--sand-line);} .adm-logo{border-color:var(--saffron);} .ms-kind.isnow{border-color:var(--saffron); color:var(--saffron);} .dash-door.mine-top{border-color:var(--saffron);} .dash-door.mine-top span:last-child{color:var(--saffron);}
   /* r134 (م-٩) */ .adm-back{background:var(--saffron); color:var(--ink); border-color:var(--ink);}
   .rp-top{background:var(--bar);} .rp-fmt-l, .xc-fmt-l{color:var(--night-3);} .modal .rp-fmt .chip.on, .modal .xc-fmt .chip.on{background:var(--surf); border-color:var(--saffron); color:var(--on-night);} /* r138: المختارة بإطار لا تعبئة — حتى داخل الورقة */ .tb-notef{background:var(--ivory-bright); border-color:var(--sand-line); color:var(--copper);} .tb-notef.on{border-color:var(--line-ivory); color:var(--ink);}
 /* r141: فقاعة المكان في رسم خريطتنا — حبرها على العاجي */

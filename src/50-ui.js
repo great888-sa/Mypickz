@@ -91,6 +91,12 @@ function mpInstallT(){ return helpLang === 'ar'
   : { p1: 'Create a MyPickz icon on your phone screen', p2: 'Open the app from it directly, without the browser.', how: 'Show me the steps', later: 'Not now', no: 'Not interested', inst: 'Install', done: 'Done', ttl: '📲 Phone screen', t: 'Create an icon on your phone screen', five: 'Five steps in Safari', and: 'on Android',
       ios: [['Tap the menu button in the Safari bar', 'the three lines inside the address field'], ['Tap Share', 'on some iPhone versions this button is in the bar itself'], ['Tap View More', 'to see the rest of the list'], ['Choose Add to Home Screen', ''], ['Tap Add', 'the icon appears on your phone screen']],
       safari: 'Works from Safari. If you opened the link inside another app, open it in Safari first.', a1: 'Tap “Install”', a1b: 'your browser asks once', a2: 'Or from the browser menu ⋮', a2solo: 'Open the browser menu ⋮', a2b: 'choose “Install app” or “Add to Home screen”' }; }
+/* ═══ r155 (ق١٢-٣١-٥٨ … ٦٣): علامة التطبيق — الشعار كما هو على كل سطح (قرار المالك: «٣ على جميع الأسطح»): مربعه الكحلي بلون الشريط · شبكة الخريطة · الدبوس الذهبي · علامة الاختيار الكحلية. لا يتبدل لون منها بتبدل السطح. مواضعه: الشريط العلوي (وحده، بلا كلمة) · رأس لوحة المالك · ذيل الرحلة المصدرة · بطاقة مشاركة الرحلة · رأس التقارير وذيل تقرير التطبيق. سمك خط الشبكة يحسب من حجم الرسم حتى لا ينزل عن بكسل. الاسم داخل الجمل يبقى نصا. المصدر: icon-source.svg (ذهبيه هناك متدرج؛ هنا لونه الأوسط — الرسم داخل الصفحة بلا معرفات). الألوان من الهوية وحدها ═══ */
+const MP_MARK_PIN = 'M256 446C183.4 365.8 124 293.2 124 214A132 132 0 1 1 388 214C388 293.2 328.6 365.8 256 446Z', MP_MARK_TICK = '196,216 240,260 322,170', MP_MARK_GRID = [116, 396];
+function mpMarkLine(px){ return Math.min(18, Math.max(8, Math.round(520 / Math.max(1, px)))); } /* سمك خط الشبكة بوحدات الرسم (٥١٢): بكسل واحد تقريبا في الأحجام الصغيرة */
+function mpMarkCols(){ /* ألوان الشعار من الهوية (--bar · --mark-gold · --mark-line) — تقرأ للوح الرسم وللصفحة المصدرة التي لا تحمل أنماط التطبيق */ const cs = getComputedStyle(document.documentElement), v = function(k){ return String(cs.getPropertyValue(k) || '').trim(); }; return { bg: v('--bar'), gold: v('--mark-gold'), line: v('--mark-line') }; }
+function mpMark(px, own){ /* own: الألوان تكتب في الرسم نفسه (صفحة مصدرة) — وإلا فمن أنماط الهوية (.mp-mark) */ const g = MP_MARK_GRID, c = own ? mpMarkCols() : null; return '<svg class="mp-mark" viewBox="0 0 512 512" width="' + px + '" height="' + px + '" aria-hidden="true" style="vertical-align:-' + Math.round(px * .28) + 'px;"><rect class="mk-bg" width="512" height="512" rx="112"' + (c ? ' fill="' + c.bg + '"' : '') + '/><g class="mk-g" fill="none" opacity=".7" stroke-width="' + mpMarkLine(px) + '"' + (c ? ' stroke="' + c.line + '"' : '') + '><line x1="' + g[0] + '" y1="0" x2="' + g[0] + '" y2="512"/><line x1="' + g[1] + '" y1="0" x2="' + g[1] + '" y2="512"/><line x1="0" y1="' + g[0] + '" x2="512" y2="' + g[0] + '"/><line x1="0" y1="' + g[1] + '" x2="512" y2="' + g[1] + '"/></g><path class="mk-pin" d="' + MP_MARK_PIN + '"' + (c ? ' fill="' + c.gold + '"' : '') + '/><polyline class="mk-tick" points="' + MP_MARK_TICK + '" fill="none"' + (c ? ' stroke="' + c.bg + '"' : '') + ' stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+function mpMarkDraw(g, x, y, h){ /* على لوح رسم: (x, y) أعلى يسار مربع العلامة، h ضلعه — تعيد h */ const s = h / 512; try{ const c = mpMarkCols(); g.save(); g.translate(x, y); g.scale(s, s); g.beginPath(); const r = 112; g.moveTo(r, 0); g.arcTo(512, 0, 512, 512, r); g.arcTo(512, 512, 0, 512, r); g.arcTo(0, 512, 0, 0, r); g.arcTo(0, 0, 512, 0, r); g.closePath(); g.fillStyle = c.bg; g.fill(); g.clip(); g.globalAlpha = .7; g.strokeStyle = c.line; g.lineWidth = mpMarkLine(h); g.lineCap = 'butt'; g.beginPath(); MP_MARK_GRID.forEach(function(v){ g.moveTo(v, 0); g.lineTo(v, 512); g.moveTo(0, v); g.lineTo(512, v); }); g.stroke(); g.globalAlpha = 1; g.fillStyle = c.gold; g.beginPath(); g.moveTo(256, 446); g.bezierCurveTo(183.4, 365.8, 124, 293.2, 124, 214); g.arc(256, 214, 132, Math.PI, 0, false); g.bezierCurveTo(388, 293.2, 328.6, 365.8, 256, 446); g.closePath(); g.fill(); g.strokeStyle = c.bg; g.lineWidth = 36; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(196, 216); g.lineTo(240, 260); g.lineTo(322, 170); g.stroke(); g.restore(); }catch(e){ mpSwallow(e, 'mark draw'); } return Math.round(h); }
 function mpInstallIcon(sz){ return '<img class="mpi-icon" src="icon-180.png" width="' + sz + '" height="' + sz + '" style="border-radius:' + Math.round(sz * .22) + 'px;" alt="">'; }
 function mpInstallAfterSave(){ /* بعد حفظ مكان نجح — مرة في الزيارة */
   if (mpInstallAsked || !mpInstallOS() || mpInstallOff()) return; mpInstallAsked = true;
@@ -121,7 +127,8 @@ async function mpInstallGo(){ const e = mpInstallEvt; if (!e || typeof e.prompt 
 /* r122 (ق١٢-٠١-٧٧ — ج١١): قوائمي ورحلاتي التي بلا ختم تاريخ تُؤرَّخ مرة واحدة لهذا الحساب على هذا الجهاز — فتدخل «All · recent» في السوق (المرتّب لا يرى مستندًا بلا حقل الترتيب). فشلها لا يُكتب في الذاكرة: يُعاد عند الفتح التالي */
 async function mpStampHeal(){ try{ if (!currentUser || currentUserSuspended) return 0; const uid = currentUser.uid, gen = mpSessionGen; const done = String(localStorage.getItem('mp_stamp') || '').split(',').filter(Boolean); if (done.indexOf(uid) >= 0) return 0; /* حتى ثمانية حسابات على الجهاز — حسابان يتبادلان لا يعيدان القراءة (المراجعة المستقلة ٩) */ const r = await mpData.trips.stampHeal(uid); if (!r.failed && gen === mpSessionGen && currentUser && currentUser.uid === uid){ try{ localStorage.setItem('mp_stamp', done.concat([uid]).slice(-8).join(',')); }catch(_){} } try{ if (r.dated || r.denied || r.failed) logTiming('STAMP · dated ' + r.dated + ' · not allowed ' + r.denied + ' · failed ' + r.failed); }catch(_){} return r.dated; }catch(e){ mpSwallow(e, 'stamp heal'); return 0; } }
 function mpVisitNew(){ mpInstallAsked = false; /* r121 (ب-٣): دعوة الأيقونة مرة في الزيارة */ /* r121 (ق١٢-٠١-٠٧ · أ-٣٤): «مرة في الزيارة» بزيارة الثلاثين دقيقة — مع كل زيارة جديدة يُعدّ التصفّح والمشاهدة والباب لكل مصدر من جديد (كان: ما دام التطبيق مفتوحًا، ولو ساعات) */ Object.keys(viewBumped).forEach(function(k){ delete viewBumped[k]; }); Object.keys(mpListOpenMem).forEach(function(k){ delete mpListOpenMem[k]; }); /* r122 (ق١٢-٠١-٦١): و«القائمة ما زالت مفتوحة لي» يُتحقَّق منه من جديد */ }
-function mpViewOnce(kind, id){ const k = kind + ':' + id; if (viewBumped[k]) return false; viewBumped[k] = true; return true; } /* r120 (ق١١-١٤-٠٢ · ع-٣): تعريف واحد للمشاهدة — مرة لكل مصدر في الجلسة: الرحلة (بعدّاديها) والملف كالقائمة (كانت تُعدّ مع كل فتح، فالرقم «فتحات» لا «جلسات»). صفحة المنتقي page_view لها تعريفها الأضيق من قبل: مرة للجهاز في اليوم (mptrack) */
+function mpViewOnce(kind, id){ const k = kind + ':' + id; if (viewBumped[k]) return false; viewBumped[k] = true; return true; }
+let mpScopeN = 0; function mpScopeNew(){ mpScopeN++; } /* r155 (ق١٢-٣١-٢٢): «دخول» جديد إلى ما يحوي أماكن غيري — قائمة · رحلة · خريطة · تبويب · منشئ الرحلة. المكان يُعدّ مرة في كل دخول (mpPlaceView) */ /* r120 (ق١١-١٤-٠٢ · ع-٣): تعريف واحد للمشاهدة — مرة لكل مصدر في الجلسة: الرحلة (بعدّاديها) والملف كالقائمة (كانت تُعدّ مع كل فتح، فالرقم «فتحات» لا «جلسات»). صفحة المنتقي page_view لها تعريفها الأضيق من قبل: مرة للجهاز في اليوم (mptrack) */
 function placeBmMap(){ return (userListData && userListData.placeBookmarks && typeof userListData.placeBookmarks === 'object') ? userListData.placeBookmarks : {}; }
 // ر٦٨: مفتاح مفكرة مكانك = هوية العنصر (المعرّف) لا بصمة الرابط — روابط متطابقة لا تتشارك الحالة (ع٣)
 function isBookmarked(key){ return !!(key && placeBmMap()[hashUrl(key)]); } // المفتاح: رابط (محتوى الآخرين) أو 'id:…' (مكانك)
@@ -160,7 +167,7 @@ function mpSeenPlace(url, cityId, name){ /* أول تفاعل لي مع مكان
         .catch(function(e){ mpSwallow(e, 'seen place'); return null; }).then(function(v){ delete mpSeenBusy[key]; return v; }); });
   }catch(_){ return Promise.resolve(null); } }
 function mpViewerMark(kind, srcId){ try{ if (!currentUser || currentUserSuspended || !mpData.viewers.ok(kind, srcId)) return; const uid = currentUser.uid, w = mpData.viewers.week(), key = kind + '__' + srcId;
-    if (!mpViewOnce('vm-' + kind, srcId)) return; /* مرة في الجلسة */
+    if (kind === 'p' && !mpViewOnce('vm-p', srcId)) return; /* الحساب: مرة في الجلسة (يقرأ منه عدد الحسابات وحده). r155 (ق١٢-٣١-٢٢ · المراجعة المستقلة ١): القائمة والرحلة مع كل فتح — مشاهدات الأسبوع (v) هي ما تعرضه «Lists opened · Trips opened» في فترات لوحة صاحبها */
     mpData.viewers.mark(uid, kind, srcId, !!mpVmMemo(uid, w).s[key]).then(function(r){ if (r) mpVmKeep(uid, w, key); /* طلب رُفض لا يُذكَّر: قد يكون السبب قواعد لم تُنشر بعد أو مصدرًا أُغلق — الجلسة التالية تعيد المحاولة (المراجعة المستقلة · مقيس) */ }).catch(function(e){ mpSwallow(e, 'viewer mark'); }); }catch(_){} }
 /* r121 (ق١٢-٠١-٠٥ · أ-٧ · أ-٨ · أ-١٠ · أ-١٣): الباب الذي وصل منه الزائر — منشأ الفتح القائم (app = رابط أو مشارَك بالاسم · curator = صفحة المنتقي · غيرهما المجتمع) بأسماء المفاتيح الجديدة */
 function mpDoorOf(origin){ return (origin === 'app' || origin === 'link') ? 'link' : origin === 'curator' ? 'curator' : 'community'; }
@@ -168,20 +175,20 @@ function mpAccountArrive(uid, door){ /* موقّع وصل إلى محتوى عا
 /* r122 (ق١٢-٠١-٣٧ · ٦٢ · ٦٤ · ٦٩ — ع١ · ع٢ · ع٣ · ع٤ · ع١٨): نقطة عدّ واحدة لكل فتح — القائمة والرحلة والملف — يمرّ بها كل باب (السوق · طبقة صاحبها · صفحة المنتقي · المشارَك بالاسم · الرابط · خطط اليوم). كانت موزّعة على مواضع الفتح فنقص بعضها رقمًا أو سجلًّا.
    مرة في الزيارة لكل مصدر (حارس واحد): رقم المرّات · عدّ الحساب · عدّاد الباب · باب صاحبه اليومي · حدث التصفّح. المشارَك بالاسم يُعدّ كالعام (ق١٢-٠١-٦٢ · ٦٩) — إلا سجل الحساب الأسبوعي (القاعدة تفتحه لمحتوى عام). */
 function mpListIsPublic(owner, cityId){ try{ if (viewingUserData && viewingUserData.uid === owner && Array.isArray(viewingUserData.publicCityIds)) return viewingUserData.publicCityIds.indexOf(cityId) >= 0; const c = (typeof cmCache !== 'undefined' && cmCache.lists) ? cmCache.lists[owner + '_' + cityId] : null; if (c) return c.public === true; const u = (typeof curators !== 'undefined' && Array.isArray(curators)) ? curators.find(function(x){ return x.uid === owner; }) : null; return !!(u && Array.isArray(u.publicCityIds) && u.publicCityIds.indexOf(cityId) >= 0); }catch(_){ return false; } }
-function mpCountProfileView(uid){ /* مشاهدة ملف غيري: مرة في الزيارة. يعيد وعدًا — false إن لم تُعدّ (ملفي · معدودة · ملف غائب) */ try{ if (!currentUser || !uid || uid === currentUser.uid || !mpViewOnce('profile', uid)) return Promise.resolve(false); return Promise.resolve(mpData.communityProfiles.bumpView(uid)).catch(function(){ return false; }); }catch(_){ return Promise.resolve(false); } }
-function mpCountListOpen(owner, cityId, origin, isPublic){ /* origin: app (المشارَك معي · الرابط) · curator (صفحة المنتقي) · غيرهما المجتمع. يعيد true إن عُدّ الفتح الآن */
+function mpCountProfileView(uid){ /* مشاهدة ملف غيري: r155 (ق١٢-٣١-٢٢) مع كل دخول — كانت مرة في الزيارة. يعيد وعدًا — false إن لم تُعدّ (ملفي · ملف غائب) */ try{ if (!currentUser || !uid || uid === currentUser.uid) return Promise.resolve(false); return Promise.resolve(mpData.communityProfiles.bumpView(uid)).catch(function(){ return false; }); }catch(_){ return Promise.resolve(false); } }
+function mpAccountOpened(uid, pub){ /* r155 (ق١٢-٣١-٢٥ · ٢٦ · ٩٥): الحساب يُعدّ مفتوحًا مع كل دخول إلى صفحته أو صفحة المنتقي أو قائمة له أو رحلة له — نقطة واحدة تكتب خانة صاحبه (visit_day) وحدث التطبيق acct_open ورقم ملفه معًا. pub === false: محتوى مشارَك بالاسم — يُعدّ لصاحبه في لوحته (ق١٢-٠١-٦٩) بلا حدث التطبيق ولا رقم الملف (القاعدة لا تقبل عدّ ملف غير عام) */ try{ if (!currentUser || currentUserSuspended || !uid || uid === currentUser.uid) return Promise.resolve(false); mpTrack.accountOpened(uid); if (pub === false) return Promise.resolve(false); mpTrack.hit('acct_open'); return mpCountProfileView(uid); }catch(_){ return Promise.resolve(false); } }
+function mpCountListOpen(owner, cityId, origin, isPublic){ /* origin: app (المشارَك معي · الرابط) · curator (صفحة المنتقي) · غيرهما المجتمع. r155: كل دخول يُعدّ — يعيد true إن عُدّ */
   try{ if (!currentUser || !owner || !cityId || owner === currentUser.uid) return false; const k = owner + '_' + cityId, door = mpDoorOf(origin);
     mpViewerMark('l', k); if (isPublic) mpViewerMark('p', owner); /* r120 (ق١١-١٤-٠٩ · ق١١-١٨-٢٢): مشاهد الأسبوع للقائمة، ولحسابه حين القائمة عامة */
-    mpAccountArrive(owner, door);
-    if (!mpViewOnce('list', k)) return false;
+    mpAccountArrive(owner, door); mpScopeNew(); /* r155 (ق١٢-٣١-٢٢): رُفع حارس «مرة في الزيارة» — كل دخول يُعدّ، ويبدأ عدّ أماكن القائمة من جديد */
+    mpAccountOpened(owner, !!isPublic).then(function(v){ if (v !== false && viewingUserData && viewingUserData.uid === owner) viewingUserData.viewCount = (viewingUserData.viewCount || 0) + 1; }); /* r155: فتح قائمة الحساب العامة فتحٌ له */
     mpData.lists.bumpView(owner, cityId); mpSeen('list', k, owner);
     mpTrack.statsList(k, listOpenKey(origin)); mpTrack.curatorDoor(owner, 'from', door); mpTrack.hit('pub_list_open'); return true; }catch(_){ return false; } }
 function mpCountTripOpen(tripId, trip, door){ /* بعد قراءة الرحلة لا قبلها. door: link · curator · غيرهما المجتمع. يعيد true إن عُدّ الفتح الآن */
   try{ if (!currentUser || !tripId || !trip || !trip.ownerId || trip.ownerId === currentUser.uid) return false; const o = trip.ownerId, D = (door === 'link' || door === 'curator') ? door : 'community';
     mpViewerMark('t', tripId); if (trip.public === true) mpViewerMark('p', o);
-    mpAccountArrive(o, D);
-    if (trip.public === true) mpCountProfileView(o).then(function(v){ if (v !== false && viewingUserData && viewingUserData.uid === o) viewingUserData.viewCount = (viewingUserData.viewCount || 0) + 1; }); /* المراجعة المستقلة (١): للرحلة العامة وحدها — صاحب رحلة مشارَكة بالاسم قد لا يكون له ملف عام، فالطلب يُرفض · فتح رحلة شخص مشاهدةٌ لملفه (الدفعة ٢ ك-١١: الرقم المعروض بعد نجاح الكتابة) */
-    if (!mpViewOnce('trip', tripId)) return false;
+    mpAccountArrive(o, D); mpScopeNew(); /* r155: كل دخول يُعدّ، ويبدأ عدّ محطات الرحلة من جديد */
+    mpAccountOpened(o, trip.public === true).then(function(v){ if (v !== false && viewingUserData && viewingUserData.uid === o) viewingUserData.viewCount = (viewingUserData.viewCount || 0) + 1; }); /* المراجعة المستقلة (١): للرحلة العامة وحدها — صاحب رحلة مشارَكة بالاسم قد لا يكون له ملف عام، فالطلب يُرفض · فتح رحلة شخص مشاهدةٌ لملفه (الدفعة ٢ ك-١١: الرقم المعروض بعد نجاح الكتابة) */
     mpData.trips.bumpView(tripId).catch(function(){}); mpSeen('trip', tripId, o);
     mpTrack.statsTrip(tripId, 'view_total'); mpTrack.tripDoor(tripId, D); mpTrack.curatorDoor(o, 'from', D); mpTrack.hit('pub_trip_open'); return true; }catch(_){ return false; } }
 /* r122 (ق١٢-٠١-٦١ — ع٧): قائمة مكان من مفكرتي — تُعدّ لصاحبها ما دامت مفتوحة لي. البلاطة تحمل data-mplist (قائمة معروضة الآن) أو data-mplistq (من المفكرة: تُتحقَّق بقراءة واحدة للقائمة في الزيارة — لا من ذاكرة الجلسة: قائمة أُغلقت بعد تحميلها كانت تُعدّ · المراجعة المستقلة ٥). cb تُنادى بمعرّف القائمة أو '' */
@@ -190,7 +197,7 @@ function mpListOpenToMe(listId){ try{ if (!currentUser) return Promise.resolve(f
     
     const k = me + '|' + id; if (!mpListOpenMem[k]) mpListOpenMem[k] = mpData.lists.openToMe(id).catch(function(e){ mpSwallow(e, 'list open to me'); delete mpListOpenMem[k]; return false; }); return mpListOpenMem[k]; }catch(_){ return Promise.resolve(false); } }
 function mpTileList(ds, cb){ try{ ds = ds || {}; if (ds.mplist){ cb(ds.mplist); return; } if (!ds.mplistq){ cb(''); return; } const gen = mpSessionGen; mpListOpenToMe(ds.mplistq).then(function(ok){ if (gen === mpSessionGen) cb(ok ? ds.mplistq : ''); }).catch(function(){}); }catch(_){} }
-function mpPinOpened(p, src){ /* r122 (ق١٢-٠١-٦٨ — ع٥): فتح فقاعة دبوس لمكان غيري = مشاهدة للمكان، كبسط بطاقته */ try{ if (!p || !p.url || !src) return; mpTileList({ mplist: src.list || '', mplistq: src.listq || '' }, function(list){ if (typeof mpPlaceView === 'function') mpPlaceView(p.url, src.cityId || '', list, p.name || ''); }); }catch(_){} }
+function mpPinOpened(p, src){ /* r122 (ق١٢-٠١-٦٨ — ع٥): فتح فقاعة دبوس لمكان غيري = مشاهدة للمكان، كبسط بطاقته */ try{ if (!p || !p.url || !src) return; mpTileList({ mplist: src.list || '', mplistq: src.listq || '' }, function(list){ if (typeof mpPlaceView === 'function') mpPlaceView(p.url, src.cityId || '', list, p.name || '', { cat: src.catId || '', trip: src.trip || '' }); }); }catch(_){} }
 function mpPinAttrs(p, src){ /* سمات رابط الخرائط في فقاعة مكان غيري — يمرّ بباب فتح المكان نفسه (mptrack) */ if (!p || !src) return ''; return ' data-mpsrc="' + (src.trip ? 'trip' : 'community') + '"' + (src.catId ? ' data-mpcat="' + attrVal(src.catId) + '"' : '') + (p.url ? ' data-mpview="1"' + (src.cityId ? ' data-mpvcity="' + attrVal(src.cityId) + '"' : '') + (src.list ? ' data-mplist="' + attrVal(src.list) + '"' : src.listq ? ' data-mplistq="' + attrVal(src.listq) + '"' : '') + (src.trip ? ' data-mptrip="' + attrVal(src.trip) + '"' + (src.cityId ? ' data-mptcity="' + attrVal(src.cityId) + '"' : '') : '') : ''); }
 function mpTripDoor(trip, origin){ return (origin === 'link' || origin === 'curator') ? origin : 'community'; } /* الباب يُعلنه موضع الفتح — لا يُستنتج من حال قد يكون قديمًا (المراجعة المستقلة ٥) */
 function mpTripOf(tripId){ try{ return (typeof cmCache !== 'undefined' && cmCache.trips && cmCache.trips[tripId]) || (typeof communityUserTrips !== 'undefined' ? (communityUserTrips || []).find(function(x){ return x.id === tripId; }) : null) || (typeof communityUserDayPlans !== 'undefined' ? (communityUserDayPlans || []).find(function(x){ return x.id === tripId; }) : null) /* المراجعة المستقلة (٢): وخطة اليوم المفتوحة */ || (typeof sharedTrips !== 'undefined' ? (sharedTrips || []).find(function(x){ return x.id === tripId; }) : null) || null; }catch(_){ return null; } }
@@ -210,7 +217,7 @@ function mpPlaceMarkSync(on, e){ if (!currentUser || !e || !e.ownerUid || e.owne
   mpMarkChain = mpMarkChain.then(async function(){ if (!mpSameUser(uid, gen)) return; const hex = await mpTrack.sha16(u); if (!hex) return;
     if (!on){ const map = placeBmMap(); if (Object.keys(map).some(function(k){ const x = map[k]; return x && x.ownerUid !== uid && mpMarkUrlOf(x) === u; })) return; /* ما زال مميَّزًا عندي من قائمة أخرى: السجل واحد فيبقى (المراجعة المستقلة ٣-ج) */ if (await mpData.placeMarks.unbind(uid, hex)){ try{ if (typeof popularBump === 'function') popularBump(u.slice(0, 400), -1, e.cityId, String(e.name || 'Place').slice(0, 120)); }catch(_){} } /* r122 (ق١٢-٠١-٤١): «Popular» على التفضيل — الرقم المعروف يتحرّك في مكانه */ return; }
     if (await mpData.placeMarks.bind(uid, hex, String(e.name || 'Place').slice(0, 120), u.slice(0, 400), e.cityId)){ try{ if (typeof popularBump === 'function') popularBump(u.slice(0, 400), 1, e.cityId, String(e.name || 'Place').slice(0, 120)); }catch(_){} } /* r122 */
-    if (e.cityId && mpTrack.once('pm', e.ownerUid + '_' + e.cityId + ':' + hex)){ mpTrack.statsCurator(e.ownerUid, 'place_bm'); mpTrack.statsPlaceList(e.ownerUid + '_' + e.cityId, u, 'bm'); } }).catch(function(err){ if (err && err.code === 'permission-denied'){ mpMarkDenied = true; try{ logTiming('[MARK] record not written — rules (v3.19 not published yet?)'); }catch(_){} } else mpSwallow(err, 'place mark'); });
+    if (e.cityId){ mpTrack.hit('place_bm'); mpTrack.statsCurator(e.ownerUid, 'place_bm'); mpTrack.statsPlaceList(e.ownerUid + '_' + e.cityId, u, 'bm'); } /* r155 (ق١٢-٣١-٢٢): كل إضافة تُعدّ — رُفع حارس «مرة في يوم الجهاز»؛ وحدث التطبيق من النقطة نفسها بعد ثبوت الكتابة */ }).catch(function(err){ if (err && err.code === 'permission-denied'){ mpMarkDenied = true; try{ logTiming('[MARK] record not written — rules (v3.19 not published yet?)'); }catch(_){} } else mpSwallow(err, 'place mark'); });
   return mpMarkChain; }
 /* المطابقة الأسبوعية: مرة في الأسبوع لكل جهاز وحساب — سجلاتي (استعلام واحد) تُطابَق بمفكرتي: مميَّز بلا سجل يُربط (مفكرة أقدم من r121 · كتابة تعذّرت · قواعد لم تكن نُشرت)، وسجل بلا مميَّز يُطلق بعدّاده (سحبٌ تعذّر). بلا عدّاد مفتوح: ليست فعلًا اليوم. تعذّرها لا يكتب علامة الأسبوع فتُعاد في الجلسة التالية. */
 const MP_MARK_TIDY_MAX = 30;
@@ -515,8 +522,7 @@ async function togglePlaceBookmark(url, name, category, cityId, area, ownerUid, 
   if (was){ delete map[pid]; }
   else {
     map[pid] = { url: mapsUrl || url, key: url, name: name || 'Place', category: category || '', cityId: cityId || '', cityName: (typeof cityNameOf === 'function' ? (cityNameOf(cityId) || '') : ''), area: area || '', ownerUid: ownerUid || null }; // r72r-1: اسم المدينة للمفكرة // ر٦٩خ: المفتاح هوية، والرابط للخريطة
-    mpTrack.hit('bookmark_add'); mpTrack.hit('place_bm'); /* r121 (أ-١٧ · قواعد v3.19 ٥): ومفتاح نوعه */
-    mpData.users.flag(currentUser.uid, 'hasBookmarked').catch(()=>{});
+    mpData.users.flag(currentUser.uid, 'hasBookmarked').catch(()=>{}); /* r155: حدثا bookmark_add و place_bm خرجا من هنا — العدّ بعد ثبوت الكتابة في mpPlaceMarkSync */
   }
   userListData.placeBookmarks = map;
   
@@ -532,6 +538,7 @@ async function togglePlaceBookmark(url, name, category, cityId, area, ownerUid, 
     mpErrToast('Could not update bookmark', e); return;
   }
   mpPlaceMarkSync(!was, was ? prev : map[pid]); /* r121: المفكرة ثبتت — السجل وعدّاده يتبعانها */
+  if (!was && ownerUid && ownerUid !== currentUser.uid && isGoogleMapsUrl(mapsUrl || url)) mpTileList({ mplistq: ownerUid + '_' + cityId }, function(list){ if (typeof mpPlaceView === 'function') mpPlaceView(mapsUrl || url, cityId, list, name || '', { cat: category || '' }); }); /* r155 (ق١٢-٣١-٠١ · ٢٢): إضافة مكان غيري للمفضلة أول تفاعل معه — تمرّ بنقطة فتح المكان */
   if (was) showUndoToast('Removed from your bookmarks', function(){ togglePlaceBookmark(url, name, category, cityId, area, ownerUid, mapsUrl); });
 }
 // مفكرة القائمة — على قائمة مدينة لشخص بعدّاد (المبدأ التاسع) — سجل + عدّاد بدفعة ذرّية واحدة (قواعد ٣٫٨)
@@ -546,16 +553,16 @@ async function toggleListBookmark(ownerUid, cityId, want){
   if (on){
     listBmMap()[listId] = { listId: listId, ownerUid: ownerUid, cityId: cityId };
     if (userListData){ userListData.listBookmarkIds = userListData.listBookmarkIds || {}; userListData.listBookmarkIds[listId] = true; } // ر٦٩ط: المرآة محليًّا فورًا
-    mpTrack.hit('bookmark_add'); mpTrack.hit('list_bm'); /* r121 (أ-١٧) */
-    mpData.users.flag(currentUser.uid, 'hasBookmarked').catch(()=>{});
+    /* r155: العدّ وعلامة «أضاف للمفضلة مرة» بعد ثبوت الكتابة (أسفل) */
   } else { delete listBmMap()[listId]; if (userListData && userListData.listBookmarkIds) delete userListData.listBookmarkIds[listId]; }
   const c = (typeof viewingUserCities !== 'undefined' && viewingUserCities && typeof viewingUserUid !== 'undefined' && viewingUserUid === ownerUid) ? viewingUserCities.find(function(x){ return x.id === cityId; }) : null; /* المراجعة الثانية: الصف المعروض لصاحب القائمة نفسها — كان يُؤخذ بمعرّف المدينة وحده فيتحرّك عدّاد مدينة شخص آخر مفتوحة صفحته */
   const c0 = c ? (c.bookmarkCount || 0) : 0; /* الدفعة ٢ (المراجعة المستقلة): العدّاد المعروض يُحسب من قيمته قبل الفعل — كان يُقصّ عند الصفر ثم يُعاد +١، فيعرض ١ والخادم ٠ */
   if (c) c.bookmarkCount = Math.max(0, c0 + (on ? 1 : -1));
   renderCommunityModal();
   try{
-    const __st = await mpData.bookmarks.toggleList(currentUser.uid, ownerUid, cityId, on);
-    if (__st === 'counted' && mpTrack.once('bl', listId)) mpTrack.statsCurator(ownerUid, 'bm_list'); /* r121 (أ-٩ · أ-٢٠): نموّ التمييز اليومي لصاحب القائمة — حين عُدّ السجل فعلًا، ومرة للقائمة في يوم الجهاز */
+    const __me = currentUser.uid; const __st = await mpData.bookmarks.toggleList(__me, ownerUid, cityId, on);
+    if (on) mpData.users.flag(__me, 'hasBookmarked').catch(()=>{}); /* r155 (المراجعة المستقلة الثانية ٩): العلامة بعد ثبوت الكتابة — كما في الرحلة */
+    if (__st === 'counted'){ mpTrack.hit('list_bm'); mpTrack.statsCurator(ownerUid, 'bm_list'); } /* r155 (ق١٢-٣١-٢٢): نقطة واحدة للتطبيق ولصاحب القائمة — حين عُدّ السجل فعلًا، وكل إضافة تُعدّ */
     if (c) c.bookmarkCount = __st === 'counted' ? c0 + 1 : __st === 'uncounted' ? Math.max(0, c0 - 1) : c0; /* يتبع ما تحرّك فعلًا: already · released · none لم تحرّك عدّادًا */
     logTiming('BOOKMARK list ' + listId + ' on=' + on + ' → OK (' + __st + ')'); // ر٦٩ن: تشخيص ميداني
   }catch(e){
@@ -698,7 +705,7 @@ async function toggleTripSelfBookmark(tripId, want){
   if (!mpTapAgrees(want, was)){ renderTripsBody(); return; } /* r119 */
   if (was) delete map[tripId]; else map[tripId] = true;
   renderTripsBody();
-  try{ await mpData.tripSaves.setSelf(currentUser.uid, tripId, !was); mpTrack.hit('bookmark_add'); }
+  try{ await mpData.tripSaves.setSelf(currentUser.uid, tripId, !was); if (!was) mpData.users.flag(currentUser.uid, 'hasBookmarked').catch(()=>{}); /* r155: علامة «أضاف للمفضلة مرة» تشمل الرحلة · حدث bookmark_add أُوقف */ }
   catch(e){ mpSwallow(e, 'bookmark-trip'); if (was) map[tripId] = true; else delete map[tripId]; renderTripsBody(); mpErrToast('Could not update bookmark', e); return; } /* r100-هـ */
   if (was) showUndoToast('Removed from your bookmarks', function(){ toggleTripSelfBookmark(tripId); });
 }
@@ -717,13 +724,14 @@ async function toggleTripSave(tripId, want){
   if (on){
     tripSaveMap()[tripId] = { tripId: tripId };
     if (userListData){ userListData.tripSaveIds = userListData.tripSaveIds || {}; userListData.tripSaveIds[tripId] = true; }
-    mpTrack.hit('trip_save'); mpTrack.hit('trip_bm'); /* r121 (أ-١٧) */
+    /* r155: العلامة تشمل الرحلة — تكتب بعد ثبوت الكتابة (أسفل، المراجعة المستقلة ٥) · حدث trip_save أُوقف */
   } else { delete tripSaveMap()[tripId]; if (userListData && userListData.tripSaveIds) delete userListData.tripSaveIds[tripId]; }
   if (currentTab === 'Community') renderCommunityModal();
   if (currentTab === 'Trips') renderTripsBody();
   try{
-    const __st = await mpData.tripSaves.toggle(currentUser.uid, tripId, on);
-    if (__st === 'counted'){ const __o = mpTripOwnerOf(tripId); if (__o && __o !== currentUser.uid && mpTrack.once('bt', tripId)) mpTrack.statsCurator(__o, 'bm_trip'); } /* r121 (أ-٩ · أ-٢٠) */
+    const __me = currentUser.uid; const __st = await mpData.tripSaves.toggle(__me, tripId, on); /* المعرف يلتقط قبل الانتظار — خروج أثناء الكتابة لا يرمي */
+    if (on) mpData.users.flag(__me, 'hasBookmarked').catch(()=>{});
+    if (__st === 'counted'){ const __o = mpTripOwnerOf(tripId); if (__o && __o !== __me){ mpTrack.hit('trip_bm'); mpTrack.statsCurator(__o, 'bm_trip'); } } /* r155 (ق١٢-٣١-٢٢): نقطة واحدة للتطبيق ولصاحب الرحلة، وكل إضافة تُعدّ */
     logTiming('SAVE trip ' + tripId + ' on=' + on + ' → OK (' + __st + ')'); // ر٦٩ن
   }catch(e){
     mpSwallow(e, 'trip-save'); logTiming('SAVE trip ' + tripId + ' on=' + on + ' → ERROR ' + ((e && (e.code + ' ' + (e.message || ''))) || e)); // ر٦٩ن · r100-هـ

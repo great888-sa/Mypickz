@@ -96,8 +96,7 @@ async function tripDiscard(trip){ tripGuardReset(trip.id); const j = tripSavedJs
 const tripDeleting = {}; /* r120 (المراجعة المستقلة ٣٠): رحلات أُكّد حذفها — حفظٌ لها لم يبلغ كتابته يتوقف */
 const tripSaveFlying = new Set(); /* r120 (ق١١-١٧-٠٦): كتابات حفظ الرحلات التي في الطريق */
 function tripSaveWaitAll(){ if (!tripSaveFlying.size) return Promise.resolve(); const nop = function(){}; return Promise.race([Promise.all(Array.from(tripSaveFlying).map(function(p){ return p.then(nop, nop); })), new Promise(function(z){ setTimeout(z, MP_SAVE_WAIT_MS); })]); } /* بالسقف نفسه: كتابة معلّقة لا تحبس الحذف */
-async function saveTrip(trip, o){
-  mpTrack.hit('trip_save');
+async function saveTrip(trip, o){ /* r155: حدث trip_save أُوقف — قسم «In the app» حُذف (ق١٢-٣١-٠٤) */
   if (currentUserSuspended){ showToast('Your account is suspended — you can\'t save changes'); return; }
   let __tvS = null;
   try{
@@ -262,7 +261,7 @@ async function tripAutoPlace(trip, ref){
   else if (slot){ const d = trip.plan.days[put.dayIdx]; where = tripDayLabel(d) + ' · ' + TRIP_PERIOD_LABEL[put.period] + (put.where === 'alt' ? ' · alternative' : ''); }
   else { where = e.geo ? 'Program full · in Unassigned places · ' + trip.plan.tray.length : 'No pin · in Unassigned places'; }
   try{ mpTripCount('placesAdded', 1); if (!slot) mpTripCount('placesTrayed', 1); }catch(_){} /* r79 (ج · القرار ١٠) */
-  try{ if (ref.sourceType === 'community' && ref.sourceUid && ref.sourceUid !== currentUser.uid && place && place.url){ mpTrack.statsPlaceList(ref.sourceUid + '_' + ref.cityId, place.url, 'trip_add'); if (typeof mpPlaceView === 'function') mpPlaceView(place.url, ref.cityId, ref.sourceUid + '_' + ref.cityId, place.name); /* r120 (ق١١-١٤-٠٨): إضافة مكان غيري إلى رحلة = أول تفاعل */ } }catch(_){} /* r115-د (٣): مكان من قائمة غيرك دخل رحلتي */
+  try{ if (ref.sourceType === 'community' && ref.sourceUid && ref.sourceUid !== currentUser.uid && place && place.url){ mpTrack.statsPlaceList(ref.sourceUid + '_' + ref.cityId, place.url, 'trip_add'); if (typeof mpPlaceView === 'function') mpPlaceView(place.url, ref.cityId, ref.sourceUid + '_' + ref.cityId, place.name, { cat: ref.subcatId || '' }); /* r120 (ق١١-١٤-٠٨): إضافة مكان غيري إلى رحلة = أول تفاعل */ } }catch(_){} /* r115-د (٣): مكان من قائمة غيرك دخل رحلتي */
   // r78: لا علم مخزَّن للاكتمال — الرِّجل الجديدة بلا دقائق تجعل مسار اليوم «غير مكتمل» اشتقاقًا (التثبيت ٢)
   activeTripAdded.push(e.name); activeTripAddedRefs.push(e.id);
   await saveTrip(trip); delete resolvedTripCache[trip.id];

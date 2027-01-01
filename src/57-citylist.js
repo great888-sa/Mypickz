@@ -54,7 +54,7 @@ function plMergeCat(local, remote, saved){ /* r100-أ (العائلة ٥ — ا�
   if (local) local.places = out; /* الكيان نفسه يبقى — مراجع الشاشة والمحطات إليه صالحة */ return local || { active: true, places: out };
 }
 let myCityListData = null; // بيانات المدينة الحالية بـMy List (المرحلة ١ من إعادة الهيكلة): { public, sharedWith, sharedWithNames, favoriteCount, categories:{} }
-let myCityListLoadedFor = null; const mpListOpened = {}; /* r116-ح: مدن عُدّ فتحها في هذه الجلسة */
+let myCityListLoadedFor = null;
 let myCityListLoadSeq = 0, myCityListLoading = false; /* r74m-٣ (سبب عطل الخريطة): تحميلان متزامنان لمدينتين كان الأبطأ منهما يكتب بياناته فوق الأحدث — فتظهر أماكن مدينة تحت اسم أخرى؛ الرقم التسلسلي يُسقط كل تحميل تجاوزه تحميل أحدث */
 let myCityListLoadFailed = false;   // القراءة فشلت — يُمنع كل حفظ حتى تنجح
 let myCityListLoadError = '';
@@ -215,7 +215,7 @@ async function loadMyCityList(cityId){
     myCityListLoading = false; return;
   }
   myCityListLoadFailed = false;
-  myCityListLoadedFor = cityId; myCityListLoading = false; try{ setTimeout(function(){ try{ tkReviewSweep(cityId); }catch(_){} }, 0); }catch(_){} /* r120 (ق١١-٢٤-١٥ د): ما حجبه المالك يُحذف عند فتح مدينته */ if (!mpListOpened[cityId]){ mpListOpened[cityId] = true; mpTrack.hit('mylist_open', { city: cityId, depth: 1 }); } /* r116-ح: فتح قائمتي في مدينة — مرة للمدينة في الجلسة (إعادة التحميل بعد الحفظ لا تُعدّ) */
+  myCityListLoadedFor = cityId; myCityListLoading = false; try{ setTimeout(function(){ try{ tkReviewSweep(cityId); }catch(_){} }, 0); }catch(_){} /* r120 (ق١١-٢٤-١٥ د): ما حجبه المالك يُحذف عند فتح مدينته */ /* r155: حدث mylist_open أُوقف (ق١٢-٣١-٠٤) */
   try{ if (typeof dpReconcile === 'function') await dpReconcile(); }catch(_){} /* r103: خطط ما قبل r103 أو مزامنة مقطوعة تلحق بالقائمة مرة بالجلسة */
 }
 
@@ -475,8 +475,7 @@ function isGoogleMapsUrl(url){
 }
 
 // حفظ البيانات العامة فقط (اسم مستعار، دول/مدن مخصّصة) — منفصل تمامًا عن بيانات أي مدينة (راجع saveMyCityList)
-async function saveUserListGeneral(){
-  mpTrack.hit('mylist_save');
+async function saveUserListGeneral(){ /* r155: حدث mylist_save أُوقف (ق١٢-٣١-٠٤) */
   if (!currentUser) return;
   if (!mpAccountGate()) return false; /* r120: الحساب لم يُحمَّل (ما زال في الطريق أو فشل) — لا كتابة من البديل الفارغ، برسالته؛ false = لم يُحفظ */ /* r119 (المراجعة المستقلة · مهم): مستند الحساب لم يُقرأ — ما في الذاكرة بديل فارغ (اسم null · دول [])، وكتابته تمسح الاسم والدول على الخادم. كانت تُكتب بلا فعل من المستخدم (syncCitiesFromCityLists بعد الدخول) */
   if (currentUserSuspended){ showToast('Your account is suspended — you can\'t save changes'); return; }
@@ -647,7 +646,7 @@ async function toggleCityListPublic(){
     }
   }
   const __d = myCityListData; __d.public = !__d.public;
-  if (__d.public) mpTrack.hit('reserved_2'); // ر٦٣: نشر عام
+  /* r155: حدث reserved_2 (نشر عام) أُوقف — لا خانة تعرضه */
   const __c = cityListCityId; /* ق١١-١٧-٠٣: خطط اليوم لمدينة هذه القائمة */ const __r = await plSaveAsk();
   if (__r === 'none'){ __d.public = !__d.public; showToast('Could not save'); return; } /* أ-٧ (قيس): لم يبدأ الحفظ (موقوف · الحساب يُحمَّل) — الشاشة كانت تقول «خاصة» والقائمة عامة، بلا علامة */
   await syncCommunityProfile();

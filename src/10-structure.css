@@ -108,6 +108,7 @@ body.mp-deleting #delBackdrop{z-index:3000 !important;} /* r120: والحذف ج
 .mp-chipmenu button:last-child{border-bottom:none;}
 .mp-chipmenu a{display:block; padding:11px 14px; text-align:start; font-family:var(--f-head); font-weight:700; font-size:13px; text-decoration:none; color:inherit; border-bottom:1px solid;} /* r147: «Contact us» رابط بريد بهيئة بنود القائمة */
 .mp-sharebtn{display:inline-flex; align-items:center; gap:5px; background:none; border:none; padding-block:0; padding-inline-end:0; cursor:pointer; color:inherit; white-space:nowrap; flex:none;} /* r147: كلمة MyPickz زرّ يفتح قائمة «رابط المشاركة» */
+.mp-mark{flex:none; display:inline-block;} /* r155: علامة التطبيق — الشعار كما هو؛ ألوانه في رسمه لا في الأنماط */
 .mp-sharemk{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; border:1.5px solid; font-size:12px; line-height:1; flex:none;}
 .mp-sharemenu{inset-inline-end:auto; min-width:190px;} /* موضعها يُحسب من الزر عند الفتح */
 /* البوابة الإلزامية (المشهد ١): خلفية معتمة كاملة — لا واجهة قديمة خلفها */
@@ -146,7 +147,8 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
 #accountBackdrop.show{display:block;}
 #accountBackdrop .modal{position:fixed; top:0; inset-inline-end:0; bottom:0; max-width:340px; width:86%; border-radius:0; border-end-start-radius:18px; overflow-y:auto; max-height:none; text-align:start; padding-top:calc(18px + env(safe-area-inset-top, 0px));}
 .dr-head{font-family:var(--f-head); font-weight:700; font-size:11px; letter-spacing:.5px; text-transform:uppercase; margin:14px 0 6px;}
-.dr-item{display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; margin-top:6px; border:none; border-radius:9px; font-family:var(--f-head); font-weight:700; font-size:13px; cursor:pointer; text-align:start; text-decoration:none;}
+.dr-item{display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; column-gap:10px; width:100%; padding:9px 12px; margin-top:7px; border-width:1px; border-style:solid; border-radius:12px; font-family:var(--f-head); font-weight:700; font-size:14px; cursor:pointer; text-align:start; text-decoration:none;} /* r155 (ق١٢-٣١-٥٥ — المالك: «غير واضح أنها أقسام وأنها تضغط»): كل بند بطاقة بإطار · الوصف سطر تحت الاسم · سهم عند الطرف */
+  .dr-item .dr-n{grid-column:1; min-width:0;} .dr-item .dr-s{grid-column:1; min-width:0; margin-top:2px; font-family:'Tajawal',sans-serif; font-size:11.5px; font-weight:600; letter-spacing:0;} .dr-item .dr-s:empty{display:none;} .dr-item .dr-s.dr-side{grid-column:2; grid-row:1; margin:0; font-size:12px; font-weight:700;} .dr-item::after{content:'›'; grid-column:3; grid-row:1 / span 2; font-size:20px; font-weight:800; line-height:1;} /* السهم يعكسه اتجاه النص بنفسه في العربية */
 .dr-item:disabled{opacity:.55; cursor:default;}
 .acc-item.on,.dr-item.on{border-inline-start:3px solid;}
 .dr-item .soon{font-size:10.5px;}
@@ -499,6 +501,9 @@ select.modal-input{-webkit-appearance:none; appearance:none;}
   /* ═══ r116-ب (ق١١-١١-١٤): طقم اللوحات — البنية (الألوان في الهوية) ═══ */
   .kp-row{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 8px;} .kp-row.two{grid-template-columns:1fr 1fr;} .kp-row.kp-wrap .kp-l{white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25;} /* r120 (المحور ٥): عنوان بلاطة من كلمتين (Arrived by card) يُكتب كاملًا في صف الثلاث */ .kp-row.in{margin:12px 0 0;}
   .kp{border-radius:14px; padding:10px 10px 9px; min-width:0;} .kp.soft{padding:8px 10px;}
+  .kp-row.one{grid-template-columns:1fr;} .kp-parts{display:grid; gap:8px; margin-top:4px;} .kp-part{min-width:0; cursor:pointer;} .kp-part + .kp-part{border-inline-start-width:1px; border-inline-start-style:solid; padding-inline-start:10px;} .kp-part .kp-l{margin-top:2px;} /* r155: خانة مقسمة — عنوان واحد وأجزاء يفصلها خط */
+  .adm-door{gap:10px;} .adm-door > span:first-child{flex:none;} .adm-door > span:last-child{min-width:0; text-align:end;} /* r155: سطر طويل (الكنس) لا يلاصق اسم الباب — ينكسر إلى سطرين عند طرفه */
+  .adm-logo{width:26px; height:26px; border-radius:7px; border-width:1px; border-style:solid; vertical-align:middle; margin-inline-end:8px;} /* r155 (ق١٢-٣١-٥٢): شعار التطبيق بجانب «Admin panel» */
   .kp-l{font-size:10px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; opacity:.72; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .kp-n{font-size:30px; font-weight:900; line-height:1.05; margin-top:3px; font-variant-numeric:tabular-nums; letter-spacing:-.5px;} .kp.soft .kp-n{font-size:22px;}
   /* r121 (أ-٢٤ · ق١١-٢٧-٠٤): ورقة «اختر ما يدخل» وصفحات التقرير — البنية */

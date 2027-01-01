@@ -287,6 +287,7 @@ const MP_MARKET_PAGE = 100, MP_OLD_STAMP = 1767225600000; /* ١ يناير ٢٠�
           if (snap.exists && n > 0){ await take(n - 1); return true; }
           await rec.delete(); return false; } /* العدّاد غائب أو عند الصفر: السجل يُحذف وحده (القاعدة تقبله) */
       },
+      countsOf: async function(hexes){ /* r155 (ق١٢-٣١-٨٣): العدد الراهن لكل مكان — مستند لكل بصمة؛ قراءة تفشل ترمي فلا يكتب صفر كاذب */ const out = {}; await Promise.all((hexes || []).filter(function(h){ return /^[a-f0-9]{16}$/.test(String(h)); }).map(function(h){ return col('placeMarkCounts').doc(h).get().then(function(d){ const x = d.exists ? (d.data() || {}) : {}; out[h] = Math.max(0, Number(x.count) || 0); }); })); return out; },
       top: async function(limit){ /* r121 (أ-٢٦): «الأكثر تمييزًا» للوحة مالك التطبيق — القاعدة تفتح القائمة له وحده (v3.19 ٩) */ const snap = await col('placeMarkCounts').orderBy('count', 'desc').limit(limit || 10).get(); const rows = []; snap.forEach(function(doc){ const x = doc.data(); if (x && x.count > 0) rows.push(x); }); return rows; },
       /* r122 (ق١٢-٠١-٤١ ١ · قواعد v3.20 ٥): «الأكثر تفضيلًا في المدينة» — عدّادات مدينة واحدة: مساواة على city بلا ترتيب في الاستعلام (لا فهرس جديد)، والترتيب بالعدد هنا. السقف ١٠٠ مستند: مدينة تجاوزته تعطي عيّنة لا القمة (حدّ معلن). القاعدة تفتح السرد لكل موقّع. */
       inCity: async function(cityId){

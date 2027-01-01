@@ -7,7 +7,7 @@
       <button type="button" class="mp-burger" onclick="openAccountModal()" aria-label="Menu">☰</button>
       <button type="button" class="mp-sym" id="mpHelpBtn" onclick="openHelpFor()" aria-label="Guide" title="Guide"><span class="mp-help-q" aria-hidden="true"></span><span class="mp-help-w">Guide</span></button><!-- r124 (ق١٢-١٥-٠٣): الكلمة بجوار علامة الاستفهام · r147 (ق١٢-٢٦-٠٣): Help صارت Guide / الدليل -->
       <button type="button" class="mp-sym" id="mpLangBtn" data-noar onclick="mpLangToggle()" aria-label="التبديل إلى العربية">عربي</button><!-- r123 (ق١٢-٠٩-١١ · ١٤): مبدّل اللغة مكان Symbols — زر واحد يعرض اللغة الأخرى؛ Symbols بابها داخل Help (يعدّل r87-2) -->
-      <button type="button" class="mp-wordmark mp-sharebtn" id="mpShareBtn" onclick="toggleShareMenu()" aria-haspopup="true" aria-label="Share link" title="Share link" style="margin-inline-start:auto; padding-inline-start:6px;"><span data-noar>MyPickz</span><span class="mp-sharemk" aria-hidden="true">🔗</span></button><!-- r147 (ق١٢-٢٥-١٩ · ٥٢ — المالك: «كتابة mypickz في الشريط علوي بجوارها [الرمز]، عند ضغطها تظهر قائمة خيارات المشاركة» · اسمه «رابط المشاركة»): مشاركة التطبيق خرجت من أسفل Help إلى الشريط -->
+      <button type="button" class="mp-wordmark mp-sharebtn" id="mpShareBtn" onclick="toggleShareMenu()" aria-haspopup="true" aria-label="Share link" title="Share link" style="margin-inline-start:auto; padding-inline-start:6px;"><svg class="mp-mark" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true"><rect class="mk-bg" width="512" height="512" rx="112"/><g class="mk-g" fill="none" opacity=".7" stroke-width="16"><line x1="116" y1="0" x2="116" y2="512"/><line x1="396" y1="0" x2="396" y2="512"/><line x1="0" y1="116" x2="512" y2="116"/><line x1="0" y1="396" x2="512" y2="396"/></g><path class="mk-pin" d="M256 446C183.4 365.8 124 293.2 124 214A132 132 0 1 1 388 214C388 293.2 328.6 365.8 256 446Z"/><polyline class="mk-tick" points="196,216 240,260 322,170" fill="none" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mp-sharemk" aria-hidden="true">🔗</span></button><!-- r147 (ق١٢-٢٥-١٩ · ٥٢ — المالك: «… عند ضغطها تظهر قائمة خيارات المشاركة» · اسمه «رابط المشاركة»): مشاركة التطبيق خرجت من أسفل Help إلى الشريط · r155 (ق١٢-٣١-٦٠ — المالك: «الشعار يغني عن كتابة الاسم بجانبه»): علامة التطبيق (الدبوس على الشبكة) مكان كلمة MyPickz -->
     </div>
     <button type="button" class="mp-idchip" id="accountChipBtn" onclick="toggleChipMenu()" style="display:none;">
       <span class="curmk" id="accountChipCur" style="display:none;"><svg class="cur-medal" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7.09 13.85 L5.6 22.5 l6.4 -3.2 l6.4 3.2 L16.91 13.85 A6.9 6.9 0 0 1 7.09 13.85 z"/><path fill-rule="evenodd" d="M12 1.5 a7.5 7.5 0 1 0 0 15 a7.5 7.5 0 1 0 0 -15 z M12 2.85 a6.15 6.15 0 1 0 0 12.3 a6.15 6.15 0 1 0 0 -12.3 z M12 3.95 a5.05 5.05 0 1 0 0 10.1 a5.05 5.05 0 1 0 0 -10.1 z M12 5.1 L12.97 7.67 L15.71 7.79 L13.57 9.51 L14.29 12.16 L12 10.65 L9.71 12.16 L10.43 9.51 L8.29 7.79 L11.03 7.67 z"/></svg></span><span class="lbl" id="accountChipLabel">Account</span><span class="sus" id="accountChipSus" style="display:none;">Suspended</span>
@@ -294,18 +294,18 @@
         <button type="button" class="x" onclick="event.stopPropagation(); closeAccountModal()" aria-label="Close">✕</button>
       </div>
       <div class="dr-head">My account</div><!-- r147 (ق١٢-٢٥-٥٢ — المالك: «أنا غير مناسب» ← «حسابي») -->
-      <button type="button" class="dr-item" onclick="openFromDrawer(openMyStats)"><span>📊 My dashboard</span><span class="dim mini">reach · lists · trips ›</span></button>
-      <button type="button" class="dr-item" id="drFollowersItem" style="display:none;" onclick="openFromDrawer(curOpenFollowers)"><span>👥 Followers</span><span class="dim mini" id="drFollowersCount">›</span></button>
-      <button type="button" class="dr-item" id="drCuratorItem" onclick="openFromDrawer(openCuratorRequest)"><span>⭐ Become a curator</span><span class="dim mini" id="drCuratorStatus">request ›</span></button>
+      <button type="button" class="dr-item" onclick="openFromDrawer(openMyStats)"><span class="dr-n">📊 My dashboard</span><span class="dr-s">visits · browsing · bookmarks</span></button>
+      <button type="button" class="dr-item" id="drFollowersItem" style="display:none;" onclick="openFromDrawer(curOpenFollowers)"><span class="dr-n">👥 Followers</span><span class="dr-s dr-side" id="drFollowersCount"></span></button>
+      <button type="button" class="dr-item" id="drCuratorItem" onclick="openFromDrawer(openCuratorRequest)"><span class="dr-n">⭐ Become a curator</span><span class="dr-s" id="drCuratorStatus">request</span></button>
       <div class="dr-head">App</div>
-      <button type="button" class="dr-item" onclick="openFromDrawer(openSettings)"><span>⚙️ Settings</span><span class="dim mini">account · preferences ›</span></button>
-      <button type="button" class="dr-item" onclick="openFromDrawer(openHelpFor)"><span>📖 <span id="helpBtnLabel">Guide</span></span><span class="dim mini">›</span></button><!-- r147 (ق١٢-٢٦-٠٣ · ٠٥): البند هو الدليل نفسه الذي يفتحه «؟» في الشريط — بلا كلمة تفريق؛ وبند «Icons guide» المستقل حُذف (الأيقونات جزء من الدليل) -->
-      <button type="button" class="dr-item" onclick="openFromDrawer(tkOpenImport)"><span>📥 Import from Google Maps</span><span class="dim mini">Takeout · one file ›</span></button><!-- أ-١٣ (r84): كان في Coming next -->
-      <button type="button" class="dr-item" onclick="openFromDrawer(reportAppProblem)"><span>⚑ Report a problem</span><span class="dim mini">›</span></button>
+      <button type="button" class="dr-item" onclick="openFromDrawer(openSettings)"><span class="dr-n">⚙️ Settings</span><span class="dr-s">account · preferences</span></button>
+      <button type="button" class="dr-item" onclick="openFromDrawer(openHelpFor)"><span class="dr-n">📖 <span id="helpBtnLabel">Guide</span></span></button><!-- r147 (ق١٢-٢٦-٠٣ · ٠٥): البند هو الدليل نفسه الذي يفتحه «؟» في الشريط — بلا كلمة تفريق؛ وبند «Icons guide» المستقل حُذف (الأيقونات جزء من الدليل) -->
+      <button type="button" class="dr-item" onclick="openFromDrawer(tkOpenImport)"><span class="dr-n">📥 Import from Google Maps</span><span class="dr-s">Takeout · one file</span></button><!-- أ-١٣ (r84): كان في Coming next -->
+      <button type="button" class="dr-item" onclick="openFromDrawer(reportAppProblem)"><span class="dr-n">⚑ Report a problem</span></button>
       <div id="drawerOwner" data-noar style="display:none;">
         <div class="dr-head">Owner</div>
-        <button type="button" class="dr-item on" onclick="openFromDrawer(openAdminPanel)"><span>🛠 Admin panel</span><span class="dim mini">users · status · report ›</span></button>
-        <button type="button" class="dr-item" onclick="openFromDrawer(openFaultAnalysis)"><span>🩺 Fault analysis</span><span class="dim mini">status · this device · copy ›</span></button><!-- r121 (ب-١٥ · ق١٢-٠١-١٧): في النسختين -->
+        <button type="button" class="dr-item on" onclick="openFromDrawer(openAdminPanel)"><span class="dr-n">🛠 Admin panel</span><span class="dr-s">statistics · people · content · system</span></button>
+        <button type="button" class="dr-item" onclick="openFromDrawer(openFaultAnalysis)"><span class="dr-n">🩺 Fault analysis</span><span class="dr-s">app status · this device · fault reports</span></button><!-- r121 (ب-١٥ · ق١٢-٠١-١٧): في النسختين -->
       </div>
       <div class="dr-foot"><span><button type="button" class="lnk" onclick="openFromDrawer(function(){ openPolicyModal('policy'); })">Privacy &amp; Terms</button> · <button type="button" class="lnk" onclick="openFromDrawer(function(){ openPolicyModal('rules'); })">Content rules</button></span><span id="drBuild"></span></div>
     </div>
@@ -336,27 +336,15 @@
   </div>
 
   <!-- ر٧٢-أ-١ (إعادة البناء): لوحة الإدارة بهيئة التطبيق — بلاطات ٢×٣ وأبواب تُفتح فوقها (لا إغلاق لها فلا يعود الدرج) -->
-  <div class="modal-backdrop" id="adminBackdrop" data-noar><!-- ب-٢-٢-ب (المسودة v2-ب · ١): لوحة المالك — القشرة · البلاطات الست · أربع مجموعات (r121 أ-٢٨: Numbers · People · Content · System) · Rules سطرًا · النوافذ الفرعية كلها داخل dashBackdrop وتعود إليها بـBack -->
+  <div class="modal-backdrop" id="adminBackdrop" data-noar><!-- r155 (ق١٢-٣١-٢٣): لوحة الإدارة — رأس «Accounts» وأربعة أبواب: Statistics يفتح لوحة المالك مباشرة، و People · Content · System كل منها نافذة (adminWin) داخل dashBackdrop، وأدواتها تعود إليها بـBack، والنافذة تعود إلى هنا -->
     <div class="modal night" style="max-width:460px;">
-      <div class="hdr"><button type="button" class="bk" onclick="closeModalById('adminBackdrop')">← Back</button><span class="ttl">🛠 Admin panel</span><button type="button" class="x" onclick="mpCloseAll('adminBackdrop')" aria-label="Close">✕</button></div>
-      <div class="ctx" style="text-align:center;"><b>MyPickz at a glance</b> · owner</div>
-      <div id="adminTiles" class="admtiles"></div>
-      <div class="gsec">Numbers</div>
-      <button type="button" class="dash-door" onclick="openOwnerDashboard()"><span>📊 Owner dashboard</span><span>accounts · actions · most… ›</span></button>
-      <button type="button" class="dash-door" onclick="adminAppReport()"><span>📄 App report</span><span>choose a period · export ›</span></button>
-      <div class="gsec">People</div>
-      <button type="button" class="dash-door" onclick="openUsersModal()"><span>👥 Users</span><span id="adminUsersCount">›</span></button>
-      <button type="button" class="dash-door" onclick="openAdminRequests()"><span>⭐ Curator requests</span><span id="adminReqCount">›</span></button>
-      <button type="button" class="dash-door" onclick="openAdminCuratorPicker()"><span>📊 Curator stats</span><span>pick a curator ›</span></button>
-      <div class="gsec">Content</div>
-      <button type="button" class="dash-door" onclick="openAdminReports()"><span>⚑ Reports</span><span id="adminRepCount">›</span></button>
-      <button type="button" class="dash-door" onclick="openAdminReview()"><span>🛡 Content review</span><span id="adminRevCount">›</span></button>
-      <button type="button" class="dash-door" onclick="openAdminCustomCats()"><span>🏷 Custom categories</span><span id="adminCatsCount">›</span></button>
-      <div class="gsec">System</div>
-      <button type="button" class="dash-door" onclick="openSystemStatusModal()"><span>🩺 System status</span><span id="adminPulseLine">›</span></button>
-      <div class="dash-door plain"><span>📏 Rules</span><span id="adminRulesVer">…</span></div>
-      <button type="button" class="dash-door" onclick="adminNameSignInToggle()" title="Lets people sign in with their username as well as their email. Off: email only."><span>🔑 Username sign-in</span><span id="adminNameSignInLine">›</span></button><!-- r122 (ق١٢-٠١-٧٣): المفتاح الدائم -->
-      <button type="button" class="dash-door" onclick="adminResidueRun(true)" title="Counter documents whose list, trip or account no longer exists — removed once a day; tap to run now"><span>🧹 Counter cleanup</span><span id="adminResidueLine">›</span></button>
+      <div class="hdr"><button type="button" class="bk" onclick="closeModalById('adminBackdrop')">← Back</button><span class="ttl"><img class="adm-logo" src="icon-192.png" alt="" width="26" height="26" aria-hidden="true">Admin panel</span><button type="button" class="x" onclick="mpCloseAll('adminBackdrop')" aria-label="Close">✕</button></div><!-- r155 (ق١٢-٣١-٥٢): شعار التطبيق بجانب العنوان -->
+      <div id="adminHead" class="ms" data-defs="ad" onclick="mpTileDef(event)"></div><!-- r155: رأس «Accounts» — يرسمه renderAdminStats؛ كل خانة وكل جزء من خانة مقسمة يعرف بضغطته -->
+      <div style="height:6px;"></div>
+      <button type="button" class="dash-door adm-door" onclick="openOwnerDashboard()"><span>📊 Statistics</span><span>owner dashboard · app report ›</span></button>
+      <button type="button" class="dash-door adm-door" onclick="adminWin('people')"><span>👥 People</span><span id="adminPeopleLine">›</span></button>
+      <button type="button" class="dash-door adm-door" onclick="adminWin('content')"><span>🛡 Content</span><span id="adminContentLine">›</span></button>
+      <button type="button" class="dash-door adm-door" onclick="adminWin('system')"><span>🩺 System</span><span id="adminPulseLine">›</span></button>
     </div>
   </div>
   <!-- ز-١-ب: خريطة السياق (قائمتي · قائمة شخص · رحلة) -->

@@ -13,7 +13,7 @@ function showBackdropUnlessHosted(backdropId, tab){
 }
 function switchTab(tab){
   if (tab === 'Community' && currentTab !== 'Community' && typeof cmMarketFresh === 'function') cmMarketFresh(); /* r109: دخول التبويب يجدّد ما تجاوز مهلة العشر دقائق وحده */
-  currentTab = tab; try{ mpDevNote('screen · ' + tab); }catch(_){} /* r121 (ب-١٤) */
+  currentTab = tab; try{ mpDevNote('screen · ' + tab); }catch(_){} /* r121 (ب-١٤) */ try{ if (typeof mpScopeNew === 'function') mpScopeNew(); }catch(_){} /* r155: دخول تبويب = دخول جديد لعدّ الأماكن */
   ['Places','Trips','Curators','Community','Addresses'].forEach(t => {
     const sc = document.getElementById('screen' + t); if (sc) sc.classList.toggle('on', t === tab);
   });
@@ -30,7 +30,7 @@ function switchTab(tab){
     if (!HOSTED.Community){ hostBody('communityBody', 'communityHost'); HOSTED.Community = true; }
     openCommunityModal();
   } else if (tab === 'Addresses'){
-    if (currentUser) mpTrack.hit('personal_open', { personal: true }); /* r116-ح: فتح العناوين الشخصية — بلا مدينة ولا تصنيف */
+    /* r155: حدث personal_open أُوقف (ق١٢-٣١-٠٤) */
     loadAddresses(); // خ٢
   }
 }
@@ -745,7 +745,7 @@ const mpMap = (function(){
 })();
 let ctxMap = null; const ctxPins = {};
 async function openContextMap(places, title, focusId, catOf, srcOf){ /* r122 (ق١٢-٠١-٦٨): srcOf (اختياري) = Map من مكان غيري إلى مصدره { cityId, catId, list | listq | trip } — فتح فقاعته ورابطها يُعدّان */ /* r122: catOf (اختياري) = Map من المكان إلى معرّف تصنيفه — لسطر التصنيف في بطاقة الدبوس */ // ز-١-ب: خريطة السياق — كقائمة جوجل المحفوظة: ما له إحداثيات فقط، سياق واحد
-  const bd = document.getElementById('mapBackdrop'); if (!bd) return; const withGeo = (places || []).filter(function(p){ return p && p.geo && typeof p.geo.lat === 'number'; });
+  const bd = document.getElementById('mapBackdrop'); if (!bd) return; try{ if (typeof mpScopeNew === 'function') mpScopeNew(); }catch(_){} /* r155: فتح الخريطة دخول جديد لعدّ الأماكن */ const withGeo = (places || []).filter(function(p){ return p && p.geo && typeof p.geo.lat === 'number'; });
   document.getElementById('mapTitle').textContent = title || 'Map'; document.getElementById('mapCount').textContent = withGeo.length + ' of ' + (places || []).length + ' places have a pin';
   bd.classList.add('show'); if (!withGeo.length){ document.getElementById('mapCount').textContent = 'No pinned places yet — confirm places on the map when you add them.'; }
   const el = document.getElementById('ctxMap'); if (ctxMap){ ctxMap.remove(); ctxMap = null; }
@@ -1139,7 +1139,7 @@ function toggleShareMenu(){ /* r147 (ق١٢-٢٥-١٩): قائمة «رابط ا
 function closeShareMenu(){ const m = document.getElementById('shareMenu'); if (m) m.classList.remove('show'); }
 document.addEventListener('click', (ev) => { const m = document.getElementById('chipMenu'); if (m && m.classList.contains('show') && !ev.target.closest('#chipMenu') && !ev.target.closest('#accountChipBtn')) m.classList.remove('show'); });
 document.addEventListener('click', (ev) => { const m = document.getElementById('shareMenu'); if (m && m.classList.contains('show') && !ev.target.closest('#shareMenu') && !ev.target.closest('#mpShareBtn')) m.classList.remove('show'); });
-function resetSessionState(){ try{ mpDelRun++; mpDelFlag(false); __delReauthAt = 0; __delReauthFor = ''; }catch(_){} try{ cmUndo = null; }catch(_){} try{ currentUserSuspended = false; mpSuspOpening = -1; if (typeof adminBackChip === 'function') adminBackChip(false); ['places', 'trips', 'addresses'].forEach(function(k){ mpUnsavedSet(k, false); }); /* المراجعة الثانية (٣): غير المحفوظ لا ينتقل إلى الضيف ولا إلى الداخل التالي */ }catch(_){} /* r134 (المراجعة المستقلة ٩): حال الإيقاف لا تنتقل إلى من يدخل بعده حتى تُقرأ حاله */ /* r120 (ق١١-٢٥-٠٦ — المراجعة ٤١، قيس): خانة Undo لا تنتقل إلى من يدخل بعده */ try{ tkUndoLast = null; }catch(_){} try{ cmFarUndo = null; }catch(_){} /* r121 (ب-١٠ — قيس): والخانتان الأخريان كذلك */ try{ tkRemovedLast = null; Object.keys(tkRemovedAway).forEach(function(c){ delete tkRemovedAway[c]; }); }catch(_){} /* r121 (ب-١٠ · ق١٢-٠١-٣١ — قيس): وذاكرة «Restore removed» — المدينة المفتوحة والمدن الأخرى */ /* r120 (المراجعة ٢٣ — قيس): سلسلة حذف تنتظر خطوة لا تُبقي علمها على من يدخل بعدها، ولا نافذة التأكيد */ /* الدفعة ٢: انتظار نسخ الحساب السابق لا ينتقل */ try{ mpData.ownerForget(); }catch(_){} try{ Object.keys(mpListOpened).forEach(function(k){ delete mpListOpened[k]; }); }catch(_){} /* r116-ح */ try{ msLast = null; plExportSel = null; }catch(_){} /* r116 (المراجعة ٩): لا أثر لحساب سابق */ try{ mpData.sane.forgetNames(); }catch(_){} /* r118-و: الأسماء المتحقَّق منها تُنسى بتبدّل الحساب */ /* r117-أ: أساس علامات «saved by» وما عُلّق منها لحساب سابق لا يُطابَق عليه حساب آخر */ // r72n: كل ما يحمل بيانات حساب بالذاكرة يُصفَّر — يُستدعى عند الخروج وعند تبدّل المصادقة
+function resetSessionState(){ try{ mpDelRun++; mpDelFlag(false); __delReauthAt = 0; __delReauthFor = ''; }catch(_){} try{ cmUndo = null; }catch(_){} try{ currentUserSuspended = false; mpSuspOpening = -1; if (typeof adminBackChip === 'function') adminBackChip(false); ['places', 'trips', 'addresses'].forEach(function(k){ mpUnsavedSet(k, false); }); /* المراجعة الثانية (٣): غير المحفوظ لا ينتقل إلى الضيف ولا إلى الداخل التالي */ }catch(_){} /* r134 (المراجعة المستقلة ٩): حال الإيقاف لا تنتقل إلى من يدخل بعده حتى تُقرأ حاله */ /* r120 (ق١١-٢٥-٠٦ — المراجعة ٤١، قيس): خانة Undo لا تنتقل إلى من يدخل بعده */ try{ tkUndoLast = null; }catch(_){} try{ cmFarUndo = null; }catch(_){} /* r121 (ب-١٠ — قيس): والخانتان الأخريان كذلك */ try{ tkRemovedLast = null; Object.keys(tkRemovedAway).forEach(function(c){ delete tkRemovedAway[c]; }); }catch(_){} /* r121 (ب-١٠ · ق١٢-٠١-٣١ — قيس): وذاكرة «Restore removed» — المدينة المفتوحة والمدن الأخرى */ /* r120 (المراجعة ٢٣ — قيس): سلسلة حذف تنتظر خطوة لا تُبقي علمها على من يدخل بعدها، ولا نافذة التأكيد */ /* الدفعة ٢: انتظار نسخ الحساب السابق لا ينتقل */ try{ mpData.ownerForget(); }catch(_){} try{ msLast = null; plExportSel = null; }catch(_){} /* r116 (المراجعة ٩): لا أثر لحساب سابق */ try{ mpData.sane.forgetNames(); }catch(_){} /* r118-و: الأسماء المتحقَّق منها تُنسى بتبدّل الحساب */ /* r117-أ: أساس علامات «saved by» وما عُلّق منها لحساب سابق لا يُطابَق عليه حساب آخر */ // r72n: كل ما يحمل بيانات حساب بالذاكرة يُصفَّر — يُستدعى عند الخروج وعند تبدّل المصادقة
   try{
     userListData = { customCities: [], customCountries: [], nickname: null, cityPlaceCounts: {}, cityPinCounts: {}, cityFromCounts: {}, following: [], placeBookmarks: {} }; cityListCityId = null; cityListCountry = null; myCityListData = null; myCityListLoadedFor = null; myCityListOldKeys = [];
     Object.keys(viewBumped).forEach(function(k){ delete viewBumped[k]; }); /* r120 (ع-٣): مشاهد جديد = جلسة جديدة */ userListLoadedFor = null; mpSessionGen++; userListLoadFailed = false; __cmNickSynced = false; /* r120: جلسة جديدة — قراءات السابقة تُهمل · وعلم الفشل وعلم «اسمي كُتب في ملفي» لا ينتقلان */
