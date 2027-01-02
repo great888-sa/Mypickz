@@ -47,7 +47,7 @@ function adminWinHtml(which){ const door = function(fn, label, id, line){ return
     + '<button type="button" class="dash-door adm-door" onclick="adminNameSignInToggle()" title="Lets people sign in with their username as well as their email. Off: email only."><span>🔑 Username sign-in</span><span id="adminNameSignInLine">›</span></button>'
     + '<button type="button" class="dash-door adm-door" onclick="adminResidueRun(true)" title="Counter documents whose list, trip or account no longer exists — removed once a day; tap to run now"><span>🧹 Counter cleanup</span><span id="adminResidueLine">›</span></button>';
   return ''; }
-function adminWin(which, back){ if (!isOwner || !ADMIN_WINS[which]) return false; const body = document.getElementById('dashBody'), bd = document.getElementById('dashBackdrop'); if (!body || !bd) return false; dashSet(ADMIN_WINS[which], adminBack); dashNoAr(); body.innerHTML = adminWinHtml(which); bd.classList.add('show'); adminLines(); if (back === true) adminRefreshCounts(); /* عودة من أداة: ما غيرته يظهر على سطورها */ return true; }
+function adminWin(which, back){ if (!isOwner || !ADMIN_WINS[which]) return false; const body = document.getElementById('dashBody'), bd = document.getElementById('dashBackdrop'); if (!body || !bd) return false; if (which === 'people') dashSet('👥 People', adminBack); else if (which === 'content') dashSet('🛡 Content', adminBack); else dashSet('🩺 System', adminBack); /* r156 (ق٠١-٠١-٢٣): العنوان نص ثابت في موضعه — يدخل قائمة عناوين السجل فيكتب باسمه لا «*» */ dashNoAr(); body.innerHTML = adminWinHtml(which); bd.classList.add('show'); adminLines(); if (back === true) adminRefreshCounts(); /* عودة من أداة: ما غيرته يظهر على سطورها */ return true; }
 function adminBackPeople(){ adminWin('people', true); } function adminBackContent(){ adminWin('content', true); } function adminBackSystem(){ adminWin('system', true); }
 async function adminRefreshCounts(){ const c = adminCnt;
   try{ const rq = await mpData.requests.all(); c.pend = rq.filter(function(r){ return r.status === 'pending'; }).length; }catch(e){ mpSwallow(e, 'admin requests count'); }
@@ -110,7 +110,7 @@ async function adminNameSignInToggle(){ if (!isOwner) return; const to = !mpName
   if (!ok) return;
   try{ await mpData.settings.mergeApp({ usernameSignIn: to }); mpNameSignInSet({ exists: true, data: function(){ return { usernameSignIn: to }; } }); showToast(to ? 'Username sign-in is on' : 'Username sign-in is off'); }
   catch(e){ mpSwallow(e, 'name sign-in switch'); mpErrToast('Could not change username sign-in', e); } }
-async function openAdminPanel(){ adminBackChip(false); /* r134 */ // ر٧٢-أ-١ب: الباب الواحد للمالك — ب-٢-٢-ب: القشرة والمجموعات
+async function openAdminPanel(){ try{ mpDevNote('sheet · Admin panel'); }catch(_){} /* r156 (ق٠١-٠١-٢٣): فتح اللوحة سطر في السجل */ adminBackChip(false); /* r134 */ // ر٧٢-أ-١ب: الباب الواحد للمالك — ب-٢-٢-ب: القشرة والمجموعات
   document.getElementById('adminBackdrop').classList.add('show');
   await loadUsersForAdmin(); renderAdminStats();
   adminRefreshCounts(); adminNameSignInPaint(); /* r122 */

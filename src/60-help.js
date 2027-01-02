@@ -242,6 +242,29 @@ function helpDemoAgentImport(cs){ /* تُنادى من داخل helpDemoPlaces �
     { html: chips, wrap: 'wrap destbody', point: 'button[onclick="tkAgentCityOpen()"]', ui: 'Via your agent', fn: 'tkAgentCityOpen', en: 'Have an AI agent? In your city list, tap Via your agent. It also sits under ⚙ City.', ar: 'عندك وكيل ذكاء اصطناعي؟ في قائمة مدينتك: اضغط «عن طريق وكيلك». وتجده أيضا في ⚙ المدينة.' },
     { html: choice, wrap: 'modal night', point: 'button[onclick="tkAgentOpen(\'unpinned\')"]', ui: 'Places without a pin', fn: 'tkAgentOpen', en: 'Choose Places without a pin, or The whole list to re-check the city. Then copy the command, paste your agent\u2019s reply and review. Your own pins stay unless you tick a row.', ar: 'اختر «الأماكن التي بلا موقع»، أو «كل القائمة» لمراجعة المدينة كلها. ثم انسخ الأمر والصق رد وكيلك وراجع. ما ثبته أنت لا يتغير إلا إن اخترت صفه.' },
   ]; }
+function helpDemoAgentList(){ /* r156 (ق٠١-٠١-٢٥ … ٥٠): «Add a list of places» — لوحة الخيارين وورقة المسار ومراجعتها، بدوال المسار نفسها على عينة؛ حال المسار يعود كما كان */
+  const hdr = function(t){ return '<div class="hdr"><span class="ttl">' + t + '</span></div>'; }; const LIS = '2267057'; const cs = plCatsAll(); const cid = function(id){ return (cs.find(function(c){ return c.id === id; }) || cs[0]).id; };
+  const c0 = cityListCityId, hadL = CITY_NAMES[LIS], a0 = tkImp, s0 = tkImpSel, k0 = tkImpCat, pb0 = tkImpPasteBox, cb0 = tkImpCmdBox, u0 = tkImpUndo; let panel = '', s1 = '', s2 = '', rows = '';
+  try{ cityListCityId = LIS; if (!hadL) CITY_NAMES[LIS] = { id: LIS, name: 'Lisbon', country: 'Portugal' }; tkImp = null; tkImpPasteBox = false; tkImpCmdBox = ''; tkImpUndo = null;
+    panel = plAddChoiceHtml(); s1 = hdr('🤖 Add a list of places') + tkImpStepHtml(1, true); s2 = hdr('🤖 Add a list of places') + tkImpStepHtml(2, true);
+    const sg = function(lat, lng, plus, cat){ return { agent: true, keep: false, was: false, lat: lat, lng: lng, plus: plus, xy: 'same', town: 'Lisbon', flags: [], catId: cat, ref: 'Lisbon', out: '', outOn: false, area: '' }; };
+    const M = function(id, n, sub, src, name, note, status, cat, s, why, rev, rating, no){ return { id: id, n: n, sub: sub, src: src, name: name, url: 'https://maps.app.goo.gl/example', note: note, status: status, rev: rev == null ? null : rev, rating: rating || '', cat: cat, sg: s, why: why || [], no: no || '', hv: '' }; };
+    const L = [M('1', 1, '', 'Pasteis near the tower', 'Pastéis de Belém', 'Go before 10 — eat them warm', 'OK', cid('bakery'), sg(38.6975, -9.2032, 'MQXW+2P', cid('bakery'))),
+      M('2', 2, '', 'Time Out', 'Time Out Market', '', 'OK', cid('food_hall'), sg(38.7070, -9.1459, 'PV43+QJ', cid('food_hall'))),
+      M('3a', 3, 'a', 'Padaria', 'Padaria Portuguesa Chiado', '', 'BRANCH', cid('bakery'), sg(38.7105, -9.1420, 'PV65+66', cid('bakery')), ['branch'], 2150, '4.4'),
+      M('3b', 3, 'b', 'Padaria', 'Padaria Portuguesa Baixa', '', 'BRANCH', cid('bakery'), sg(38.7130, -9.1370, 'PV77+66', cid('bakery')), ['branch'], 980, '4.5'),
+      M('4', 4, '', 'Sunset cruise', 'Sunset cruise', '', 'NOT-A-PLACE', '', null, [], null, '', 'nap')];
+    tkImp = { uid: '', city: LIS, code: 'MP-7K2Q', at: 0, text: '', done: {}, rows: L, info: { total: 5, lines: 5, bad: [], over: 0 } }; tkImpSel = { '1': true, '2': true }; tkImpCat = {};
+    rows = hdr('🤖 Places from your agent') + tkImpReviewHtml(L); }
+  finally { cityListCityId = c0; if (!hadL) delete CITY_NAMES[LIS]; tkImp = a0; tkImpSel = s0; tkImpCat = k0; tkImpPasteBox = pb0; tkImpCmdBox = cb0; tkImpUndo = u0; }
+  const chat = function(reply){ return helpDemoOut(helpLang === 'ar' ? 'وكيلك الذكي' : 'Your AI agent', reply[0], reply.slice(1).map(function(t){ return { t: t }; }).concat([{ t: 'Copy', btn: true, cls: 'gm-copy', on: true }])); };
+  return [
+    { html: panel, wrap: 'wrap destbody', point: '[data-pl-add="list"]', ui: 'Add a list of places', fn: 'plAddList', en: 'Places in photos or saved lists? Tap Add place, then Add a list of places.', ar: 'أماكنك في صور أو قوائم محفوظة؟ اضغط «إضافة مكان»، ثم «إضافة قائمة أماكن».' },
+    { html: s1, wrap: 'modal night', point: 'button[data-imp-copy]', ui: 'Copy the command', fn: 'tkImpStart', en: 'Tap Copy the command, and send it to your agent with your photos and lists of that city.', ar: 'اضغط «انسخ الأمر»، وأرسله لوكيلك مع صورك وقوائمك لتلك المدينة.' },
+    { html: chat(['MP-7K2Q', '1 | Pasteis | Pastéis de Belém | MQXW+2P Lisbon | … | OK', '2 | Time Out | Time Out Market | PV43+QJ Lisbon | … | OK', 'TOTAL 2']), wrap: 'hdm-gm', ext: true, point: '.gm-copy', en: 'Your agent reads them, opens each place in Google Maps and answers with one line per place. Copy the whole reply.', ar: 'وكيلك يقرؤها، ويفتح كل مكان في خرائط قوقل، ويرد بسطر لكل مكان. انسخ رده كاملا.' },
+    { html: s2, wrap: 'modal night', point: 'button[data-imp-paste]', ui: 'Paste your agent’s reply', fn: 'tkImpPaste', en: 'Back in MyPickz, tap Paste your agent\u2019s reply.', ar: 'عد إلى MyPickz واضغط «الصق رد وكيلك».' },
+    { html: rows, wrap: 'modal night', point: 'button[data-imp-go]', ui: 'Add', fn: 'tkImpGo', en: 'Review the list. Ticked rows are ready. Rows to review and confirm start unticked: tick the ones you want. Then add them in one tap.', ar: 'راجع القائمة. الصفوف المختارة جاهزة، وصفوف «للمراجعة والتأكيد» تبدأ غير مختارة، فاختر منها ما تريد. ثم أضفها بضغطة واحدة.' },
+  ]; }
 function helpDemoAgentAdd(){ const cs = plCatsAll(); const coffee = (cs.find(function(c){ return c.id === 'coffee'; }) || cs[0]).id; /* نافذة «Add a place» نسخة من الحقيقية — بموضع زر الوكيل في حاليه */
   let catsNone = '', cats = ''; try{ catsNone = catPairRow({ id: 'hdmCats', main: null, sub: null }); const c = cs.find(function(x){ return x.id === coffee; }); cats = catPairRow({ id: 'hdmCats', main: c.sectionId, sub: c.id }); } finally { delete __cp.hdmCats; }
   const off = ['plDeleteBtn', 'plCityHint', 'plPlusErr', 'plTownHold'], fresh = { plPlaceTitle: '➕ Add a place', plUrlLine: '', plModalCity: 'Lisbon', plAgentBox: plAgentBoxHtml(0) };
@@ -263,13 +286,13 @@ const HELP_DEMOS = {
     return [ /* كل خطوة فعل واحد، ورقمها على المؤشّر نفسه — الترقيم مستمر من أول العرض إلى آخره (ق١٢-٢٢-١٤) */
       { html: helpDemoGm('open', P), wrap: 'hdm-gm', ext: true, point: '.gm-share', en: 'In Google Maps, open the place and tap Share.', ar: 'في Google Maps: اعرض المكان واضغط «مشاركة».' },
       { html: helpDemoGm('share', P), wrap: 'hdm-gm', ext: true, point: '.gm-copy', en: 'Tap Copy.', ar: 'اضغط «نسخ».' },
-      { html: empty, wrap: 'modal night', point: 'button[onclick^="plPasteUrl"]', ui: '📋 Paste', fn: 'plPasteUrl', en: 'Back in MyPickz, pick the city and tap Add place, then 📋 Paste. The name and area fill in for you.', ar: 'في MyPickz: اختر المدينة واضغط «إضافة مكان»، ثم 📋 لصق، فيمتلئ الاسم والحي.' },
+      { html: empty, wrap: 'modal night', point: 'button[onclick^="plPasteUrl"]', ui: '📋 Paste', fn: 'plPasteUrl', en: 'Back in MyPickz, pick the city and tap Add place, then Add one place, then 📋 Paste. The name and area fill in for you.', ar: 'في MyPickz: اختر المدينة واضغط «إضافة مكان»، ثم «إضافة مكان واحد»، ثم 📋 لصق، فيمتلئ الاسم والحي.' }, /* r156: بين الزر والنافذة خيار «مكان واحد» */
       { html: helpDemoGm('plus', P), wrap: 'hdm-gm', ext: true, point: '.gm-plus', en: 'In Google Maps again, swipe up on the place card and tap the Plus code under the address to copy it.', ar: 'عد إلى Google Maps: اسحب بطاقة المكان للأعلى، وتحت العنوان اضغط Plus code فينسخ.' },
       { html: linked, wrap: 'modal night', point: 'button[onclick^="plPastePlusCode"]', ui: 'Plus code', fn: 'plPastePlusCode', en: 'Back here, tap 📋 next to Plus code. Now the place has an exact pin.', ar: 'هنا: اضغط 📋 بجانب Plus code، فيصير للمكان موقع واحد دقيق.' },
       { html: filled, wrap: 'modal night', point: '[data-hid="plModalCats"]', ui: 'Category', fn: 'catPairToggle', en: 'Pick a category, then a sub-category.', ar: 'اختر التصنيف الرئيسي، ثم الفرعي.' },
       { html: filled, wrap: 'modal night', point: 'button[onclick^="savePlPlace"]', ui: 'Save', fn: 'savePlPlace', en: 'Tap Save.', ar: 'اضغط «حفظ».' },
       { html: list, wrap: 'wrap destbody', done: true, point: '.hdm-none', en: 'All set. The place is on your list, under its category.', ar: 'تم. المكان في قائمتك، تحت تصنيفه.' },
-    ].concat(helpDemoAgentAdd()); } }, /* r154: + لقطتا الوكيل (٩ · ١٠) */
+    ].concat(helpDemoAgentAdd()).concat(helpDemoAgentList()); } }, /* r154: + لقطتا الوكيل (٩ · ١٠) · r156: + خمس لقطات «قائمة أماكن من وكيلك» */
   places_card: { title: { en: 'The place card', ar: 'بطاقة المكان' }, build: function(){ /* r147 م٢ (ق١٢-٢٥-٤٦ · ق١٢-٢٦-٠٧): أزرار البطاقة واحدًا واحدًا — البطاقة المبسوطة بدالتها، ومعاينة إرسال المكان ونافذة تعديله من شاشتي التطبيق */
     const TP = helpDemoTourPlaces(); return [
       { html: TP.cardShut, wrap: 'wrap destbody', point: '.pc-toggle', low: true, ui: 'More', fn: 'plCardToggle', en: 'Tap More on a place and its card opens: your picks, your note and its Plus code.', ar: 'اضغط «المزيد» في المكان تنفتح بطاقته: الاختيارات، ملاحظتك، ورمز Plus code.' },
