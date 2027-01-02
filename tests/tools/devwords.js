@@ -19,7 +19,7 @@ function frags(srcDir){ const set = {};
       lits.forEach(function(t){ const c = t.replace(/\s+/g, ' ').replace(/^[”"]+|[“"]+$/g, '').trim(); /* علامة اقتباس تفتح أو تغلق اسمًا ليست من القطعة — ما بينهما يُحجب قبل المطابقة · القطعة كما كُتبت بعلاماتها («uid=» · «· shared» · «(failed)») — العلامة سياق يثبّت الكلمة في موضعها */ if (/[A-Za-z]/.test(c)) set[c] = 1; }); } }); });
   return Object.keys(set).sort(function(a, b){ return b.length - a.length || (a < b ? -1 : (a > b ? 1 : 0)); }); }
 function titles(srcDir, heads){ const set = {}; /* عنوان ورقة كُتب نصًّا واحدًا ثابتًا · heads: أول عنوان رُكِّب بعده شيء ('📍 Far pins · ' + n) — يُقبل إن كان ما بعده عددًا لا غير */
-  files(srcDir).forEach(function(s){ const re = /(?:^|[^A-Za-z0-9_$.])dashSet\(/g; let m; while ((m = re.exec(s))){ const arg = argOf(s, re.lastIndex); const a = /^\s*'((?:\\.|[^'\\])*)'\s*(,|$|\+)/.exec(arg) || /^\s*"((?:\\.|[^"\\])*)"\s*(,|$|\+)/.exec(arg); if (a && a[1] && (a[2] === '+') === !!heads) set[unesc(a[1])] = 1; } });
+  files(srcDir).forEach(function(s){ const re = /(?:^|[^A-Za-z0-9_$.])(?:dashSet|tkAgentSheet)\(/g; /* r156: أوراق الوكيل تمر بـtkAgentSheet(title, …) — عنوانها الثابت يدخل القائمة */ let m; while ((m = re.exec(s))){ const arg = argOf(s, re.lastIndex); const a = /^\s*'((?:\\.|[^'\\])*)'\s*(,|$|\+)/.exec(arg) || /^\s*"((?:\\.|[^"\\])*)"\s*(,|$|\+)/.exec(arg); if (a && a[1] && (a[2] === '+') === !!heads) set[unesc(a[1])] = 1; } });
   return Object.keys(set).sort(); }
 function heads(srcDir){ return titles(srcDir, true); }
 module.exports = { frags: frags, titles: titles, heads: heads };
